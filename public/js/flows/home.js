@@ -199,13 +199,15 @@ function recommend(t) {
 
 // ---------- JEGA đã biết về nhà bạn ----------
 const SELECTS = { homeType: HOME_TYPES, handover: HANDOVER, location: LOCATIONS, timeline: TIMELINES, orientation: ['Đông', 'Tây', 'Nam', 'Bắc', 'Đông Nam', 'Đông Bắc', 'Tây Nam', 'Tây Bắc'] };
-const NUMBERS = ['areaApartment', 'areaWork', 'bedrooms', 'bathrooms', 'members', 'adults', 'children'];
+const NUMBERS = ['areaApartment', 'areaWork', 'floors', 'bedrooms', 'bathrooms', 'members', 'adults', 'children'];
 export function factInput(key, opts = {}) {
   const f = S.home().facts[key]; const v = f?.value ?? '';
   const id = 'f-' + key;
   const args = attr({ fact: key, label: (FACT_LABELS[key] || key).toLowerCase() });
   // Giá trị cũ không còn trong danh sách (vd. "Tỉnh/thành khác" trước khi có đủ 34 tỉnh) vẫn hiện, không mất dữ liệu khách đã khai.
-  if (SELECTS[key]) return `<select id="${id}" data-a="setFact" data-args="${args}"><option value="">${opts.unknown || 'Chưa rõ'}</option>${(v && !SELECTS[key].includes(v) ? [v, ...SELECTS[key]] : SELECTS[key]).map((o) => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  // opts.options: danh sách riêng cho một màn (vd. khái toán chỉ có Căn hộ / Nhà tầng).
+  const list = opts.options || SELECTS[key];
+  if (list) return `<select id="${id}" data-a="setFact" data-args="${args}"><option value="">${opts.unknown || 'Chưa rõ'}</option>${(v && !list.includes(v) ? [v, ...list] : list).map((o) => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
   if (['kids', 'elderly', 'pets'].includes(key)) return `<label class="check"><input id="${id}" type="checkbox" data-a="setFact" data-args="${args}" ${v ? 'checked' : ''}> Có</label>`;
   return `<input id="${id}" ${NUMBERS.includes(key) ? 'type="number" min="0" step="any" inputmode="decimal"' : ''} value="${esc(v)}" placeholder="${opts.ph || 'Chưa rõ'}" data-a="setFact" data-args="${args}">`;
 }

@@ -320,3 +320,18 @@ Mobile survey v11 uses remaining shell height and max-content answer rows. Build
 Mobile survey v12 hides CTA and bottom tabs only while ff-chat is present. Production dpl_7AJ2ihvfGi3i6ZSbdJPxbjUY3ZFU. Build and tests passed.
 Flexfit experts portfolio cycles every 5s. Simulated 63 entries, wrap, pause. Production dpl_FmeXfjAbBkMQPp8v2ZPNPqqtoW9b.
 Mobile top bar shows journey button with count and stale indicator, no thumbnails. Build and tests passed. Production dpl_3x7JA1ZqL52nzh1rf8iMeaZKRzuS.
+
+## 2026-12-17 — Budget estimate update from JEGA-Living-Production
+
+- Cloned upstream reference into `.source/` (gitignored) and ported commits `df72e5c`, `7880c49`, and `f3099b0` covering the 17/12-approved budget estimate (`Khái toán ngân sách`): ±10% spread, updated Flexfit/BENCO unit rates, 5 optional built-in items, 2-branch `Căn hộ` / `Nhà tầng` questionnaire, split stairs (`n-stairs` + `n-railing`), plumbing/rewire (`n-plumbing`), ceiling paint (`n-ceiling-paint`), and updated exclusions.
+- Added `tests/budget.mjs` to `npm test` and bumped cache-busting query strings (`v=20261217-budget1`).
+- Verified `npm.cmd run check` (148 files, 511 assets) and full `npm.cmd test` (21 partner tests, style scoring, 3 budget tests, standalone HTTP checks) all pass. Local server started at http://127.0.0.1:4321. No Git push or Vercel deploy performed.
+
+
+## 2026-12-17 — Flexfit 2026 VAT-inclusive budget update (local ready)
+
+- Updated `public/js/data.js`, `public/js/engines.js`, `public/js/ui.js`, `public/js/flows/budget.js`, `public/js/store.js`, `public/js/actions.js`, `public/js/copilot.js`, `public/js/chat-content.js`, `public/css/app.css`, `public/flexfit-template.html`, `public/js/app.js`, and `tests/budget.mjs`.
+- Verified UTF-8 integrity (0 mojibake), `npm.cmd run build` (148 files, 511 assets), and full `npm.cmd test` (21 partner tests, style scoring, 3 budget tests, standalone HTTP checks).
+- Live locally at http://127.0.0.1:4321/#/budget with cache key `v=20261217-budget2`. Pending user confirmation to deploy to Vercel production.
+
+- Updated Lite / Standard / Premium furniture unit rates directly from the 3 official PDFs in `Báo giá tham khảo/` (`v=20261217-budget3`).

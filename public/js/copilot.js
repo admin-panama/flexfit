@@ -56,6 +56,7 @@ export function extractFacts(t) {
   else { const l = LOCATIONS.find((x) => new RegExp(`\\b${norm(x).replace(/^tp\. /, '')}\\b`).test(t)); if (l) out.push(['location', l, 'khu vực']); }
   if (/can ho|chung cu/.test(t)) out.push(['homeType', 'Căn hộ', 'loại nhà']);
   else if (/nha pho/.test(t)) out.push(['homeType', 'Nhà phố', 'loại nhà']);
+  else if (/nha tang|nha ong|nha \d+ tang/.test(t)) out.push(['homeType', 'Nhà tầng', 'loại nhà']);
   else if (/biet thu/.test(t)) out.push(['homeType', 'Biệt thự', 'loại nhà']);
   if (/ban giao tho|nha tho/.test(t)) out.push(['handover', 'Bàn giao thô', 'hiện trạng bàn giao']);
   else if (/hoan thien co ban/.test(t)) out.push(['handover', 'Hoàn thiện cơ bản', 'hiện trạng bàn giao']);
@@ -121,7 +122,7 @@ export function interpret(text, ctx) {
   // Ngân sách
   if (ctx.route === 'budget') {
     if (/xay (dung|nha|tho)|ket cau|mong/.test(t)) return { actions: [{ a: 'budgetScope', args: { scope: 'construction' } }] };
-    const lv = /tiet kiem|re hon|giam chi phi/.test(t) ? 'save' : /cao cap|dau tu (cao|hon)|sang hon/.test(t) ? 'premium' : /can bang|vua phai/.test(t) ? 'balance' : null;
+    const lv = /\blite\b|tiet kiem|re hon|giam chi phi/.test(t) ? 'save' : /\bpremium\b|cao cap|dau tu (cao|hon)|sang hon/.test(t) ? 'premium' : /\bstandard\b|can bang|vua phai/.test(t) ? 'balance' : null;
     if (lv) add('budgetLevel', { level: lv });
     let m;
     if ((m = t.match(/du phong\s*(\d+)/))) add('budgetContingency', { pct: Math.min(30, Number(m[1])) });
@@ -172,7 +173,7 @@ function fallback(route) {
   const tips = {
     space: 'Thử nói: “nhà có 2 con nhỏ” hoặc “xem phương án B”.',
     style: 'Bạn cứ chọn ảnh trong phần tìm gu, hoặc kể: “nhà 4 người, hay nấu ăn”.',
-    budget: 'Thử nói: “mức tiết kiệm” hoặc “tắt rèm”.',
+    budget: 'Thử nói: “dòng Lite”, “dòng Standard” hoặc “tắt rèm”.',
     tryon: 'Bấm “Thử vào không gian” ở sản phẩm muốn thử, hoặc nhắn “thử sofa … vào phòng khách”.',
     boq: 'Thử nói: “thêm dòng đèn ngủ” hoặc “xuất bảng”.',
   };
@@ -221,7 +222,7 @@ function quickAll(ctx) {
       const b = flows.budget || {};
       if (!b.scopes?.length) return ['Tính phần nội thất', 'Tính cả hoàn thiện', 'Tính cả cải tạo'];
       if (status.budget === 'done') return ['Vì sao?', 'Tôi cần tìm kiến trúc sư', 'Lấy báo giá'];
-      return pick(b.level === 'save' ? 'Mức cân bằng' : 'Mức tiết kiệm', 'Dự phòng 15%', 'Vì sao?', 'Lưu');
+      return pick(b.level === 'save' ? 'Dòng Standard' : 'Dòng Lite', 'Vì sao?', 'Lưu');
     }
     case 'tryon': return ['Mở công cụ thử đồ', 'Lấy báo giá vật liệu', 'Tìm phong cách hợp với tôi'];
     case 'boq': return ['Thêm dòng đèn ngủ', 'Gửi yêu cầu', 'Xuất bảng'];

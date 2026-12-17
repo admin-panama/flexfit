@@ -13,6 +13,7 @@ export function money(m) {
   return Math.round(m).toLocaleString('vi-VN') + ' tr';
 }
 export const range = (lo, hi) => (lo == null ? 'Chưa đủ dữ liệu' : `${money(lo)} – ${money(hi)}`);
+export const approx = (m) => (m == null ? 'Chưa đủ dữ liệu' : `~${money(m)}`);
 export const vnd = (n) => (n == null ? '—' : Math.round(n).toLocaleString('vi-VN') + ' đ');
 // Thay nút "Lưu kết quả": kết quả được tự lưu sau mỗi thao tác của khách.
 export const autoSaved = (v) => (v ? `<span class="autosaved" title="Tự lưu lúc ${when(v.at)}">✓ Đã tự lưu</span>` : '');

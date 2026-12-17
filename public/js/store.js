@@ -28,7 +28,7 @@ function blankHome(name = 'Nhà tôi') {
     milestones: {}, // id -> {manual:'skipped'|'user_confirmed', note, docIds}
     flows: {
       space: { step: 'source' }, style: { step: 0, answers: {}, feedback: {}, overrides: {} },
-      budget: { scopes: [], level: 'balance', contingency: 10, toggles: {}, qty: {} },
+      budget: { scopes: [], level: 'balance', contingency: 0, toggles: {}, qty: {} },
       tryon: { roomId: null, region: 'sofa', ops: [], redo: [], compare: 'slider', filter: {} },
       boq: { items: [], selected: [], deadline: '', step: 'docs', share: 'jega' },
       render: { room: 'Phòng khách', note: '' },
@@ -70,6 +70,7 @@ export function upgradeHome(h, {remote=false} = {}) {
   h.rooms ||= []; h.references ||= []; h.variants ||= []; h.jobs ||= [];
   h.selectedResults ||= {}; h.workspace ||= { roomId: null, variantId: null, objectId: null };
   h.results ||= {}; h.results.render ||= []; h.flows ||= {}; h.flows.render ||= { room: 'Phòng khách', note: '' };
+  if (h.flows.budget) h.flows.budget.contingency = 0;
   h.flows.experts = { ...blankExperts(), ...(h.flows.experts || {}) }; h.feedback ||= {};
   if (!h.flows.experts.confirmed && h.flows.experts.partnerType !== 'build') h.flows.experts.partnerType = 'any'; // KTS và nhà thầu đã gộp thành một nhóm
   for (const job of h.jobs) if (job.state === 'running' && !job.remoteId) { job.state = 'interrupted'; job.message = 'Phiên xử lý đã gián đoạn. Đầu vào vẫn được giữ.'; }

@@ -1,5 +1,5 @@
 import { budgetCompute, stylePortrait } from "./engines.js";
-import { esc, fileImg, range, money } from "./ui.js";
+import { esc, fileImg, approx, money } from "./ui.js";
 import {STYLES,INSPIRATION} from './data.js';
 const safeUrl=value=>typeof value==='string' && (/^(https?:\/\/|assets\/|\/api\/img\?)/.test(value))?value:'';
 
@@ -27,7 +27,6 @@ export function resultCards(home, turnId) {
         type: "budget",
         title: "Dự trù sau cập nhật",
         total: b.totals.total,
-        contingency: home.flows.budget.contingency ?? 10,
         rows: b.items
           .filter((i) => i.inScope && i.on)
           .map((i) => ({
@@ -138,7 +137,7 @@ export function renderCards(cards, home) {
             "",
           )}</div><small>${card.reference?'Ảnh tham khảo trong hồ sơ dự án.':'Ảnh giúp hình dung, cần kiểm chứng kích thước và SKU.'}</small>${open(card.route || "render", "Mở và sửa tiếp", card.variantId)}</section>`;
       if (card.type === "budget")
-        return `<section class="chat-card"><h4>${esc(card.title)}</h4><strong class="chat-total">${esc(range(card.total.low, card.total.high))}</strong><small>Gồm ${esc(card.contingency)}% dự phòng · Giá tham khảo</small><details><summary>${card.rows.length} hạng mục · xem chi tiết</summary>${table(
+        return `<section class="chat-card"><h4>${esc(card.title)}</h4><strong class="chat-total">${esc(approx(card.total.mid))}</strong><small>Ước tính đã gồm VAT · Giá tham khảo</small><details><summary>${card.rows.length} hạng mục · xem chi tiết</summary>${table(
           ["Hạng mục", "SL", "Dự kiến"],
           card.rows.map((r) => [
             `${r.room} · ${r.name}`,
