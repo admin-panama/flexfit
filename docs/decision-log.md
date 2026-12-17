@@ -275,3 +275,9 @@ Flexfit repeat leads require note or new attachment. Compare normalized phone, n
 - Renamed tiers to `Lite` / `Standard` / `Premium`, removed the 10% contingency, replaced min–max ranges with a single approximate figure (`~XXX tr`), and moved `qty × unit rate` into a per-row expandable arrow toggle.
 
 - Replaced the temporary `1.2×` Premium multiplier with exact unit rates from `Báo giá tham khảo/Premium.pdf` and updated Standard from `Báo giá tham khảo/Standard.pdf` (Plywood E0 kitchen/fridge, Picomat vanity/laundry).
+
+## 2026-12-17 — Add Nhà phố / nhà tầng to Combo module
+
+- Synced upstream `JEGA-Living-Production` commits `84f57eb`, `17baf64`, `2942c1d`, and `5d1cc8a` into Flexfit standalone across `combo-rules.js`, `combo.css`, `flows/combo.js`, `server/v1/core.mjs`, and `server/v1/combo.mjs`.
+- Preserved Flexfit white-label copy (`withoutMohoText`, Flexfit supplier label, Flexfit voucher/logo branding) while relaxing existing DB `unit_type` CHECK constraints idempotently and seeding the 3 `nhapho` bundles once via `app_settings`.
+- House room counts (`bedrooms`, `living`, `baths`) adjust bundle sets/prices and bath add-ons dynamically on both client and server (`claimVoucher`). Default rental ROI baseline for `nhapho` is 20M empty / 30M furnished.

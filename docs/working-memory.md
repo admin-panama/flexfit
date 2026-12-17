@@ -224,3 +224,8 @@ Admin uses auth/admin/me and auth/admin/logout, separate from customer me and au
 - Updated `tests/budget.mjs` and bumped cache keys to `v=20261217-budget2`. `npm.cmd run build` and full `npm.cmd test` passed. Local only, awaiting final check before production deploy.
 
 - Updated all 3 furniture tiers directly from `Báo giá tham khảo/{Lite,Standard,Premium}.pdf` (213.2M / 257.5M / 341.1M, VAT-inclusive): Standard upgraded to Plywood E0 kitchen/fridge and Picomat vanity/laundry; Premium uses real Plywood E0 + Laminate An Cường + BLUM + Vicostone D rates instead of the temporary `1.2×` placeholder. Bumped cache key to `v=20261217-budget3`.
+
+## 2026-12-17 — Combo Nhà phố / nhà tầng synced from upstream JEGA-Living-Production
+
+- Ported upstream combo commits `84f57eb`, `17baf64`, `2942c1d`, and `5d1cc8a`: added `nhapho` (`Nhà phố / nhà tầng`) as the 5th unit type (3 tiers, seeded once via `combo_seed_nhapho` flag, relaxed `combo_bundles` and `rent_reference` CHECK constraints for existing DBs), stripped `· MOHO ...` model suffixes from seeded bundle names, added per-house room selectors (`bedrooms`, `living`, `baths`) on the combo detail page with live price/item recomputation and bath-addon scaling (recomputed server-side on voucher claim), and set default `nhapho` rental baseline to 20M empty / 30M furnished.
+- Bumped combo cache keys to `v=20261217-nhapho1`. Added standalone HTTP regression test for 15 bundles (3 `nhapho`), MOHO-free names, and 5PN/2-living/2-bath voucher pricing. `npm.cmd run build` and full `npm.cmd test` passed.

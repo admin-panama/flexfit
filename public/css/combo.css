@@ -26,8 +26,8 @@
 .cb-sec { margin-bottom: var(--space-5); }
 .cb-sec h2 { font-size: 17px; margin: 0 0 10px; }
 
-/* 4 ô ảnh chọn loại căn */
-.cb-unit-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+/* 5 ô ảnh chọn loại căn / nhà */
+.cb-unit-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 .cb-unit-tile { display: flex; flex-direction: column; padding: 0; border: 2px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--paper); text-align: left; cursor: pointer; min-width: 0; }
 .cb-unit-tile img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; background: var(--surface-soft); }
 .cb-unit-tile span { padding: 8px 10px; display: block; }
@@ -98,6 +98,12 @@
 .cb-big-price s { font-size: 15px; color: var(--muted); }
 
 .cb-rooms-list { margin-bottom: var(--space-4); }
+.cb-house { margin-bottom: var(--space-4); }
+.cb-house h2 { margin: 0 0 8px; font-size: 17px; }
+.cb-house-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 6px 0; }
+.cb-house-row > span { font-weight: 600; }
+.cb-house-row .chips { margin: 0; }
+.cb-house-row .chip { min-width: 40px; justify-content: center; }
 .cb-room-block { padding: 10px 0; border-top: 1px solid var(--line); }
 .cb-room-block:first-of-type { border-top: 0; }
 .cb-room-block.addon { background: var(--brand-soft); margin: 8px -12px -12px; padding: 10px 12px; border-radius: 0 0 var(--r) var(--r); }
@@ -332,6 +338,8 @@
   .cb-toprow .back-home { border: 0; background: transparent; padding: 6px 4px; color: var(--navy); min-height: 40px; }
   .cb-mode-pill button { padding: 6px 13px; font-size: 13px; min-height: 38px; }
   .cb-unit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .cb-unit-tile:last-child:nth-child(odd) { grid-column: span 2; }
+  .cb-unit-tile:last-child:nth-child(odd) img { aspect-ratio: 8 / 3; }
   .cb-tier-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .cb-tier-tile { padding: 10px 8px; }
   .cb-tier-tile b { font-size: 13.5px; }

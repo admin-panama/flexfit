@@ -124,7 +124,34 @@ try {
   await admin('/api/v1/auth/admin/logout', {});
   assert.equal((await admin('/api/v1/portal/flexfit')).status, 401);
   assert.equal((await admin('/api/v1/me')).body.account.id, second.id);
-  console.log('Standalone HTTP checks passed: branding, Flexfit scoping, disabled features, catalog, local login, lead routing, portal and restart persistence.');
+
+  // Combo Nhà phố / nhà tầng: 15 combo căn (5 loại nhà × 3 mức), không chứa từ MOHO, tính lại giá theo số phòng khai báo
+  const combos = await guest('/api/v1/combos');
+  assert.equal(combos.status, 200, JSON.stringify(combos.body));
+  assert.equal(combos.body.allBundlesCount, 15, 'đủ 15 combo căn (gồm 3 combo nhà phố)');
+  const nhaphoBundles = combos.body.bundles.filter((b) => b.unitType === 'nhapho');
+  assert.equal(nhaphoBundles.length, 3, 'đủ 3 mức cho Nhà phố / nhà tầng');
+  assert.ok(combos.body.bundles.every((b) => !/\bMOHO\b/i.test(b.name)), 'tên combo không chứa MOHO');
+  const detail = await guest('/api/v1/combos/bundle-moho-nhapho-tieu-chuan');
+  assert.equal(detail.status, 200, JSON.stringify(detail.body));
+  const dSets = detail.body.item.sets;
+  const priceOf = (r) => dSets.find((x) => x.room === r).priceVnd;
+  const nguSets = dSets.filter((x) => x.room === 'ngu');
+  const bathAddon = detail.body.bathAddons[0];
+  const expectedHousePrice = priceOf('khach') * 2 + [0, 1, 2, 3, 4].reduce((t, i) => t + nguSets[i % nguSets.length].priceVnd, 0) + priceOf('an');
+  const vRes = await guest('/api/v1/combos/voucher', {
+    consent: true, consentText: 'Đồng ý kiểm thử combo nhà phố',
+    comboId: 'bundle-moho-nhapho-tieu-chuan', addonSetId: bathAddon?.id || null,
+    phone: '0977111222', province: 'Hà Nội', address: 'Nhà phố Cầu Giấy',
+    house: { bedrooms: 5, living: 2, baths: 2 },
+  });
+  assert.equal(vRes.status, 200, JSON.stringify(vRes.body));
+  assert.equal(vRes.body.voucher.comboName, 'Combo Nhà phố Tiêu chuẩn · 5PN');
+  assert.equal(vRes.body.voucher.totalVnd, expectedHousePrice);
+  const bathV = (vRes.body.vouchers || []).find((v) => v.isAddon);
+  if (bathAddon && bathV) assert.equal(bathV.totalVnd, bathAddon.priceVnd * 2);
+
+  console.log('Standalone HTTP checks passed: branding, Flexfit scoping, disabled features, catalog, local login, lead routing, portal, combo nhapho and restart persistence.');
 } finally {
   await stop();
   if (path.dirname(dataDir) === os.tmpdir() && path.basename(dataDir).startsWith('flexfit-test-')) fs.rmSync(dataDir, { recursive: true, force: true });

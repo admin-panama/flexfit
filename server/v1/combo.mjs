@@ -17,7 +17,7 @@ import { publicUrl } from '../safe-fetch.mjs';
 import {
   UNIT_TYPE_IDS, UNIT_MAP, ROOM_IDS, ROOM_LABEL, TIER_IDS, TIER_LABEL,
   DEFAULT_THRESHOLDS, COMBO_LEAD_CREDITS, VOUCHER_DEDUP_DAYS, DELIVERY_OPTIONS,
-  normalizeRoom, bathThresholdsFromPrices, tierOfSet, tierOfBundle, formatVnd, formatVoucherValue,
+  normalizeRoom, bathThresholdsFromPrices, tierOfSet, tierOfBundle, formatVnd, formatVoucherValue, composeHouse, scaleBath,
 } from '../../public/js/combo-rules.js';
 
 const notifyTo = () => (process.env.NOTIFY_EMAIL || 'info@jega.asia').trim().toLowerCase();
@@ -46,25 +46,46 @@ function withoutMohoText(value) {
 }
 const comboSupplierName = (key, name) => String(key || '').toLowerCase() === 'moho' ? 'Flexfit' : (name || String(key || '').toUpperCase());
 
-// ---------- Seed mặc định từ public/collections.json + 12 combo căn MOHO ----------
+// ---------- Seed mặc định từ public/collections.json + 15 combo căn ----------
 const SEED_BUNDLES = [
   // Studio (Khách + Ngủ)
-  { id: 'bundle-moho-studio-tiet-kiem', unit_type: 'studio', name: 'Combo Studio Tiết kiệm · MOHO Narvik & VLINE', set_ids: ['moho-1051227059', 'moho-1075587100'] },
-  { id: 'bundle-moho-studio-tieu-chuan', unit_type: 'studio', name: 'Combo Studio Tiêu chuẩn · MOHO KOSTER & ASTRO', set_ids: ['moho-1052215152', 'moho-1075272195'] },
-  { id: 'bundle-moho-studio-thoai-mai', unit_type: 'studio', name: 'Combo Studio Thoải mái · MOHO KLINE & VLINE', set_ids: ['moho-1067512205', 'moho-1064442721'] },
+  { id: 'bundle-moho-studio-tiet-kiem', unit_type: 'studio', name: 'Combo Studio Tiết kiệm', set_ids: ['moho-1051227059', 'moho-1075587100'] },
+  { id: 'bundle-moho-studio-tieu-chuan', unit_type: 'studio', name: 'Combo Studio Tiêu chuẩn', set_ids: ['moho-1052215152', 'moho-1075272195'] },
+  { id: 'bundle-moho-studio-thoai-mai', unit_type: 'studio', name: 'Combo Studio Thoải mái', set_ids: ['moho-1067512205', 'moho-1064442721'] },
   // 1PN (Khách + Ngủ + Ăn)
-  { id: 'bundle-moho-1pn-tiet-kiem', unit_type: '1pn', name: 'Combo 1PN Tiết kiệm · MOHO Narvik, VLINE & KOSTER', set_ids: ['moho-1051227059', 'moho-1075587100', 'moho-1077502081'] },
-  { id: 'bundle-moho-1pn-tieu-chuan', unit_type: '1pn', name: 'Combo 1PN Tiêu chuẩn · MOHO KOSTER, ASTRO & HERNING', set_ids: ['moho-1052215375', 'moho-1075272195', 'moho-1076941323'] },
-  { id: 'bundle-moho-1pn-thoai-mai', unit_type: '1pn', name: 'Combo 1PN Thoải mái · MOHO KLINE, VLINE & DALUMD', set_ids: ['moho-1067512205', 'moho-1064442721', 'moho-1076783974'] },
+  { id: 'bundle-moho-1pn-tiet-kiem', unit_type: '1pn', name: 'Combo 1PN Tiết kiệm', set_ids: ['moho-1051227059', 'moho-1075587100', 'moho-1077502081'] },
+  { id: 'bundle-moho-1pn-tieu-chuan', unit_type: '1pn', name: 'Combo 1PN Tiêu chuẩn', set_ids: ['moho-1052215375', 'moho-1075272195', 'moho-1076941323'] },
+  { id: 'bundle-moho-1pn-thoai-mai', unit_type: '1pn', name: 'Combo 1PN Thoải mái', set_ids: ['moho-1067512205', 'moho-1064442721', 'moho-1076783974'] },
   // 2PN (Khách + 2 Ngủ + Ăn)
-  { id: 'bundle-moho-2pn-tiet-kiem', unit_type: '2pn', name: 'Combo 2PN Tiết kiệm · MOHO Narvik, VLINE, HOBRO & KOSTER', set_ids: ['moho-1051227059', 'moho-1075587100', 'moho-1075587201', 'moho-1077502081'] },
-  { id: 'bundle-moho-2pn-tieu-chuan', unit_type: '2pn', name: 'Combo 2PN Tiêu chuẩn · MOHO KOSTER, ASTRO & HERNING', set_ids: ['moho-1052215375', 'moho-1075272195', 'moho-1075272058', 'moho-1076941323'] },
-  { id: 'bundle-moho-2pn-thoai-mai', unit_type: '2pn', name: 'Combo 2PN Thoải mái · MOHO HOBRO, VLINE & DALUMD', set_ids: ['moho-1056008838', 'moho-1064442721', 'moho-1064442721', 'moho-1076783974'] },
+  { id: 'bundle-moho-2pn-tiet-kiem', unit_type: '2pn', name: 'Combo 2PN Tiết kiệm', set_ids: ['moho-1051227059', 'moho-1075587100', 'moho-1075587201', 'moho-1077502081'] },
+  { id: 'bundle-moho-2pn-tieu-chuan', unit_type: '2pn', name: 'Combo 2PN Tiêu chuẩn', set_ids: ['moho-1052215375', 'moho-1075272195', 'moho-1075272058', 'moho-1076941323'] },
+  { id: 'bundle-moho-2pn-thoai-mai', unit_type: '2pn', name: 'Combo 2PN Thoải mái', set_ids: ['moho-1056008838', 'moho-1064442721', 'moho-1064442721', 'moho-1076783974'] },
   // 3PN (Khách + 3 Ngủ + Ăn)
-  { id: 'bundle-moho-3pn-tiet-kiem', unit_type: '3pn', name: 'Combo 3PN Tiết kiệm · MOHO Narvik, VLINE, HOBRO & KOSTER', set_ids: ['moho-1051227059', 'moho-1075587100', 'moho-1075587201', 'moho-1075587100', 'moho-1077502081'] },
-  { id: 'bundle-moho-3pn-tieu-chuan', unit_type: '3pn', name: 'Combo 3PN Tiêu chuẩn · MOHO KOSTER, ASTRO & HERNING', set_ids: ['moho-1052215375', 'moho-1075272195', 'moho-1075272058', 'moho-1075272195', 'moho-1076941323'] },
-  { id: 'bundle-moho-3pn-thoai-mai', unit_type: '3pn', name: 'Combo 3PN Thoải mái · MOHO HOBRO, VLINE & DALUMD 6 ghế', set_ids: ['moho-1056008838', 'moho-1064442721', 'moho-1064442721', 'moho-1064442721', 'moho-1076784212'] },
+  { id: 'bundle-moho-3pn-tiet-kiem', unit_type: '3pn', name: 'Combo 3PN Tiết kiệm', set_ids: ['moho-1051227059', 'moho-1075587100', 'moho-1075587201', 'moho-1075587100', 'moho-1077502081'] },
+  { id: 'bundle-moho-3pn-tieu-chuan', unit_type: '3pn', name: 'Combo 3PN Tiêu chuẩn', set_ids: ['moho-1052215375', 'moho-1075272195', 'moho-1075272058', 'moho-1075272195', 'moho-1076941323'] },
+  { id: 'bundle-moho-3pn-thoai-mai', unit_type: '3pn', name: 'Combo 3PN Thoải mái', set_ids: ['moho-1056008838', 'moho-1064442721', 'moho-1064442721', 'moho-1064442721', 'moho-1076784212'] },
 ];
+// 17/12: Nhà phố / nhà tầng (Khách + 4 Ngủ + Ăn) — seed riêng một lần, kể cả CSDL đã có dữ liệu
+const SEED_BUNDLES_NHAPHO = [
+  { id: 'bundle-moho-nhapho-tiet-kiem', unit_type: 'nhapho', name: 'Combo Nhà phố Tiết kiệm', set_ids: ['moho-1051227059', 'moho-1075587100', 'moho-1075587201', 'moho-1075587100', 'moho-1075587201', 'moho-1077502081'] },
+  { id: 'bundle-moho-nhapho-tieu-chuan', unit_type: 'nhapho', name: 'Combo Nhà phố Tiêu chuẩn', set_ids: ['moho-1052215375', 'moho-1075272195', 'moho-1075272058', 'moho-1075272195', 'moho-1075272058', 'moho-1076941323'] },
+  { id: 'bundle-moho-nhapho-thoai-mai', unit_type: 'nhapho', name: 'Combo Nhà phố Thoải mái', set_ids: ['moho-1056008838', 'moho-1064442721', 'moho-1064442721', 'moho-1064442721', 'moho-1064442721', 'moho-1076784212'] },
+];
+async function seedNhaPho() {
+  const flag = await one(`insert into app_settings (key, value) values ('combo_seed_nhapho', '{}'::jsonb) on conflict (key) do nothing returning key`);
+  if (!flag) return;
+  const ids = [...new Set(SEED_BUNDLES_NHAPHO.flatMap((b) => b.set_ids))];
+  const rows = await q('select id, room, tier from combo_sets where id = any($1::text[])', [ids]);
+  const setMap = new Map(rows.map((r) => [r.id, r]));
+  const shomeIds = (await q("select id from combo_sets where room = 'tam' and supplier_key = 'shome' and status = 'live' order by created_at, id limit 6")).map((r) => r.id);
+  for (const b of SEED_BUNDLES_NHAPHO) {
+    const sets = b.set_ids.map((id) => setMap.get(id));
+    if (sets.some((x) => !x)) continue;
+    await q(`insert into combo_bundles (id, supplier_key, supplier_name, unit_type, set_ids, addon_set_ids, tier, name, delivery_days, status, created_by)
+      values ($1,'moho','MOHO',$2,$3::text[],$4::text[],$5,$6,7,'live','admin') on conflict (id) do nothing`,
+      [b.id, b.unit_type, b.set_ids, shomeIds, tierOfBundle(sets), b.name]);
+  }
+}
 
 let seeded = null;
 export function resetComboSeed() { seeded = null; }
@@ -73,8 +94,12 @@ export async function ensureCombo() {
   await ensureComboCols();
   if (seeded) return seeded;
   seeded = (async () => {
+    // 17/12: bỏ danh sách tên dòng ("· MOHO Narvik, VLINE…") khỏi tên gói combo căn MOHO đã seed
+    await q("update combo_bundles set name = regexp_replace(name, ' · MOHO .*$', ''), updated_at = now() where id like 'bundle-moho-%' and name like '% · MOHO %'");
+    // Số phòng nhà phố do khách khai trên trang chi tiết → tên gói không gắn cứng 4PN
+    await q("update combo_bundles set name = replace(name, 'Nhà phố 4PN ', 'Nhà phố '), updated_at = now() where id like 'bundle-moho-nhapho-%' and name like '%Nhà phố 4PN %'");
     const cnt = await one('select count(*)::int as n from combo_sets');
-    if (cnt && cnt.n > 0) return true;
+    if (cnt && cnt.n > 0) { await seedNhaPho(); return true; }
     const raw = JSON.parse(fs.readFileSync(new URL('../../public/collections.json', import.meta.url), 'utf8'));
     const bathPrices = raw.filter((x) => normalizeRoom(x.room, x.name) === 'tam').map((x) => x.priceVnd);
     const thresholds = { ...DEFAULT_THRESHOLDS, bath: bathThresholdsFromPrices(bathPrices) };
@@ -105,6 +130,7 @@ export async function ensureCombo() {
         values ($1,'moho','MOHO',$2,$3::text[],$4::text[],$5,$6,7,'live','admin') on conflict (id) do nothing`,
         [b.id, b.unit_type, b.set_ids, shomeIds.slice(0, 6), tier, b.name]);
     }
+    await seedNhaPho();
     return true;
   })().catch((e) => { seeded = null; throw e; });
   return seeded;
@@ -370,6 +396,11 @@ export async function claimVoucher(ctx, body = {}) {
       const aRow = await t.one("select * from combo_sets where id = $1 and room = 'tam' and status = 'live'", [addonSetId]);
       if (aRow) addon = formatSet(aRow, vouchers);
     }
+    // Nhà phố / nhà tầng: tính lại theo số phòng khách khai (phòng ngủ, sinh hoạt chung, phòng tắm)
+    if (target.unitType === 'nhapho') {
+      target = composeHouse(target, body.house);
+      if (addon) addon = scaleBath(addon, target.house.baths);
+    }
     const splitAddon = !!(addon && String(addon.supplierKey || '').toLowerCase() !== String(target.supplierKey || '').toLowerCase());
     const sameSupplierAddon = addon && !splitAddon ? addon : null;
 
@@ -383,7 +414,8 @@ export async function claimVoucher(ctx, body = {}) {
           location: { value: province, source: 'user', confirmed: true },
           address: { value: address, source: 'user', confirmed: true },
           purpose: { value: mode === 'rent' ? 'Cho thuê' : 'Để ở', source: 'user', confirmed: true },
-          ...(target.unitType ? { bedrooms: { value: UNIT_MAP[target.unitType]?.bedrooms ?? null, source: 'user', confirmed: true } } : {}),
+          ...(target.unitType ? { bedrooms: { value: target.house?.bedrooms ?? UNIT_MAP[target.unitType]?.bedrooms ?? null, source: 'user', confirmed: true } } : {}),
+          ...(target.house ? { bathrooms: { value: target.house.baths, source: 'user', confirmed: true } } : {}),
         },
         flows: {},
       }, P?.slug || null);
@@ -450,7 +482,7 @@ export async function claimVoucher(ctx, body = {}) {
         supplierKey: itemObj.supplierKey, supplierName: itemObj.supplierName,
         unitType: itemObj.unitType || target.unitType || null, tier: itemObj.tier,
         addonSetId: bundledAddon?.id || null, addonName: bundledAddon?.name || null,
-        isAddon: isAddonSplit,
+        isAddon: isAddonSplit, house: target.house || null,
         totalVnd, mode, province, address, phoneVerified,
         voucherCode: code, voucherLabel: v.label, voucherKind: v.kind, voucherValue: v.value,
         voucherConditions: v.conditions, voucherExpiresAt: expiresAt.toISOString(),

@@ -11,8 +11,8 @@ import { esc, attr } from '../ui.js';
 import {
   UNIT_TYPES, UNIT_MAP, ROOMS, ROOM_LABEL, TIERS, TIER_LABEL,
   unitFromBedrooms, formatVnd, formatMillions, formatShortDate, calcComboRoi,
-  comboThumb, comboStageImg,
-} from '../combo-rules.js';
+  comboThumb, comboStageImg, cleanHouse, composeHouse, scaleBath,
+} from '../combo-rules.js?v=20261217-nhapho1';
 
 const CUSTOMER_BRAND = 'Flexfit';
 const CUSTOMER_BRAND_LIVING = 'Flexfit';
@@ -80,6 +80,7 @@ export const CB = {
   slideIdx: 0,
   addonId: '',
   addonsExpanded: false,
+  house: null,             // nhà phố: { bedrooms, living, baths } khách khai trên trang chi tiết
   // Thử combo AI (popup kiểu Thử đồ lẻ tối giản)
   tryIntent: false, pendingTryOpen: false,
   tryOpen: false, tryComboId: '', trySetId: '', trySampleFilter: '',
@@ -173,14 +174,14 @@ function prefillRoi(item, refs) {
     CB.roi.unit = unit;
   }
   const hit = (refs || []).find((x) => x.province === prov && x.unitType === unit);
-  const baseline = { studio: [5, 6], '1pn': [6, 7.5], '2pn': [7, 9], '3pn': [10, 13] }[unit];
+  const baseline = { studio: [5, 6], '1pn': [6, 7.5], '2pn': [7, 9], '3pn': [10, 13], nhapho: [20, 30] }[unit];
   if (!CB.roi.touchedEmpty) CB.roi.emptyRent = hit?.emptyRentVnd ? String(hit.emptyRentVnd) : baseline ? String(baseline[0] * 1e6) : '';
   if (!CB.roi.touchedFurn) CB.roi.furnishedRent = hit?.furnishedRentVnd ? String(hit.furnishedRentVnd) : baseline ? String(baseline[1] * 1e6) : '';
 }
 
 function defaultUnit() {
   if (CB.unit) return CB.unit;
-  const fromHome = unitFromBedrooms(S.F('bedrooms'));
+  const fromHome = unitFromBedrooms(S.F('bedrooms'), S.F('homeType'));
   return fromHome || '1pn';
 }
 
@@ -476,9 +477,41 @@ A.comboTryRun = async () => {
   return {};
 };
 
+// ---------- Nhà phố / nhà tầng: hỏi số phòng để tính đúng số lượng ----------
+const isHouse = (item) => item?.unitType === 'nhapho';
+function houseOf() {
+  return CB.house || cleanHouse({ bedrooms: S.F('bedrooms'), baths: S.F('bathrooms') });
+}
+// Combo đang xem sau khi áp số phòng (chỉ nhà phố); các loại căn khác giữ nguyên
+function viewItem() {
+  const item = CB.detail?.item;
+  return isHouse(item) ? composeHouse(item, houseOf()) : item;
+}
+function viewAddon() {
+  const addon = CB.addonId ? (CB.detail?.bathAddons || []).find((x) => x.id === CB.addonId) : null;
+  return addon && isHouse(CB.detail?.item) ? scaleBath(addon, houseOf().baths) : addon;
+}
+A.comboHouse = ({ k, v }) => {
+  CB.house = cleanHouse({ ...houseOf(), [k]: Number(v) });
+  const fact = { bedrooms: 'bedrooms', baths: 'bathrooms' }[k];
+  if (fact) S.mutate('Cập nhật số phòng', { target: 'Hồ sơ nhà' }, (hh) => S.setFact(fact, CB.house[k], 'user', {}, hh));
+  S.touch('ui');
+  return {};
+};
+function renderHouseAsk() {
+  const h = houseOf();
+  const row = (k, label, opts) => `<div class="cb-house-row"><span>${label}</span><div class="chips">${opts.map((n) => `<button type="button" class="chip ${h[k] === n ? 'on' : ''}" data-a="comboHouse" data-args="${attr({ k, v: n })}">${n}</button>`).join('')}</div></div>`;
+  return `<section class="card cb-house">
+    <h2>Nhà bạn có</h2>
+    ${row('bedrooms', 'Phòng ngủ', [2, 3, 4, 5, 6])}
+    ${row('living', 'Phòng khách / sinh hoạt chung', [1, 2, 3])}
+    ${row('baths', 'Phòng tắm', [1, 2, 3, 4, 5])}
+  </section>`;
+}
+
 // ---------- Nhận voucher & B2B ----------
 A.comboVoucherOpen = () => {
-  const item = CB.detail?.item;
+  const item = viewItem();
   if (!item) return {};
   const acc = S.db.account || {};
   const phone = knownPhone();
@@ -489,7 +522,7 @@ A.comboVoucherOpen = () => {
   if (phone && loc && adr) return A.comboVoucherSubmit({
     comboId: item.id, addonSetId: CB.addonId, phone, province: loc, address: adr, name, email, consent: true
   });
-  const addon = CB.addonId ? (CB.detail.bathAddons || []).find((x) => x.id === CB.addonId) : null;
+  const addon = viewAddon();
   const totalVnd = (Number(item.priceVnd) || 0) + (Number(addon?.priceVnd) || 0);
   const splitNcc = !!(addon && String(addon.supplierKey || '').toLowerCase() !== String(item.supplierKey || '').toLowerCase());
 
@@ -538,7 +571,7 @@ A.comboVoucherSubmit = async ({ comboId, addonSetId, phone, province, address, n
     method: 'POST',
     body: {
       comboId, addonSetId: addonSetId || null, phone, province, address, name: name || null, email: email || null,
-      mode: currentMode(), homeKey: S.home().id, homeName: S.F('name') || null, consent: true, consentText: CONSENT_TEXT,
+      mode: currentMode(), homeKey: S.home().id, house: isHouse(CB.detail?.item) ? houseOf() : null, homeName: S.F('name') || null, consent: true, consentText: CONSENT_TEXT,
     },
   });
   if (!r.ok) return { msg: msgOf(r) };
@@ -954,7 +987,8 @@ function renderRoiBlock(item, addon = null) {
 function renderListPage() {
   const unit = defaultUnit();
   const isRent = currentMode() === 'rent';
-  const unitBundles = CB.bundles.filter((b) => b.unitType === unit);
+  // Nhà phố: giá trên thẻ theo số phòng khách đã khai (mặc định 4 PN)
+  const unitBundles = CB.bundles.filter((b) => b.unitType === unit).map((b) => (isHouse(b) ? composeHouse(b, houseOf()) : b));
   const minByTier = (t) => {
     const prices = unitBundles.filter((b) => b.tier === t && b.priceVnd).map((b) => b.priceVnd);
     return prices.length ? Math.min(...prices) : null;
@@ -988,7 +1022,7 @@ function renderListPage() {
         </div>
       </div>
       <h1>Trọn gói, dọn vào ngay</h1>
-      <p class="cb-sub">${isRent ? 'Sắm đồ rời đồng bộ, tối ưu chi phí cho thuê.' : 'Phù hợp căn NOXH, căn hộ nhỏ — đồ rời sẵn có, giao nhanh.'}</p>
+      <p class="cb-sub">${isRent ? 'Sắm đồ rời đồng bộ, tối ưu chi phí cho thuê.' : 'Căn hộ, nhà phố — đồ rời sẵn có, giao nhanh.'}</p>
     </div>
 
     ${CB.tryIntent ? `<div class="cb-try-intent card">
@@ -1006,7 +1040,7 @@ function renderListPage() {
 
     ${CB.view === 'unit' ? `
       <section class="cb-sec">
-        <h2>${isRent ? 'Căn cho thuê loại nào?' : 'Bạn ở căn nào?'}</h2>
+        <h2>${isRent ? 'Cho thuê loại nào?' : 'Bạn ở nhà nào?'}</h2>
         <div class="cb-unit-grid">
           ${UNIT_TYPES.map((u) => `<button type="button" class="cb-unit-tile ${unit === u.id ? 'on' : ''}" data-a="comboUnit" data-args="${attr({ unit: u.id })}">
             <img src="${esc(comboThumb(u.photo))}" alt="${esc(u.label)}" loading="lazy" decoding="async">
@@ -1059,8 +1093,8 @@ function renderDetailPage(id) {
   if (!d?.item) return `<div class="cb-page"><a class="back-home" href="#/combo">← Tất cả combo</a><p class="notice">${esc(CB.err || 'Không tìm thấy combo này.')}</p></div>`;
 
   const isRent = currentMode() === 'rent';
-  const item = d.item;
-  const addon = CB.addonId ? (d.bathAddons || []).find((x) => x.id === CB.addonId) : null;
+  const item = viewItem();
+  const addon = viewAddon();
   const totalVnd = (Number(item.priceVnd) || 0) + (Number(addon?.priceVnd) || 0);
   const listTotalVnd = (Number(item.listPriceVnd || item.priceVnd) || 0) + (Number(addon?.listPriceVnd || addon?.priceVnd) || 0);
   const imgs = detailGallery();
@@ -1104,6 +1138,8 @@ function renderDetailPage(id) {
       <p class="fine">${checkedLabel ? `Giá tham khảo ngày ${checkedLabel} · ` : ''}Giao trong ${item.deliveryDays} ngày · Đồ rời có sẵn</p>
     </div>
 
+    ${isHouse(item) ? renderHouseAsk() : ''}
+
     <section class="card cb-rooms-list">
       <h2>Danh sách đồ trong combo (${item.itemCount + (addon?.itemCount || 0)} món)</h2>
       ${roomsList.map((s) => `<div class="cb-room-block">
@@ -1126,7 +1162,7 @@ function renderDetailPage(id) {
       </div>
       <div class="cb-addon-strip ${CB.addonsExpanded ? 'expanded' : 'collapsed'}">${shownAddons.map((a) => `<button type="button" class="cb-addon-card ${CB.addonId === a.id ? 'on' : ''}" data-a="comboAddon" data-args="${attr({ id: a.id })}">
         <img src="${esc(comboThumb(a.image))}" alt="${esc(a.name)}" loading="lazy" decoding="async">
-        <b>${esc(a.name)}</b><small>+${formatVnd(a.priceVnd)}</small>
+        <b>${esc(a.name)}</b><small>+${formatVnd(isHouse(item) ? (Number(a.priceVnd) || 0) * houseOf().baths : a.priceVnd)}${isHouse(item) && houseOf().baths > 1 ? ` (×${houseOf().baths})` : ''}</small>
       </button>`).join('')}</div>
     </section>` : ''}
 

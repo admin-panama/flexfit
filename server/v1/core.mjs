@@ -132,7 +132,7 @@ const COMBO_DDL = [
   'create index if not exists combo_sets_room_idx on combo_sets(room, status)',
   `create table if not exists combo_bundles (
     id text primary key, supplier_key text not null, supplier_name text,
-    unit_type text not null check (unit_type in ('studio','1pn','2pn','3pn')),
+    unit_type text not null check (unit_type in ('studio','1pn','2pn','3pn','nhapho')),
     set_ids text[] not null default '{}', addon_set_ids text[] not null default '{}',
     tier text check (tier in ('tiet_kiem','tieu_chuan','thoai_mai')),
     tier_override text check (tier_override in ('tiet_kiem','tieu_chuan','thoai_mai')),
@@ -167,10 +167,21 @@ const COMBO_DDL = [
   'create index if not exists voucher_codes_ip_idx on voucher_codes(ip_hash, issued_at desc)',
   'create index if not exists voucher_codes_supplier_idx on voucher_codes(supplier_key, issued_at desc)',
   `create table if not exists rent_reference (
-    province text not null, unit_type text not null check (unit_type in ('studio','1pn','2pn','3pn')),
+    province text not null, unit_type text not null check (unit_type in ('studio','1pn','2pn','3pn','nhapho')),
     empty_rent_vnd bigint, furnished_rent_vnd bigint, note text,
     updated_by uuid references accounts(id) on delete set null,
     updated_at timestamptz not null default now(), primary key (province, unit_type))`,
+  // 17/12: thêm loại 'nhapho' (nhà phố / nhà tầng) cho CSDL đã tạo bảng với ràng buộc cũ
+  `do $$ begin
+    if exists (select 1 from pg_constraint where conname = 'combo_bundles_unit_type_check' and pg_get_constraintdef(oid) not like '%nhapho%') then
+      alter table combo_bundles drop constraint combo_bundles_unit_type_check;
+      alter table combo_bundles add constraint combo_bundles_unit_type_check check (unit_type in ('studio','1pn','2pn','3pn','nhapho'));
+    end if;
+    if exists (select 1 from pg_constraint where conname = 'rent_reference_unit_type_check' and pg_get_constraintdef(oid) not like '%nhapho%') then
+      alter table rent_reference drop constraint rent_reference_unit_type_check;
+      alter table rent_reference add constraint rent_reference_unit_type_check check (unit_type in ('studio','1pn','2pn','3pn','nhapho'));
+    end if;
+  end $$`,
 ];
 export const ensureComboCols = () => (comboCols ||= (async () => { for (const s of COMBO_DDL) await q(s); })().catch((e) => { comboCols = null; throw e; }));
 export const resetComboReady = () => { comboCols = null; };

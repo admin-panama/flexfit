@@ -352,3 +352,8 @@ Style back1 production: text back above step 2 and 3. No redundant back on step 
 - Updated Lite / Standard / Premium furniture unit rates directly from the 3 official PDFs in `Báo giá tham khảo/` (`v=20261217-budget3`).
 
 Integrated Flexfit origin/main through 852ec1c with local 57c68df. Retained style back button and new VAT-inclusive Flexfit rates.
+
+## 2026-12-17 — Combo Nhà phố / nhà tầng
+
+- Ported upstream `JEGA-Living-Production` commits `84f57eb`, `17baf64`, `2942c1d`, and `5d1cc8a` into Flexfit standalone (`public/js/combo-rules.js`, `public/css/combo.css`, `public/js/flows/combo.js`, `server/v1/core.mjs`, `server/v1/combo.mjs`) and bumped cache keys to `v=20261217-nhapho1`.
+- Added end-to-end `nhapho` combo and voucher pricing checks to `tests/standalone.mjs`. Verified UTF-8 integrity, `npm.cmd run build` (149 files, 511 assets), and full `npm.cmd test` (21 partner tests, style scoring, 3 budget tests, standalone HTTP checks).

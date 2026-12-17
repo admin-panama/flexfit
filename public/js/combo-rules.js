@@ -6,7 +6,10 @@ export const UNIT_TYPES = [
   { id: '1pn', label: '1 phòng ngủ', short: '1PN', bedrooms: 1, rooms: ['khach', 'ngu', 'an'], photo: '/assets/collections/moho-1052215152.jpg' },
   { id: '2pn', label: '2 phòng ngủ', short: '2PN', bedrooms: 2, rooms: ['khach', 'ngu', 'ngu', 'an'], photo: '/assets/collections/moho-1052215375.jpg' },
   { id: '3pn', label: '3 phòng ngủ', short: '3PN', bedrooms: 3, rooms: ['khach', 'ngu', 'ngu', 'ngu', 'an'], photo: '/assets/collections/moho-1067512205.jpg' },
+  { id: 'nhapho', label: 'Nhà phố / nhà tầng', short: 'Nhà phố', bedrooms: 4, rooms: ['khach', 'ngu', 'ngu', 'ngu', 'ngu', 'an'], photo: '/assets/collections/moho-1056008838.jpg' },
 ];
+// Loại nhà trong hồ sơ (data.js TIERED_TYPES) ứng với combo nhà phố
+const TIERED_HOME = ['Nhà tầng', 'Nhà phố', 'Shophouse', 'Biệt thự'];
 export const UNIT_TYPE_IDS = UNIT_TYPES.map((u) => u.id);
 export const UNIT_MAP = Object.fromEntries(UNIT_TYPES.map((u) => [u.id, u]));
 
@@ -51,13 +54,57 @@ export function normalizeRoom(input, fallbackName = '') {
 }
 
 // Đoán loại căn từ số phòng ngủ trong hồ sơ nhà
-export function unitFromBedrooms(bedrooms) {
+export function unitFromBedrooms(bedrooms, homeType = '') {
+  if (TIERED_HOME.includes(homeType)) return 'nhapho';
   const n = Number(bedrooms);
   if (!Number.isFinite(n) || bedrooms === '' || bedrooms == null) return null;
   if (n <= 0) return 'studio';
   if (n === 1) return '1pn';
   if (n === 2) return '2pn';
   return '3pn';
+}
+
+// ---------- Nhà phố / nhà tầng: số phòng do khách khai trên trang chi tiết ----------
+export const HOUSE_DEFAULT = { bedrooms: 4, living: 1, baths: 3 };
+export const HOUSE_LIMITS = { bedrooms: [1, 8], living: [1, 3], baths: [1, 6] };
+export function cleanHouse(h = {}) {
+  const out = {};
+  for (const k of Object.keys(HOUSE_DEFAULT)) {
+    const [lo, hi] = HOUSE_LIMITS[k];
+    const n = Math.round(Number(h?.[k]));
+    out[k] = Number.isFinite(n) && n >= lo ? Math.min(hi, n) : HOUSE_DEFAULT[k];
+  }
+  return out;
+}
+const sumBy = (arr, f) => arr.reduce((t, x) => t + (Number(f(x)) || 0), 0);
+// Dựng lại combo nhà phố theo số phòng: khách × living, ngủ × bedrooms (xoay vòng các bộ ngủ của combo), ăn giữ 1.
+export function composeHouse(bundle, house) {
+  const h = cleanHouse(house);
+  const sets = bundle?.sets || [];
+  const of = (r) => sets.filter((x) => x.room === r);
+  const cycle = (arr, n) => (arr.length ? Array.from({ length: n }, (_, i) => arr[i % arr.length]) : []);
+  const out = [...cycle(of('khach'), h.living), ...cycle(of('ngu'), h.bedrooms), ...of('an'), ...sets.filter((x) => !['khach', 'ngu', 'an'].includes(x.room))];
+  const priceVnd = sumBy(out, (x) => x.priceVnd);
+  const listVnd = sumBy(out, (x) => x.listPriceVnd || x.priceVnd);
+  const baseName = String(bundle?.name || '').replace(/\s*4PN\b/, '');
+  return {
+    ...bundle, sets: out, house: h,
+    name: `${baseName} · ${h.bedrooms}PN`,
+    priceVnd: priceVnd || null, listPriceVnd: listVnd > priceVnd ? listVnd : null,
+    itemCount: sumBy(out, (x) => x.itemCount),
+  };
+}
+// Bộ nhà tắm cộng thêm nhân theo số phòng tắm
+export function scaleBath(addon, baths) {
+  const n = cleanHouse({ baths }).baths;
+  if (!addon || n <= 1) return addon;
+  return {
+    ...addon, qty: n, name: `${addon.name} ×${n}`,
+    priceVnd: addon.priceVnd != null ? Number(addon.priceVnd) * n : null,
+    listPriceVnd: addon.listPriceVnd != null ? Number(addon.listPriceVnd) * n : null,
+    itemCount: (Number(addon.itemCount) || 0) * n,
+    items: (addon.items || []).map((it) => ({ ...it, qty: Math.max(1, Number(it.qty) || 1) * n })),
+  };
 }
 
 // Tính ngưỡng phân vị 3 phần đều cho bộ Nhà tắm (SHOME)
