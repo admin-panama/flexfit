@@ -1,7 +1,7 @@
 // Engine nghiệp vụ thuần (không chạm DOM/lưu trữ) — dùng chung cho nút, chat và kiểm thử.
 // Đây là luật xác định (rule-based) thay cho dịch vụ AI chưa kết nối; mọi đầu ra đều mang giả định đi kèm.
 import { destiny, destinyNote } from './destiny.js';
-import { STYLES, STYLE_DETAIL, STYLE_QUESTIONS, PALETTES, INSPIRATION, LEVELS, RATE_SOURCE, RATE_MARKET, RATE_REF, BOQ_GROUPS, catOfGroup, ROOM_TYPES, roomBase } from './data.js';
+import { STYLES, STYLE_DETAIL, STYLE_QUESTIONS, PALETTES, INSPIRATION, LEVELS, RATE_SOURCE, RATE_MARKET, RATE_REF, BOQ_GROUPS, catOfGroup, ROOM_TYPES, roomBase, isTiered } from './data.js';
 import { productProfile } from './product-types.js';
 import { stableJson } from './stable-json.js';
 import { nearArea } from './lead-access.js';
@@ -13,7 +13,9 @@ export const hashOf = (o) => stableJson(o ?? null);
 // Trả về giá trị đang áp dụng và xung đột (nếu diện tích đọc từ mặt bằng khác diện tích khách nhập).
 export function appliedArea(facts) {
   const user = facts.areaApartment?.value ?? null;
-  const work = facts.areaWork?.value ?? null;
+  // "Diện tích cần làm" chỉ hỏi ở nhánh nhà tầng; căn hộ thì bỏ qua số cũ còn lưu.
+  const ht = facts.homeType?.value;
+  const work = !ht || isTiered(ht) ? facts.areaWork?.value ?? null : null;
   const fromDoc = facts.areaFromPlan?.value ?? null;
   const choice = facts.areaChoice?.value; // 'user' | 'doc'
   let value = work || user || fromDoc || null;
@@ -30,8 +32,17 @@ export function guessBedrooms(area) { return area < 55 ? 1 : area < 85 ? 2 : 3; 
 // Khách chưa nhập diện tích: ước theo loại nhà + số phòng ngủ để vẫn có con số, luôn ghi rõ là giả định.
 // Diện tích sử dụng (m²): căn hộ 30 + 20/phòng ngủ (2PN ≈ 70 m²), nhà phố/shophouse/biệt thự tính tổng sàn.
 const AREA_GUESS = { 'Studio': [30, 0], 'Căn hộ': [30, 20], 'Nhà phố': [60, 30], 'Shophouse': [100, 30], 'Biệt thự': [150, 40] };
+// Nhà tầng: ước theo sàn điển hình × số tầng (nhà phố 4 × 15 m ≈ 60 m²/sàn, 4 tầng ≈ 240 m²).
+const FLOOR_GUESS = { 'Nhà tầng': [60, 4], 'Nhà phố': [60, 4], 'Shophouse': [90, 4], 'Biệt thự': [120, 3] };
+export function guessFloors(total) { return Math.min(6, Math.max(2, Math.round(total / 60))); }
 export function estimateArea(facts) {
-  const type = AREA_GUESS[facts.homeType?.value] ? facts.homeType.value : 'Căn hộ';
+  const ht = facts.homeType?.value;
+  if (isTiered(ht)) {
+    const [per, n0] = FLOOR_GUESS[ht];
+    const n = Number(facts.floors?.value) || n0;
+    return { value: per * n, basis: `giả định nhà tầng ~${per} m²/sàn × ${n} tầng` };
+  }
+  const type = AREA_GUESS[ht] ? ht : 'Căn hộ';
   const beds = Number(facts.bedrooms?.value) || (type === 'Studio' ? 0 : type === 'Căn hộ' ? 2 : 3);
   const [base, per] = AREA_GUESS[type];
   return { value: base + per * beds, basis: `giả định theo ${type.toLowerCase()}${type === 'Studio' ? '' : ` ${beds} phòng ngủ`}` };
@@ -45,59 +56,100 @@ export function budgetArea(facts) {
 }
 
 // ---------- Dự toán sơ bộ ----------
-const SPREAD = [0.85, 1.2];
+const SPREAD = [0.9, 1.1];
 export function budgetItems(facts, b, areaOverride = null) {
   const area = areaOverride ?? appliedArea(facts).value;
   const assumptions = [];
+  const tiered = isTiered(facts.homeType?.value);
+  // Nhà tầng: tổng sàn (areaApartment) dùng cho số tầng, sân thượng; diện tích cần làm (areaWork) dùng cho sàn, sơn, trần, đèn.
+  const total = tiered ? (facts.areaApartment?.value || area) : area;
+  const floorFact = Number(facts.floors?.value) || null;
+  const floors = tiered ? (floorFact ?? (total ? guessFloors(total) : 4)) : 1;
+  if (tiered && !floorFact) assumptions.push(`Giả định nhà ${floors} tầng (chưa xác nhận).`);
   const bedFact = facts.bedrooms?.value;
   const beds = bedFact ?? (area ? guessBedrooms(area) : 2);
   if (!bedFact) assumptions.push(`Giả định ${beds} phòng ngủ theo diện tích (chưa xác nhận).`);
-  const baths = facts.bathrooms?.value ?? (beds >= 2 ? 2 : 1);
-  if (!facts.bathrooms?.value) assumptions.push(`Giả định ${baths} phòng tắm.`);
+  const baths = facts.bathrooms?.value ?? (tiered ? floors : beds >= 2 ? 2 : 1);
+  if (!facts.bathrooms?.value) assumptions.push(`Giả định ${baths} phòng tắm${tiered ? ' (mỗi tầng một WC)' : ''}.`);
   const handover = facts.handover?.value;
-  if (!handover) assumptions.push('Chưa rõ hiện trạng bàn giao: tạm tính như “Hoàn thiện cơ bản”.');
-  const raw = handover === 'Bàn giao thô';
+  if (!handover) assumptions.push('Chưa rõ hiện trạng nhà: tạm tính như “Hoàn thiện cơ bản”.');
+  const raw = handover === 'Bàn giao thô' || handover === 'Mới xây xong phần thô';
+  const old = handover === 'Nhà cũ, cần sửa nhiều';
+  // Hệ số theo loại nhà: nhà tầng trần cao hơn (tường nhiều hơn), sàn lát ít hơn vì trừ cầu thang.
+  const floorK = tiered ? 0.6 : 0.68, wallK = tiered ? 2.9 : 2.6;
+  const acGuess = beds + 1;
   const needs = facts.needs?.value || [];
   const kitchenMd = !area ? 3.6 : area < 60 ? 3 : area < 90 ? 3.6 : 4.5;
   const L = [];
   const add = (o) => L.push({ on: true, ...o });
   // Nội thất
   add({ id: 'f-kitchen', scope: 'furniture', room: 'Bếp', group: 'Đồ gỗ đóng', name: 'Tủ bếp trên + dưới, mặt đá', qty: kitchenMd, unit: 'mét dài', assume: `Chiều dài tủ ${kitchenMd} mét giả định theo diện tích` });
+  add({ id: 'f-kitchen-top', scope: 'furniture', room: 'Bếp', group: 'Đồ gỗ đóng', name: 'Tủ bếp trên sát trần', qty: kitchenMd, unit: 'mét dài', on: false, offNote: 'Bật nếu làm tủ bếp trên sát trần', assume: `Chiều dài tủ ${kitchenMd} mét giả định theo diện tích` });
   add({ id: 'f-fridge', scope: 'furniture', room: 'Bếp', group: 'Đồ gỗ đóng', name: 'Khoang tủ lạnh kịch trần', qty: 1, unit: 'bộ' });
-  add({ id: 'f-wardrobe', scope: 'furniture', room: 'Phòng ngủ', group: 'Đồ gỗ đóng', name: 'Tủ áo kịch trần', qty: round(beds * 4.3 + 1.5), unit: 'm² mặt tủ', assume: '~4,3 m² mặt tủ mỗi phòng ngủ, phòng chính thêm 1,5 m²' });
+  add({ id: 'f-wardrobe', scope: 'furniture', room: 'Phòng ngủ', group: 'Đồ gỗ đóng', name: 'Tủ áo kịch trần', qty: beds ? round(5.8 + (beds - 1) * 3.6) : 0, unit: 'm² mặt tủ', assume: 'Phòng ngủ chính ~5,8 m² mặt tủ, mỗi phòng phụ ~3,6 m²' });
   add({ id: 'f-entry', scope: 'furniture', room: 'Phòng khách', group: 'Đồ gỗ đóng', name: 'Tủ giày + kệ TV', qty: 1, unit: 'bộ' });
-  add({ id: 'f-wallpanel', scope: 'furniture', room: 'Phòng khách', group: 'Đồ gỗ đóng', name: 'Vách ốp sau TV, đầu giường', qty: 4 + beds * 3, unit: 'm²', on: false, offNote: 'Bật nếu làm vách ốp', assume: '~4 m² sau TV, ~3 m² mỗi đầu giường' });
-  add({ id: 'f-vanity', scope: 'furniture', room: 'Phòng tắm', group: 'Đồ gỗ đóng', name: 'Tủ lavabo + tủ gương', qty: baths, unit: 'phòng', on: raw, offNote: raw ? null : 'Bàn giao đã có — bật nếu thay mới' });
+  add({ id: 'f-wallpanel', scope: 'furniture', room: 'Phòng khách', group: 'Đồ gỗ đóng', name: 'Vách ốp sau TV, đầu giường', qty: 4 + beds * 3, unit: 'm²', offNote: 'Bật nếu làm vách ốp', assume: '~4 m² sau TV, ~3 m² mỗi đầu giường' });
+  add({ id: 'f-vanity', scope: 'furniture', room: 'Phòng tắm', group: 'Đồ gỗ đóng', name: 'Tủ lavabo + mặt đá', qty: baths, unit: 'phòng', offNote: 'Bật nếu làm tủ lavabo' });
   add({ id: 'f-laundry', scope: 'furniture', room: 'Lô gia', group: 'Đồ gỗ đóng', name: 'Tủ máy giặt', qty: 1, unit: 'bộ', on: false, offNote: 'Bật nếu làm tủ máy giặt' });
+  // Đơn giá theo 3 bảng giá PDF Flexfit 2026 đã gồm VAT (Lite, Standard, Premium).
+  add({ id: 'f-kitchen-acc', scope: 'furniture', room: 'Bếp', group: 'Đồ gỗ đóng', name: 'Phụ kiện bếp (giá bát, giá xoong, kệ gia vị)', qty: 1, unit: 'bộ', rates: { save: 8.2, balance: 15.5, premium: 15.5 }, offNote: 'Bật nếu lắp phụ kiện' });
+  add({ id: 'f-builtin-desk', scope: 'furniture', room: 'Phòng ngủ', group: 'Đồ gỗ đóng', name: 'Bàn phấn / bàn làm việc treo', qty: 1, unit: 'bộ', rates: { save: 3.1, balance: 3.3, premium: 3.9 }, offNote: 'Bật nếu làm' });
+  add({ id: 'f-bookshelf', scope: 'furniture', room: 'Phòng khách', group: 'Đồ gỗ đóng', name: 'Kệ sách', qty: 1, unit: 'bộ', rates: { save: 3.1, balance: 3.4, premium: 5.0 }, on: false, offNote: 'Bật nếu làm' });
+  add({ id: 'f-display', scope: 'furniture', room: 'Phòng khách', group: 'Đồ gỗ đóng', name: 'Tủ rượu / tủ trang trí', qty: 1, unit: 'bộ', rates: { save: 9.3, balance: 10.3, premium: 14.9 }, on: false, offNote: 'Bật nếu làm' });
+  add({ id: 'f-altar', scope: 'furniture', room: 'Phòng khách', group: 'Đồ gỗ đóng', name: 'Bàn thờ treo', qty: 1, unit: 'bộ', rates: { save: 3.3, balance: 3.3, premium: 3.3 }, on: false, offNote: 'Bật nếu làm' });
+  add({ id: 'f-beds', scope: 'furniture', room: 'Phòng ngủ', group: 'Đồ gỗ đóng', name: 'Giường + tab đầu giường', qty: beds, unit: 'bộ', rate: 13 });
   add({ id: 'f-sofa', scope: 'furniture', room: 'Phòng khách', group: 'Đồ rời', name: 'Sofa + bàn trà', qty: 1, unit: 'bộ', rate: 22 });
   add({ id: 'f-dining', scope: 'furniture', room: 'Bếp', group: 'Đồ rời', name: 'Bàn ăn + ghế', qty: 1, unit: 'bộ', rate: 14 });
-  add({ id: 'f-beds', scope: 'furniture', room: 'Phòng ngủ', group: 'Đồ rời', name: 'Giường + tủ đầu giường', qty: beds, unit: 'bộ', rate: 13 });
   if (needs.includes('Cần góc làm việc')) add({ id: 'f-desk', scope: 'furniture', room: 'Góc làm việc', group: 'Đồ rời', name: 'Bàn làm việc + ghế công thái học', qty: 1, unit: 'bộ', rate: 8, assume: 'Thêm vì bạn cần góc làm việc' });
   // Hoàn thiện
-  const dry = area ? round(area * 0.68) : null;
-  add({ id: 'n-floor', scope: 'finishing', room: 'Toàn nhà', group: 'Sàn', name: 'Sàn gỗ công nghiệp (vật tư + lắp)', qty: dry, unit: 'm²', rate: 0.48, on: raw, assume: 'Diện tích lát ~68% diện tích áp dụng (trừ bếp, WC, ban công)', offNote: raw ? null : 'Bàn giao đã có sàn — bật nếu muốn thay' });
-  add({ id: 'n-paint', scope: 'finishing', room: 'Toàn nhà', group: 'Sơn', name: raw ? 'Sơn bả hoàn thiện' : 'Sơn lại tường', qty: area ? round(area * 2.6) : null, unit: 'm² tường', rate: raw ? 0.12 : 0.08, assume: 'Diện tích tường ≈ 2,6 × diện tích sàn' });
+  const dry = area ? round(area * floorK) : null;
+  add({ id: 'n-floor', scope: 'finishing', room: 'Toàn nhà', group: 'Sàn', name: 'Sàn gỗ công nghiệp (vật tư + lắp)', qty: dry, unit: 'm²', rate: 0.48, on: raw, assume: tiered ? 'Diện tích lát ~60% diện tích cần làm (trừ cầu thang, WC, ban công)' : 'Diện tích lát ~68% diện tích áp dụng (trừ bếp, WC, ban công)', offNote: raw ? null : 'Nhà đã có sàn — bật nếu muốn thay' });
+  add({ id: 'n-paint', scope: 'finishing', room: 'Toàn nhà', group: 'Sơn', name: raw ? 'Sơn bả hoàn thiện' : 'Sơn lại tường', qty: area ? round(area * wallK) : null, unit: 'm² tường', rate: raw ? 0.12 : 0.08, assume: `Diện tích tường ≈ ${String(wallK).replace('.', ',')} × diện tích sàn` });
   add({ id: 'n-ceiling', scope: 'finishing', room: 'Toàn nhà', group: 'Trần', name: 'Trần thạch cao', qty: area ? round(area * 0.85) : null, unit: 'm²', rate: 0.25, on: raw, offNote: raw ? null : 'Bàn giao đã có trần — bật nếu làm trần trang trí' });
+  // Giá trần BENCO chưa gồm sơn bả: dòng này đi theo dòng trần (bật/tắt, khối lượng).
+  add({ id: 'n-ceiling-paint', scope: 'finishing', room: 'Toàn nhà', group: 'Trần', name: 'Sơn bả trần', qty: null, unit: 'm²', on: raw, offNote: 'Đi theo dòng trần thạch cao' });
   add({ id: 'n-light', scope: 'finishing', room: 'Toàn nhà', group: 'Điện chiếu sáng', name: 'Đèn & thiết bị chiếu sáng', qty: area, unit: 'm² sàn', rate: 0.22 });
-  add({ id: 'n-curtain', scope: 'finishing', room: 'Toàn nhà', group: 'Rèm', name: 'Rèm 2 lớp', qty: beds + 1, unit: 'bộ', rate: 4.5, assume: `Giả định ${beds + 1} cửa sổ/cửa ban công` });
-  add({ id: 'n-ac', scope: 'finishing', room: 'Toàn nhà', group: 'Điện lạnh', name: 'Điều hòa (máy + lắp)', qty: b.acCount ?? null, unit: 'bộ', rate: 13, nodataWhy: 'Cần số máy điều hòa sẽ lắp' });
-  add({ id: 'n-wc', scope: 'finishing', room: 'Phòng tắm', group: 'Thiết bị vệ sinh', name: 'Thiết bị vệ sinh', qty: baths, unit: 'phòng', rate: 20, on: raw, offNote: raw ? null : 'Bàn giao đã có thiết bị — bật nếu thay mới' });
+  const curtains = beds + (tiered ? floors : 1);
+  add({ id: 'n-curtain', scope: 'finishing', room: 'Toàn nhà', group: 'Rèm', name: 'Rèm 2 lớp', qty: curtains, unit: 'bộ', rate: 4.5, assume: `Giả định ${curtains} cửa sổ/cửa ban công${tiered ? ' (mỗi tầng thêm một cửa mặt tiền)' : ''}` });
+  add({ id: 'n-ac', scope: 'finishing', room: 'Toàn nhà', group: 'Điện lạnh', name: 'Điều hòa (máy + lắp)', qty: b.acCount ?? acGuess, unit: 'bộ', rate: 13, assume: b.acCount == null ? `Giả định ${acGuess} máy: mỗi phòng ngủ + phòng khách` : null });
+  add({ id: 'n-wc', scope: 'finishing', room: 'Phòng tắm', group: 'Thiết bị vệ sinh', name: 'Thiết bị vệ sinh', qty: baths, unit: 'phòng', rate: 20, on: raw, offNote: raw ? null : 'Nhà đã có thiết bị — bật nếu thay mới' });
+  // Chỉ nhà tầng mới có.
+  if (tiered) {
+    // Cầu thang (17/12/2026, giá thị trường HN/HP): mỗi vế ~20 bậc rộng 0,9 m → ~9 m² ốp (mặt + cổ bậc + chiếu nghỉ), lan can ~6,5 m dài.
+    // Ốp bậc: granite phổ thông trọn gói 1,1 / gỗ sồi 2,2 / gỗ lim Nam Phi 3,1 tr/m². Lan can: kính hoặc sắt tay vịn gỗ phổ thông 1,2 / kính 10 ly tay vịn lim 1,5 / kính tay vịn gỗ quý 2,5 tr/m dài.
+    const flights = Math.max(0, floors - 1);
+    add({ id: 'n-stairs', scope: 'finishing', room: 'Cầu thang', group: 'Cầu thang', name: 'Ốp bậc cầu thang', qty: round(flights * 9), unit: 'm²', rates: { save: 1.1, balance: 2.2, premium: 3.1 }, on: raw, offNote: raw ? null : 'Bật nếu làm lại cầu thang', assume: `${flights} vế thang, mỗi vế ~9 m² ốp (Lite: đá granite; Standard: gỗ sồi; Premium: gỗ lim)` });
+    add({ id: 'n-railing', scope: 'finishing', room: 'Cầu thang', group: 'Cầu thang', name: 'Lan can + tay vịn cầu thang', qty: round(flights * 6.5), unit: 'mét dài', rates: { save: 1.2, balance: 1.5, premium: 2.5 }, on: raw, offNote: raw ? null : 'Bật nếu làm lại lan can', assume: `${flights} vế thang, mỗi vế ~6,5 m lan can (Lite: sắt/kính phổ thông; Standard: kính tay vịn gỗ lim; Premium: kính tay vịn gỗ quý)` });
+    // Sơn ngoài nhà theo BENCO 2026 (+8% VAT): nhà thô bả + 1 lót 2 phủ, nhà cũ chỉ 1 lót 2 phủ. Chưa gồm giàn giáo.
+    add({ id: 'n-exterior', scope: 'finishing', room: 'Mặt ngoài', group: 'Sơn', name: raw ? 'Bả + sơn ngoài nhà' : 'Sơn lại ngoài nhà', qty: round(2 * 5 * 3.5 * floors), unit: 'm²', rates: raw ? { save: 0.1674, balance: 0.1836, premium: 0.2117 } : { save: 0.0972, balance: 0.1134, premium: 0.1328 }, on: raw || old, offNote: raw || old ? null : 'Bật nếu sơn lại mặt ngoài', assume: 'Mặt tiền + mặt sau, rộng ~5 m, cao ~3,5 m mỗi tầng' });
+  }
+  // Điện nước đi lại toàn bộ (BENCO 2026 +8% VAT). Tự bật cho nhà tầng thô và nhà cũ.
+  const rewire = tiered && (raw || old);
+  add({ id: 'n-plumbing', scope: 'finishing', room: 'Toàn nhà', group: 'Điện nước', name: 'Đi lại điện nước (nhân công + vật tư cơ bản)', qty: area, unit: 'm² sàn', rates: { save: 0.594, balance: 0.864, premium: 1.134 }, on: rewire, offNote: rewire ? null : 'Bật nếu đi lại toàn bộ điện nước' });
   // Cải tạo nhẹ
   add({ id: 'r-tile-removal', scope: 'renovation', room: 'Theo khảo sát', group: 'Cải tạo', name: 'Phá dỡ gạch ốp, lát cũ', qty: null, unit: 'm²', on: false, offNote: 'Bật nếu cần phá gạch cũ', nodataWhy: 'Cần diện tích gạch tháo dỡ', assume: 'Chưa gồm vận chuyển phế thải' });
   add({ id: 'r-wall-removal-110', scope: 'renovation', room: 'Theo khảo sát', group: 'Cải tạo', name: 'Phá dỡ tường dày 110 mm', qty: null, unit: 'm²', on: false, offNote: 'Bật nếu cần phá tường', nodataWhy: 'Cần diện tích tường phá dỡ và xác nhận kết cấu', assume: 'Chưa gồm vận chuyển phế thải' });
-  add({ id: 'r-partition', scope: 'renovation', room: 'Theo khảo sát', group: 'Cải tạo', name: 'Di dời vách ngăn nhẹ', qty: null, unit: 'm²', rate: 0.9, nodataWhy: 'Cần khảo sát hiện trạng và xác nhận kết cấu' });
-  add({ id: 'r-waterproof', scope: 'renovation', room: 'Phòng tắm', group: 'Cải tạo', name: 'Chống thấm lại WC', qty: baths, unit: 'phòng', rate: 4.5 });
+  add({ id: 'r-partition', scope: 'renovation', room: 'Theo khảo sát', group: 'Cải tạo', name: 'Di dời vách ngăn nhẹ', qty: null, unit: 'm²', rates: { save: 0.4104, balance: 0.54, premium: 0.648 }, assume: 'Phá vách cũ + dựng vách thạch cao 2 mặt + sơn bả (BENCO 2026, đã gồm VAT)', nodataWhy: 'Cần khảo sát hiện trạng và xác nhận kết cấu' });
+  add({ id: 'r-waterproof', scope: 'renovation', room: 'Phòng tắm', group: 'Cải tạo', name: 'Chống thấm lại WC', qty: baths, unit: 'phòng', rate: 4.5, assume: 'Gồm phá gạch sàn, chống thấm, lát lại; chưa gồm gạch' });
+  if (tiered) add({ id: 'r-roof', scope: 'renovation', room: 'Sân thượng', group: 'Cải tạo', name: 'Chống thấm sân thượng', qty: total ? round(total / floors) : null, unit: 'm²', rates: { save: 0.3, balance: 0.4, premium: 0.55 }, on: old, offNote: old ? null : 'Bật nếu sân thượng bị thấm', assume: 'Bằng diện tích một sàn', nodataWhy: 'Cần diện tích sân thượng' });
   add({ id: 'r-electric', scope: 'renovation', room: 'Theo khảo sát', group: 'Cải tạo', name: 'Bổ sung ổ cắm, đường điện', qty: null, unit: 'điểm', rate: 0.6, nodataWhy: 'Cần sơ đồ điện hiện trạng' });
 
   const k = LEVELS[b.level || 'balance'].k;
   for (const it of L) {
     if (b.toggles && it.id in b.toggles) it.on = b.toggles[it.id];
     if (b.qty && it.id in b.qty) it.qty = b.qty[it.id];
-    it.inScope = (b.scopes || []).includes(it.scope);
+  }
+  // Sơn bả trần đi theo dòng trần, giá như bả + sơn nhà thô.
+  const ceil = L.find((i) => i.id === 'n-ceiling'), cp = L.find((i) => i.id === 'n-ceiling-paint');
+  if (!(b.toggles && 'n-ceiling-paint' in b.toggles)) cp.on = ceil.on;
+  if (!(b.qty && 'n-ceiling-paint' in b.qty)) cp.qty = ceil.qty;
+  for (const it of L) {
+    // Nhà cũ cần sửa nhiều: chống thấm luôn được tính dù khách chưa chọn phần Cải tạo.
+    it.inScope = (b.scopes || []).includes(it.scope) || (old && (b.scopes || []).length > 0 && ['r-waterproof', 'r-roof', 'n-plumbing'].includes(it.id));
     it.nodata = it.qty == null;
-    const ref = RATE_REF[raw && it.id === 'n-paint' ? 'n-paint-raw' : it.id], mk = RATE_MARKET[it.id], lv = b.level || 'balance';
+    const ref = RATE_REF[(raw && it.id === 'n-paint') || it.id === 'n-ceiling-paint' ? 'n-paint-raw' : it.id], mk = RATE_MARKET[it.id], lv = b.level || 'balance';
     it.rateSrc = ref ? 'ref' : mk ? 'market' : 'assumed';
-    it.rateK = ref ? ref[lv] : mk ? (lv === 'save' ? mk.p25 : lv === 'balance' ? mk.median : round(mk.median * k, 2)) : round(it.rate * k, 2);
+    it.rateK = ref ? ref[lv] : mk ? (lv === 'save' ? mk.p25 : lv === 'balance' ? mk.median : round(mk.median * k, 2)) : it.rates ? it.rates[lv] : round(it.rate * k, 2);
     it.mid = it.nodata ? null : round(it.qty * it.rateK, 1);
     it.low = it.nodata ? null : round(it.mid * SPREAD[0], 1);
     it.high = it.nodata ? null : round(it.mid * SPREAD[1], 1);
@@ -106,7 +158,10 @@ export function budgetItems(facts, b, areaOverride = null) {
   return { items: L, assumptions };
 }
 
-export function budgetTotals(items, contingencyPct = 10) {
+// Đối tác ghi "Nhà phố", "Biệt thự"… vẫn khớp khách chọn "Nhà tầng" ở khái toán.
+const typeMatch = (p, ht) => p.homeTypes?.includes(ht) || (ht === 'Nhà tầng' && (p.homeTypes || []).some(isTiered));
+
+export function budgetTotals(items, contingencyPct = 0) {
   const counted = items.filter((i) => i.inScope && i.on && !i.nodata);
   const sum = (key) => round(counted.reduce((s, i) => s + i[key], 0), 1);
   const sub = { low: sum('low'), mid: sum('mid'), high: sum('high') };
@@ -123,14 +178,15 @@ export function budgetCompute(facts, b) {
   const area = budgetArea(facts);
   const { items, assumptions } = budgetItems(facts, b, area.value);
   if (area.assumed) assumptions.unshift(`Chưa có diện tích: tạm tính ${area.value} m² (${area.basis}).`);
-  const totals = budgetTotals(items, b.contingency ?? 10);
+  const totals = budgetTotals(items, 0);
   const levels = Object.fromEntries(Object.keys(LEVELS).map((lv) => {
     const r = budgetItems(facts, { ...b, level: lv }, area.value);
-    return [lv, budgetTotals(r.items, b.contingency ?? 10).total];
+    return [lv, budgetTotals(r.items, 0).total];
   }));
   const ready = (b.scopes || []).length > 0;
-  return { items, assumptions, totals, levels, ready, area, source: RATE_SOURCE,
-    excluded: ['Vận chuyển đồ rời', 'Phí thiết kế, quản lý dự án', 'Thiết bị điện tử, gia dụng', 'Phần xây dựng, kết cấu'] };
+  const excluded = ['Vận chuyển đồ rời', 'Phí thiết kế, quản lý dự án', 'Thiết bị điện tử, gia dụng', 'Phần xây dựng, kết cấu'];
+  if (isTiered(facts.homeType?.value)) excluded.push('Sân vườn, cổng, hồ bơi — nhà thầu báo riêng', 'Giàn giáo khi sơn ngoài nhà');
+  return { items, assumptions, totals, levels, ready, area, source: RATE_SOURCE, excluded };
 }
 
 // ---------- Bác sĩ không gian: sơ đồ ước tính + phân tích ----------
@@ -367,7 +423,7 @@ export function matchPartners(partners, { type, cats = [], facts = {}, style, bu
       if (loc && p.areas.includes(loc)) { s += 3; reasons.push(`Phục vụ ${loc}`); }
       else if (nb) { s += 2; reasons.push(`Ở ${nb}, gần ${loc}`); }
       else if (loc) reasons.push(`Chưa ghi nhận phục vụ ${loc}`);
-      if (ht && p.homeTypes?.includes(ht)) { s += 2; reasons.push(`Nhận làm ${ht.toLowerCase()}`); }
+      if (ht && typeMatch(p, ht)) { s += 2; reasons.push(`Nhận làm ${ht.toLowerCase()}`); }
       if (style && p.styles?.includes(style)) { s += 2; reasons.push(`Có dự án phong cách ${style}`); }
       const hit = cats.filter((c) => p.cats?.includes(c));
       if (hit.length) { s += hit.length; reasons.push(`Cung cấp: ${hit.join(', ')}`); }
@@ -401,7 +457,7 @@ export function rankPartners(partners, item, { facts = {}, style, budget, n = 3 
       if (brand && p.brands?.some((b) => norm(b) === norm(brand))) { s += 3; reasons.push(`Phân phối ${brand}`); }
       if (TYPE_FIT[cat] === p.type) s += 1;
       if (p.install && (cat === 'builtin' || /lap dat|may do|do thuc te/.test(text))) { s += 1; reasons.push('Có đội lắp đặt'); }
-      if (ht && p.homeTypes?.includes(ht)) { s += 1; reasons.push(`Nhận làm ${ht.toLowerCase()}`); }
+      if (ht && typeMatch(p, ht)) { s += 1; reasons.push(`Nhận làm ${ht.toLowerCase()}`); }
       if (style && p.styles?.includes(style)) { s += 1; reasons.push(`Hợp phong cách ${style}`); }
       if (budget && p.budget && p.budget[1] < 99999 && budget >= p.budget[0] && budget <= p.budget[1]) s += 1;
       return { ...p, score: s, reasons, outOfArea: !!loc && !p.areas?.includes(loc) && !nb };
@@ -445,7 +501,7 @@ export function proposeBoq(facts, docs = []) {
   // (2) Nội thất liền tường
   add('Phòng khách', 'Đồ gỗ đóng', 'Kệ TV + tủ giày', 'MDF chống ẩm phủ melamine', q(1), 'bộ');
   add('Bếp', 'Đồ gỗ đóng', 'Tủ bếp trên + dưới', 'Thùng MDF chống ẩm, cánh acrylic', q(area ? (area < 60 ? 3 : area < 90 ? 3.6 : 4.5) : null), 'mét dài');
-  for (let i = 0; i < beds; i++) add(bedroom(i), 'Đồ gỗ đóng', 'Tủ áo kịch trần', 'MDF chống ẩm', q(i ? 4.3 : 5.8), 'm² mặt tủ');
+  for (let i = 0; i < beds; i++) add(bedroom(i), 'Đồ gỗ đóng', 'Tủ áo kịch trần', 'MDF chống ẩm', q(i ? 3.6 : 5.8), 'm² mặt tủ');
   // (3) Nội thất rời
   add('Phòng khách', 'Đồ rời', 'Sofa 3 chỗ', 'Theo phong cách đã chọn', 1, 'chiếc');
   add('Bếp', 'Đồ rời', 'Bàn ăn 4–6 ghế', '—', 1, 'bộ');

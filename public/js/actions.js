@@ -3,7 +3,7 @@
 import * as S from './store.js';
 import * as Mod from './partner.js';
 import {planningNote} from './project-context.js';
-import { pickedProduct, pickLabel, CATALOG, PRODUCTS, CAT_LABEL, SAMPLE_ROOMS, SCOPES, LEVELS, FLOWS, MILESTONES, BOQ_CATS, boqCats, catOfGroup, STYLE_STEPS } from './data.js';
+import { pickedProduct, pickLabel, CATALOG, PRODUCTS, CAT_LABEL, SAMPLE_ROOMS, SCOPES, LEVELS, FLOWS, MILESTONES, BOQ_CATS, boqCats, catOfGroup, STYLE_STEPS, isTiered, HANDOVER_TO_TIERED, HANDOVER_TO_FLAT } from './data.js';
 const UNLOCK = ['feeling', 'photos', 'palette'];
 import { PLANS } from './plans-index.js';
 import { planArea, planLabel, regionOf } from './plan-lib.js';
@@ -11,7 +11,7 @@ import { pdfToImage } from './pdf-image.js';
 import { appliedArea, budgetCompute, spaceAnalysis, spaceOptions, readPlanName, stylePortrait, proposeBoq, normalizeAiItems, normalizeDetect, roomOptions, guessRoom, nextRoomName, AI_ITEM_CAP, rankPartners, touchedRow, dropDupOfKept, routeItems, hashOf, round, guessBedrooms, menhOf } from './engines.js';
 import { destiny } from './destiny.js';
 import { putFile, validate, getBlob, isSheet, toDataUrl, isUrl } from './files.js';
-import { money, range, csv, download } from './ui.js';
+import { money, range, approx, csv, download } from './ui.js';
 import * as Sync from './sync.js';
 import * as API from './api.js';
 import { needLogin, sessionLost, trialOk, useTrial } from './gate.js';
@@ -53,7 +53,7 @@ export const AUTO = {
   budget: (h) => {
     const b = h.flows.budget, r = budgetCompute(h.facts, b);
     if (!r.ready) return null;
-    return { data: { state: structuredClone(b), total: r.totals.total, level: b.level }, label: `${LEVELS[b.level].label} · ${range(r.totals.total.low, r.totals.total.high)}` };
+    return { data: { state: structuredClone(b), total: r.totals.total, level: b.level }, label: `${LEVELS[b.level].label} · ${approx(r.totals.total.mid)}` };
   },
   tryon: (h) => {
     const t = h.flows.tryon, room = tryRoom(h);
@@ -410,6 +410,11 @@ export const A = {
         S.setFact('members', a + c || null);
         S.setFact('kids', c > 0);
       }
+      // Đổi Căn hộ ↔ Nhà tầng: hiện trạng đã khai đổi sang chữ tương đương của nhánh mới, khách không phải chọn lại.
+      if (key === 'homeType') {
+        const hv = S.F('handover'), map = isTiered(value) ? HANDOVER_TO_TIERED : HANDOVER_TO_FLAT;
+        if (hv && map[hv]) S.setFact('handover', map[hv]);
+      }
     });
     if (key === 'name') return {};
     const stale = S.journey().filter((m) => m.status === 'stale').map((m) => m.label);
@@ -758,13 +763,13 @@ export const A = {
   budgetSave(_, via) {
     const v = saveNow('budget', 'Lưu ngân sách', via);
     if (!v) return { msg: 'Bạn nhập diện tích và chọn ít nhất một phần nhé.' };
-    return { msg: `Đã lưu: ${range(v.data.total.low, v.data.total.high)} (ước tính).` };
+    return { msg: `Đã lưu: ${approx(v.data.total.mid)} (ước tính đã gồm VAT).` };
   },
   budgetExport() {
     const r = budgetCompute(H().facts, fl('budget'));
-    const rows = [['Phạm vi', 'Phòng', 'Hạng mục', 'Khối lượng', 'Đơn vị', 'Đơn giá tham chiếu (tr)', 'Thấp (tr)', 'Cao (tr)', 'Trạng thái', 'Giả định']];
-    r.items.filter((i) => i.inScope).forEach((i) => rows.push([SCOPES[i.scope].label, i.room, i.name, i.qty ?? '', i.unit, i.rateK, i.low ?? '', i.high ?? '', !i.on ? 'Không tính' : i.nodata ? 'Chưa đủ dữ liệu' : 'Đã tính', i.assume || '']));
-    rows.push([], ['Dự phòng', '', `${fl('budget').contingency}%`, '', '', '', r.totals.cont.low, r.totals.cont.high], ['TỔNG ƯỚC TÍNH', '', '', '', '', '', r.totals.total.low, r.totals.total.high]);
+    const rows = [['Phạm vi', 'Phòng', 'Hạng mục', 'Khối lượng', 'Đơn vị', 'Đơn giá tham chiếu (tr)', 'Thành tiền (tr)', 'Trạng thái', 'Giả định']];
+    r.items.filter((i) => i.inScope).forEach((i) => rows.push([SCOPES[i.scope].label, i.room, i.name, i.qty ?? '', i.unit, i.rateK, i.mid ?? '', !i.on ? 'Không tính' : i.nodata ? 'Chưa đủ dữ liệu' : 'Đã tính', i.assume || '']));
+    rows.push([], ['TỔNG ƯỚC TÍNH (ĐÃ GỒM VAT)', '', '', '', '', '', r.totals.total.mid]);
     rows.push([], ['Ghi chú', `${r.source.note} Cập nhật ${r.source.asOf}.`], ['Chưa bao gồm', r.excluded.join('; ')], ...r.assumptions.map((a) => ['Giả định', a]));
     download(`du-toan-so-bo-${Date.now()}.csv`, csv(rows));
     return { msg: 'Đã tải bảng chi phí.' };
@@ -1182,7 +1187,7 @@ function signed(d) { return (d >= 0 ? '+' : '−') + money(Math.abs(d)); }
 function budgetMsg(head, target) {
   const r = budgetCompute(H().facts, fl('budget'));
   if (!r.ready) return { msg: `${head} Chọn ít nhất một phần để tính.`, target: target || 'Bảng ngân sách' };
-  return { msg: `${head} Tổng hiện tại: ${range(r.totals.total.low, r.totals.total.high)}${r.totals.nodata.length ? ` (chưa tính ${r.totals.nodata.length} mục thiếu số đo)` : ''}.`, target: target || 'Bảng ngân sách' };
+  return { msg: `${head} Tổng hiện tại: ${approx(r.totals.total.mid)}${r.totals.nodata.length ? ` (chưa tính ${r.totals.nodata.length} mục thiếu số đo)` : ''}.`, target: target || 'Bảng ngân sách' };
 }
 
 // ---------- Bộ chạy chung ----------

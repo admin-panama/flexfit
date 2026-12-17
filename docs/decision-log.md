@@ -260,3 +260,18 @@ Flexfit welcome v1 uses a per-browser first-view flag, skips logged-in or in-pro
 Contact login preserves guest identity and stores contact_email only. Never merge by unverified identifiers. AI gate allows contact sessions.
 Portal routes require ff_admin_s and sessions.admin_login. Reject old shared admin sessions on customer routes.
 Flexfit repeat leads require note or new attachment. Compare normalized phone, normalized note and SHA256 of submitted image preview within 24h under transaction lock. Same-code retries remain idempotent.
+
+## 2026-12-17 — Port upstream budget estimate updates (17/12 approval)
+
+- Synced the three upstream budget commits (`df72e5c`, `7880c49`, `f3099b0`) from `admin-panama/JEGA-Living-Production` into the standalone Flexfit workspace across `data.js`, `engines.js`, `flows/budget.js`, `flows/home.js`, `actions.js`, and `copilot.js`.
+- Preserved all Flexfit-only customizations (style scoring, branding, welcome flow, portal auth) and kept runtime independent of `.source/`.
+- Added regression coverage in `tests/budget.mjs` and wired it into `npm test`. Local only; no upstream push or production deploy performed.
+
+
+## 2026-12-17 — Flexfit 2026 VAT-inclusive budget pricing & simplified UI
+
+- Adopted Flexfit's 2026 Lite and Standard PDF price lists (VAT-inclusive) with Premium at `1.2×` Standard; separated `f-kitchen-top` (tủ bếp trên sát trần) as an optional off-by-default item.
+- Added 8% VAT to BENCO finishing/renovation unit rates so all budget outputs and notes consistently reflect VAT-inclusive estimates.
+- Renamed tiers to `Lite` / `Standard` / `Premium`, removed the 10% contingency, replaced min–max ranges with a single approximate figure (`~XXX tr`), and moved `qty × unit rate` into a per-row expandable arrow toggle.
+
+- Replaced the temporary `1.2×` Premium multiplier with exact unit rates from `Báo giá tham khảo/Premium.pdf` and updated Standard from `Báo giá tham khảo/Standard.pdf` (Plywood E0 kitchen/fridge, Picomat vanity/laundry).

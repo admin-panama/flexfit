@@ -207,3 +207,20 @@ Desktop needs cards use a shared left inset and left-aligned text to keep rows a
 Flexfit welcome v1 uses a per-browser first-view flag, skips logged-in or in-progress homes, and offers replay. Three scripted branches use openFlow. Build and tests passed. Production dpl_5iXQ9fGfRqoBnn8FqnbC8erDs3Mn verified replay, all branch choices and combo navigation. Old local DB lacks accounts.username.
 Temporary Flexfit customer login uses name, phone and email via PATCH me contactLogin. Admin credentials and verified status remain separate.
 Admin uses auth/admin/me and auth/admin/logout, separate from customer me and auth/logout.
+
+## 2026-12-17 — Budget estimate synced with upstream JEGA-Living-Production
+
+- Ported upstream commits `df72e5c`, `7880c49`, and `f3099b0` for the budget estimate flow (`Khái toán ngân sách`) into Flexfit without altering Flexfit-specific branding or style scoring.
+- Spread tightened to ×0.9–×1.1; wardrobe rates updated to 3.0/3.6/5.8 tr/m² (master 5.8 m², secondary 3.6 m²); `f-fridge` (4.9/5.3/8.4) and `f-laundry` (4.6/5.0/8.0) updated per Flexfit 2026; added 5 optional built-in items (`f-kitchen-acc`, `f-builtin-desk`, `f-bookshelf`, `f-display`, `f-altar`, default off).
+- Split budget questions into two branches (`Căn hộ` / `Nhà tầng`), with tiered-house fields (`floors`, `areaWork`, `HANDOVER_TIERED`), automatic handover mapping on `homeType` switch, tiered calculations (60% floor, 2.9× wall, `baths = floors`, `curtains = beds + floors`, `n-stairs` + `n-railing`, `n-exterior`, `r-roof`, `n-plumbing`, `n-ceiling-paint`), and tiered exclusions.
+- Added `tests/budget.mjs` and bumped module cache keys (`v=20261217-budget1`). Local `npm.cmd run check` and full `npm.cmd test` passed. Local only, not deployed or pushed.
+
+
+## 2026-12-17 — Flexfit 2026 VAT-inclusive pricing & single-figure budget UI
+
+- Updated furniture unit rates in `public/js/data.js` and `public/js/engines.js` from Flexfit's 2026 VAT-inclusive Lite (Dongwha E1) and Standard (KES E2) PDFs, with Premium set to `1.2×` Standard. Split `f-kitchen-top` (`Tủ bếp trên sát trần`, 3.0/3.4/4.0 tr/md, default off) from `f-kitchen` (10.0/14.0/16.8 tr/md), updated `f-wardrobe` (4.4/4.7/5.6), `f-entry` (22.3/24.2/29.0), `f-beds` (10.1/10.9/13.0), `f-vanity` (3.5/5.2/6.3), `f-wallpanel` (1.5/1.6/1.9), `f-fridge` (4.9/5.3/6.3), and `f-laundry` (4.6/5.0/5.9).
+- Applied +8% VAT to previously pre-VAT BENCO finishing/renovation rates (`n-paint`, `n-paint-raw`, `n-ceiling`, `n-exterior`, `n-plumbing`, `r-tile-removal`, `r-wall-removal-110`, `r-partition`) so the entire estimate is VAT-inclusive.
+- Renamed the 3 tiers to `Lite`, `Standard`, and `Premium`; removed the 10% contingency from calculation, UI slider, notes, chat cards, and CSV export; switched budget display from ranges to single approximate values (`~325 tr`); hid `qty × rate` inside a collapsible arrow (`<details class="bdetail">`) per item row.
+- Updated `tests/budget.mjs` and bumped cache keys to `v=20261217-budget2`. `npm.cmd run build` and full `npm.cmd test` passed. Local only, awaiting final check before production deploy.
+
+- Updated all 3 furniture tiers directly from `Báo giá tham khảo/{Lite,Standard,Premium}.pdf` (213.2M / 257.5M / 341.1M, VAT-inclusive): Standard upgraded to Plywood E0 kitchen/fridge and Picomat vanity/laundry; Premium uses real Plywood E0 + Laminate An Cường + BLUM + Vicostone D rates instead of the temporary `1.2×` placeholder. Bumped cache key to `v=20261217-budget3`.

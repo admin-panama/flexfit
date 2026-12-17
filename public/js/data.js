@@ -52,12 +52,20 @@ export const RENT_TYPES = ['Dài hạn', 'Ngắn hạn (Airbnb)', 'Cho người 
 export const FACT_LABELS = {
   purpose: 'Mục đích sử dụng', rentType: 'Hình thức cho thuê',
   name: 'Tên ngôi nhà', location: 'Khu vực', address: 'Dự án / địa chỉ', homeType: 'Loại nhà', areaApartment: 'Diện tích căn hộ (m²)',
-  areaWork: 'Diện tích cần làm (m²)', bedrooms: 'Số phòng ngủ', bathrooms: 'Số phòng tắm', members: 'Số người ở', adults: 'Người lớn', children: 'Trẻ em',
+  areaWork: 'Diện tích cần làm (m²)', floors: 'Số tầng', bedrooms: 'Số phòng ngủ', bathrooms: 'Số phòng tắm', members: 'Số người ở', adults: 'Người lớn', children: 'Trẻ em',
   kids: 'Trẻ nhỏ', elderly: 'Người lớn tuổi', pets: 'Thú cưng', handover: 'Hiện trạng bàn giao', budgetHint: 'Ngân sách dự kiến',
   timeline: 'Khi nào làm', orientation: 'Hướng nhà',
 };
-export const HOME_TYPES = ['Căn hộ', 'Nhà phố', 'Biệt thự', 'Shophouse', 'Studio'];
+export const HOME_TYPES = ['Căn hộ', 'Nhà tầng', 'Nhà phố', 'Biệt thự', 'Shophouse', 'Studio'];
+// Khái toán chỉ chia 2 nhánh (duyệt 17/12): Căn hộ (gồm studio) và Nhà tầng (nhà phố, shophouse, biệt thự cũng tính như nhà tầng).
+export const BUDGET_HOME_TYPES = ['Căn hộ', 'Nhà tầng'];
+export const TIERED_TYPES = ['Nhà tầng', 'Nhà phố', 'Shophouse', 'Biệt thự'];
+export const isTiered = (t) => TIERED_TYPES.includes(t);
 export const HANDOVER = ['Bàn giao thô', 'Hoàn thiện cơ bản', 'Đã có nội thất cơ bản'];
+// Hiện trạng nhà tầng nói theo lời chủ nhà tự xây; engine quy về: thô / như hoàn thiện cơ bản / nhà cũ (thêm cải tạo).
+export const HANDOVER_TIERED = ['Mới xây xong phần thô', 'Đang ở, làm mới nội thất', 'Nhà cũ, cần sửa nhiều'];
+export const HANDOVER_TO_TIERED = { 'Bàn giao thô': 'Mới xây xong phần thô', 'Hoàn thiện cơ bản': 'Đang ở, làm mới nội thất', 'Đã có nội thất cơ bản': 'Đang ở, làm mới nội thất' };
+export const HANDOVER_TO_FLAT = { 'Mới xây xong phần thô': 'Bàn giao thô', 'Đang ở, làm mới nội thất': 'Hoàn thiện cơ bản', 'Nhà cũ, cần sửa nhiều': 'Hoàn thiện cơ bản' };
 // 34 tỉnh/thành theo sắp xếp đơn vị hành chính từ 1/7/2025: 6 thành phố trực thuộc TW đứng đầu, rồi 28 tỉnh theo ABC.
 // Giữ đúng chữ "TP. Hồ Chí Minh", "Hà Nội"… vì danh bạ chuyên gia và luật ghép miền (lead-access.js) so khớp theo tên này.
 export const LOCATIONS = ['Hà Nội', 'TP. Hồ Chí Minh', 'Đà Nẵng', 'Hải Phòng', 'Cần Thơ', 'Huế',
@@ -857,26 +865,28 @@ export const PALETTES = [
 // Chỉ phủ đồ rời có sẵn; đồ đóng theo kích thước và phần thi công vẫn là đơn giá giả định bên dưới. Mức "Đầu tư cao hơn" = trung vị × hệ số mức (JYSK không phủ hàng cao cấp).
 export const RATE_MARKET = {"f-sofa":{"p25":9.5,"median":13.2,"n":103},"f-dining":{"p25":8.3,"median":11.5,"n":77},"f-beds":{"p25":11.8,"median":17.4,"n":87},"f-desk":{"p25":5.4,"median":7,"n":46},"f-entry":{"p25":13.1,"median":13.8,"n":22},"f-wardrobe":{"p25":4.8,"median":6.2,"n":51}};
 export const RATE_REF = {
-  // BENCO Q3/2026, triệu đồng/m² trước VAT. Sơn lấy trung điểm từng dòng vật liệu
+  // BENCO Q3/2026 + 8% VAT, triệu đồng/m² đã gồm VAT. Sơn lấy trung điểm từng dòng vật liệu
   // (Maxilite, dòng thường, cao cấp). Nhà thô cộng bả và 1 lót + 2 phủ.
-  'n-paint': { save: 0.04, balance: 0.05, premium: 0.06 },
-  'n-paint-raw': { save: 0.1025, balance: 0.1175, premium: 0.1435 },
-  // Trần chìm chưa sơn bả: Eko tối thiểu, Eko trung điểm, Basi tối đa.
-  'n-ceiling': { save: 0.19, balance: 0.23, premium: 0.285 },
-  // Phá dỡ gồm nhân công và máy: tối thiểu, trung điểm, tối đa.
-  'r-tile-removal': { save: 0.06, balance: 0.09, premium: 0.12 },
-  'r-wall-removal-110': { save: 0.075, balance: 0.1125, premium: 0.15 },
-  // Đồ gỗ đóng: triệu đồng/đơn vị, đã gồm VAT và lắp đặt. Xem scripts/rates/builtins.md.
-  'f-kitchen': { save: 8.0, balance: 9.4, premium: 14.6 },
-  'f-fridge': { save: 4.9, balance: 6.1, premium: 8.8 },
-  'f-wardrobe': { save: 3.8, balance: 4.8, premium: 7.7 },
-  'f-entry': { save: 10.3, balance: 13.0, premium: 20.7 },
-  'f-wallpanel': { save: 1.4, balance: 1.6, premium: 2.9 },
-  'f-vanity': { save: 5.4, balance: 6.0, premium: 8.6 },
-  'f-laundry': { save: 4.8, balance: 5.6, premium: 8.3 },
+  'n-paint': { save: 0.0432, balance: 0.054, premium: 0.0648 },
+  'n-paint-raw': { save: 0.1107, balance: 0.1269, premium: 0.155 },
+  // Trần chìm chưa sơn bả (+8% VAT): Eko tối thiểu, Eko trung điểm, Basi tối đa.
+  'n-ceiling': { save: 0.2052, balance: 0.2484, premium: 0.3078 },
+  // Phá dỡ gồm nhân công và máy (+8% VAT): tối thiểu, trung điểm, tối đa.
+  'r-tile-removal': { save: 0.0648, balance: 0.0972, premium: 0.1296 },
+  'r-wall-removal-110': { save: 0.081, balance: 0.1215, premium: 0.162 },
+  // Đồ gỗ đóng Flexfit 2026 (trích từ 3 bảng giá PDF Lite / Standard / Premium đã gồm VAT).
+  'f-kitchen': { save: 10.0, balance: 14.5, premium: 20.2 },
+  'f-kitchen-top': { save: 3.0, balance: 3.6, premium: 4.7 },
+  'f-fridge': { save: 4.9, balance: 5.8, premium: 7.0 },
+  'f-wardrobe': { save: 4.4, balance: 4.7, premium: 6.7 },
+  'f-entry': { save: 22.3, balance: 24.2, premium: 34.1 },
+  'f-wallpanel': { save: 1.5, balance: 1.6, premium: 1.9 },
+  'f-vanity': { save: 3.5, balance: 6.6, premium: 9.7 },
+  'f-laundry': { save: 4.6, balance: 8.4, premium: 8.7 },
+  'f-beds': { save: 10.1, balance: 10.9, premium: 14.3 },
 };
-export const RATE_SOURCE = { name: 'Giá tham khảo', asOf: '11/2026', note: 'Giá tham khảo, chưa phải báo giá.' };
-export const LEVELS = { save: { label: 'Tiết kiệm', k: 0.72, photo: 12277197, hint: 'Đồ phổ thông, bền, gọn' }, balance: { label: 'Cân bằng', k: 1, photo: 19866404, hint: 'Vật liệu tốt, hoàn thiện đẹp' }, premium: { label: 'Đầu tư cao hơn', k: 1.6, photo: 33529500, hint: 'Vật liệu cao cấp, làm riêng' } };
+export const RATE_SOURCE = { name: 'Giá tham chiếu Flexfit', asOf: '12/2026', note: 'Giá ước tính đã bao gồm VAT, chưa phải báo giá chính thức.' };
+export const LEVELS = { save: { label: 'Lite', k: 0.72, photo: 12277197, hint: 'MDF Dongwha E1, phụ kiện phổ thông' }, balance: { label: 'Standard', k: 1, photo: 19866404, hint: 'Plywood E0 / MDF KES, phụ kiện Hafele' }, premium: { label: 'Premium', k: 1.6, photo: 33529500, hint: 'Plywood E0, Laminate An Cường, Blum' } };
 export const SCOPES = {
   furniture: { label: 'Nội thất', desc: 'Đồ gỗ đóng và đồ rời', supported: true },
   finishing: { label: 'Hoàn thiện', desc: 'Sàn, sơn, trần, chiếu sáng, rèm', supported: true },
