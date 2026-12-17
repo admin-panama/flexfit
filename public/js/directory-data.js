@@ -6,10 +6,17 @@ import { hidesSupplierText } from './partner-rules.js';
 const _get = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 // Tải nền, không chặn khởi động: EXPERTS lúc đầu rỗng, nạp xong thì màn được vẽ lại (sự kiện jega:data).
 export let EXPERTS = [], EXPERTS_AS_OF = null;
+export function residentialProject(p) {
+  const title = p.title || '';
+  if (/khách sạn|hotel|showroom|văn phòng|trường học|nhà hàng|cafe|cà phê|ballroom|lounge/i.test(title)) return false;
+  return /nhà|căn hộ|căn mẫu|biệt thự|villa|bếp|house|chung cư/i.test(title)
+    || (p.homeTypes || []).some(t => /^(căn hộ|nhà phố|biệt thự|chung cư)$/i.test(t));
+}
 export const expertsReady = (async () => {
   const api = await _get('/api/experts?view=cards');
   const r = api?.experts?.length ? api : await _get(new URL('../data/experts.json', import.meta.url));
   EXPERTS = (r?.experts || []).map((e) => ({ ...e, location: e.province || '', photos: [] }));
+  for (const e of EXPERTS) if (e.id === 'ex-3373') e.projects = (e.projects || []).filter(residentialProject);
   EXPERTS_AS_OF = r?.asOf || null;
   if (typeof dispatchEvent === 'function' && typeof CustomEvent === 'function') dispatchEvent(new CustomEvent('jega:data', { detail: 'experts' }));
 })();

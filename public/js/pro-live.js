@@ -83,7 +83,7 @@ const after = async (r, ok) => { if (!r.ok) return { msg: msgOf(r) }; await load
 A.proLiveUnlock = async ({ id }) => after(await api(`pro/requests/${id}/unlock`, { method: 'POST', body: {} }), 'Đã mở. Liên hệ khách trong 4 giờ làm việc.');
 // Báo lead sai (48 giờ sau khi mở) → JEGA duyệt → hoàn credit.
 const REPORT_REASONS = { wrong_phone: 'Sai số / không liên lạc được', duplicate: 'Trùng khách đã có', no_need: 'Khách không có nhu cầu' };
-A.proLiveReport = async ({ id, reason, note }) => after(await api(`pro/requests/${id}/report`, { method: 'POST', body: { reason, note } }), 'Đã gửi. JEGA kiểm tra và hoàn credit nếu đúng.');
+A.proLiveReport = async ({ id, reason, note }) => after(await api(`pro/requests/${id}/report`, { method: 'POST', body: { reason, note } }), 'Đã gửi. Flexfit kiểm tra và hoàn credit nếu đúng.');
 A.proLiveRespond = async ({ id, message }) => after(await api(`pro/requests/${id}/respond`, { method: 'POST', body: { message } }), 'Đã gửi phản hồi cho khách.');
 A.proLiveQuote = async (form) => {
   const lines = {}, notes = {};
@@ -95,7 +95,7 @@ A.proLiveStage = async ({ id, stage }) => after(await api(`pro/requests/${id}/st
 A.proClaim = async ({ proId, consent }) => {
   const r = await api('pro/claim', { method: 'POST', body: { proId, consent: consent !== false } });
   if (r.ok) await refreshMe();
-  return after(r, consent === false ? 'Đã ghi nhận. Hồ sơ được ẩn khỏi danh bạ.' : 'Đã nhận hồ sơ. Chào mừng bạn đến JEGA Pro!');
+  return after(r, consent === false ? 'Đã ghi nhận. Hồ sơ được ẩn khỏi danh bạ.' : 'Đã nhận hồ sơ. Chào mừng bạn đến Flexfit Pro!');
 };
 A.proReload = async () => { await load(true); return {}; };
 
@@ -112,12 +112,12 @@ A.proClaimRequest = async ({ proId, phone }) => {
   const r = await api('pro/claim-request', { method: 'POST', body: { proId, phone } });
   if (!r.ok) return { msg: msgOf(r) };
   CF.sent[proId] = true; S.touch('ui');
-  return { msg: 'Đã gửi. JEGA sẽ gọi xác nhận rồi gửi link nhận hồ sơ tới email của bạn.' };
+  return { msg: 'Đã gửi. Flexfit sẽ gọi xác nhận rồi gửi link nhận hồ sơ tới email của bạn.' };
 };
 const pcardOf = (p, act) => `<div class="pcard">${p.avatar ? `<img class="plogo" src="${esc(p.avatar)}" alt="">` : `<span class="plogo ph">${esc(p.name[0])}</span>`}<div><b>${esc(p.name)}</b><small>${esc(p.province || '')}</small></div>${act}</div>`;
 function claimFinder() {
   const hits = CF.hits;
-  return `<details class="claim-find"${CF.q ? ' open' : ''}><summary>Đã có hồ sơ trên JEGA nhưng không thấy?</summary>
+  return `<details class="claim-find"${CF.q ? ' open' : ''}><summary>Đã có hồ sơ trên Flexfit nhưng không thấy?</summary>
     <input type="search" id="pro-claim-q" class="lsearch" placeholder="Tên văn phòng / công ty hoặc SĐT" value="${esc(CF.q)}" data-a="proClaimFind" data-live aria-label="Tìm hồ sơ của bạn">
     ${hits === null ? '' : !hits.length ? '<p class="fine">Không thấy hồ sơ nào.</p>' : hits.map((p) => p.requested || CF.sent[p.id] ? pcardOf(p, '<span class="tag ok">Đã gửi yêu cầu</span>')
       : `${pcardOf(p, '')}<form data-form="proClaimRequest" class="claim-req"><input type="hidden" name="proId" value="${esc(p.id)}"><input name="phone" type="tel" inputmode="tel" placeholder="SĐT của bạn" aria-label="SĐT liên hệ"><button class="small primary">Hồ sơ của tôi</button></form>`).join('')}
@@ -126,7 +126,7 @@ function claimFinder() {
 
 // ---------- tiện ích hiển thị ----------
 // Lead khóa vì khách/JEGA đã chọn đơn vị khác → ghi rõ trên thẻ (không chỉ ở tooltip).
-const LOCK = { direct: 'Khách đã chỉ định đơn vị', not_chosen: 'Khách đã chỉ định đơn vị', not_picked: 'JEGA đã chọn 3 đơn vị', full: 'Đủ 3 đơn vị' };
+const LOCK = { direct: 'Khách đã chỉ định đơn vị', not_chosen: 'Khách đã chỉ định đơn vị', not_picked: 'Flexfit đã chọn 3 đơn vị', full: 'Đủ 3 đơn vị' };
 const KIND = { consult: 'Tư vấn', quote: 'Báo giá', lead: 'Tìm chuyên gia', combo_voucher: 'Combo · Voucher', combo_b2b: 'Combo B2B' };
 const MESTAT = { pending: ['Chờ bạn phản hồi', 'warn'], responded: ['Đã phản hồi', 'ok'], expired: ['Quá hạn — mất slot', 'bad'], declined: ['Khách đã chọn bên khác', ''], withdrawn: ['Khách đã hủy', ''] };
 function sla(me) {
@@ -139,7 +139,7 @@ function sla(me) {
 const unlockCost = (r) => r.cost ?? '…';
 const budgetText = (b) => (Array.isArray(b) ? `${b[0]}–${b[1]} triệu` : 'Chưa rõ');
 const meTag = (r) => (r.me ? `<span class="tag ${MESTAT[r.me.status]?.[1] || ''}">${MESTAT[r.me.status]?.[0] || r.me.status}</span>` : '');
-const contactBlock = (r) => !r.contact ? '<p class="fine">Khách chưa để thông tin liên hệ — JEGA sẽ kết nối.</p>'
+const contactBlock = (r) => !r.contact ? '<p class="fine">Khách chưa để thông tin liên hệ — Flexfit sẽ kết nối.</p>'
   : r.contact.masked || !r.unlocked ? `<p class="fine">Liên hệ: <b>${esc(r.contact.name || 'Khách hàng')}</b>${[r.contact.phone, r.contact.email].filter(Boolean).map((x) => ` · ${esc(x)}`).join('')} <span class="lmask">đã che</span></p>`
   : r.contact.note ? `<p class="fine">${esc(r.contact.note)}</p>`
   : `<p>Liên hệ: <b>${esc(r.contact.name || '')}</b> · ${r.contact.phone ? `<a href="tel:${esc(r.contact.phone)}">${esc(r.contact.phone)}</a>` : ''} ${esc(r.contact.email || '')}</p>`;
@@ -165,8 +165,8 @@ function head(title) {
 // Trạng thái hồ sơ + xác minh luôn nằm ở Tổng quan (không còn tab Xác minh riêng).
 function verifyCard() {
   const st = proState(), p = PR.me.pro;
-  const say = { draft: 'Tải hồ sơ năng lực rồi bấm “Gửi JEGA duyệt” — khách thấy hồ sơ sau khi JEGA xác minh.', off: 'Hồ sơ đã gỡ khỏi danh bạ. Bấm “Gửi JEGA duyệt” ở Hồ sơ của tôi để hiện lại.',
-    pending: 'JEGA đang kiểm tra tài liệu. Khách thấy hồ sơ ngay khi xác minh xong.', rejected: st.note ? `JEGA cần bổ sung: ${st.note}` : 'JEGA cần bổ sung tài liệu.', live: '' }[st.k];
+  const say = { draft: 'Tải hồ sơ năng lực rồi bấm “Gửi Flexfit duyệt” — khách thấy hồ sơ sau khi Flexfit xác minh.', off: 'Hồ sơ đã gỡ khỏi danh bạ. Bấm “Gửi Flexfit duyệt” ở Hồ sơ của tôi để hiện lại.',
+    pending: 'Flexfit đang kiểm tra tài liệu. Khách thấy hồ sơ ngay khi xác minh xong.', rejected: st.note ? `Flexfit cần bổ sung: ${st.note}` : 'Flexfit cần bổ sung tài liệu.', live: '' }[st.k];
   const terms = p.terms?.ok ? '' : `<p class="notice">Chưa cam kết Điều khoản dịch vụ & SLA. <a href="#/pro/profile">Đọc và cam kết →</a></p>`;
   const body = `${say ? `<p class="${st.k === 'rejected' ? 'notice' : 'fine'}">${esc(say)}</p>` : ''}${terms}${docSlots()}`;
   return `<section class="card vstate ${st.k}"><div class="row between"><div><small>Hồ sơ · ${esc(p.name)}</small><h3><span class="tag ${st.cls}">${st.label}</span>${p.verified ? ' <span class="tag ok">✓ Đã xác minh</span>' : ''}</h3></div>
@@ -182,7 +182,7 @@ export function overview() {
     <div><small>Phản hồi đúng hạn</small><b>${p.responses || 0}</b><span>${p.slaMisses ? `${p.slaMisses} lần trễ` : 'chưa trễ lần nào'}</span></div>
     <div><small>Lead đang mở</small><b>${(PR.leads || []).length}</b><span><a href="#/pro/leads">Xem hồ sơ khách →</a></span></div>
     <div><small>Credit</small><b>${PR.credits?.balance ?? 0}</b><span><a href="#/pro/credits">Sổ credit →</a></span></div></div>
-  <p class="notice">Phản hồi khách trong <b>${net.slaHours} giờ làm việc</b> (T2–T6 8:00–17:30, T7 8:00–12:00). Quá hạn: mất slot và giảm điểm uy tín khi JEGA chọn đơn vị cho khách.</p>
+  <p class="notice">Phản hồi khách trong <b>${net.slaHours} giờ làm việc</b> (T2–T6 8:00–17:30, T7 8:00–12:00). Quá hạn: mất slot và giảm điểm uy tín khi Flexfit chọn đơn vị cho khách.</p>
   <div class="card"><h3>Cần phản hồi</h3>${pending.map((r) => `<div class="vrow"><b>${esc(r.code || r.id.slice(0, 8))}</b> ${KIND[r.kind]} ${sla(r.me)} <a href="#/pro/leads/${esc(r.id)}?from=req">Mở →</a></div>`).join('') || '<p class="fine">Không có yêu cầu đang chờ.</p>'}</div>`;
 }
 
@@ -233,15 +233,15 @@ export function quotes() {
 export function leads() {
   const every = (PR.leads || []).map((l) => ({ l, n: PL.fromServer(l) }));
   const all = every.filter(({ l, n }) => hit('leads', l.code, n, l.lead));
-  const blocked = !PR.me?.pro ? 'Bạn đang xem trước — tạo hồ sơ, tải hồ sơ năng lực và gửi JEGA duyệt để mở liên hệ khách. <a href="#/pro/profile">Tạo hồ sơ →</a>'
-    : !PR.me.pro.verified && (PR.me.pro.source === 'pro' || ['pending', 'rejected'].includes(PR.me.pro.verifyStatus)) ? 'Hồ sơ của bạn chưa được JEGA xác minh — xác minh xong mới mở được liên hệ khách. <a href="#/pro">Xem trạng thái →</a>'
+  const blocked = !PR.me?.pro ? 'Bạn đang xem trước — tạo hồ sơ, tải hồ sơ năng lực và gửi Flexfit duyệt để mở liên hệ khách. <a href="#/pro/profile">Tạo hồ sơ →</a>'
+    : !PR.me.pro.verified && (PR.me.pro.source === 'pro' || ['pending', 'rejected'].includes(PR.me.pro.verifyStatus)) ? 'Hồ sơ của bạn chưa được Flexfit xác minh — xác minh xong mới mở được liên hệ khách. <a href="#/pro">Xem trạng thái →</a>'
     : !PR.me.pro.terms?.ok ? 'Bạn chưa cam kết Điều khoản dịch vụ & SLA — cam kết xong mới mở được liên hệ khách. <a href="#/pro/profile">Đọc và cam kết →</a>' : '';
   return `${head('Khách hàng tiềm năng')}
   <p class="fine">Xem miễn phí toàn bộ hồ sơ khách. Số điện thoại, email, địa chỉ được che — dùng credit để mở.</p>
   ${blocked ? `<p class="notice">${blocked}</p>` : ''}
   <div class="dir-filter">${searchBox('leads', 'Tìm khu vực, loại nhà, phong cách, mã…')}</div>
   <h2 class="lsec">Đang mở <small>${all.length}${PR.q.leads && every.length ? ` / ${every.length}` : ''}</small></h2>
-  <div class="lgrid">${all.map(({ l, n }) => PL.card(n, `<span class="row">${meTag(l)}${l.unlocked ? '<span class="tag ok">Đã mở</span>' : `<span class="lmode m-${modeOf(l.mode)}" title="${esc(l.access.reason || '')}">${l.access.ok ? `✓ ${l.price?.grade ? `Hạng ${l.price.grade} · ` : ''}${l.cost} credit` : LOCK[l.access.code] ? `🔒 ${LOCK[l.access.code]}` : `🔒 ${l.cost} credit`}</span>`}</span>`)).join('') || '<p class="fine">Chưa có nhu cầu mới đang mở. JEGA báo bạn ngay khi có khách phù hợp.</p>'}</div>`;
+  <div class="lgrid">${all.map(({ l, n }) => PL.card(n, `<span class="row">${meTag(l)}${l.unlocked ? '<span class="tag ok">Đã mở</span>' : `<span class="lmode m-${modeOf(l.mode)}" title="${esc(l.access.reason || '')}">${l.access.ok ? `✓ ${l.price?.grade ? `Hạng ${l.price.grade} · ` : ''}${l.cost} credit` : LOCK[l.access.code] ? `🔒 ${LOCK[l.access.code]}` : `🔒 ${l.cost} credit`}</span>`}</span>`)).join('') || '<p class="fine">Chưa có nhu cầu mới đang mở. Flexfit báo bạn ngay khi có khách phù hợp.</p>'}</div>`;
 }
 
 export function leadDetail(id) {
@@ -259,11 +259,11 @@ export function leadDetail(id) {
   <div class="ldetail"><div>${PL.profileBody(n)}${l ? respondForm(l) : ''}</div>
   <aside class="card lcontact"><h3>Thông tin liên hệ</h3>${PL.contactHtml(n)}${aside}${l?.unlocked ? reportBox(l) : ''}${l?.me ? `<h3>Tiến độ</h3>${stageBox(l)}` : ''}</aside></div>`;
 }
-const REPORT_STATUS = { pending: 'Đã báo lead sai · JEGA đang kiểm tra', refunded: 'Đã hoàn credit', rejected: 'JEGA không hoàn credit cho lead này' };
+const REPORT_STATUS = { pending: 'Đã báo lead sai · Flexfit đang kiểm tra', refunded: 'Đã hoàn credit', rejected: 'Flexfit không hoàn credit cho lead này' };
 function reportBox(l) {
   if (l.report) return `<p class="fine report-st ${esc(l.report.status)}">⚑ ${esc(REPORT_STATUS[l.report.status] || '')} (${esc(REPORT_REASONS[l.report.reason] || '')})</p>`;
   if (!l.canReport) return '';
-  return `<details class="report-lead"><summary>Lead sai? Báo JEGA để hoàn credit</summary>
+  return `<details class="report-lead"><summary>Lead sai? Báo Flexfit để hoàn credit</summary>
     <form data-form="proLiveReport"><input type="hidden" name="id" value="${esc(l.id)}">
       ${Object.entries(REPORT_REASONS).map(([k, v], i) => `<label class="check"><input type="radio" name="reason" value="${k}" ${i ? '' : 'required'}> ${esc(v)}</label>`).join('')}
       <input name="note" maxlength="300" placeholder="Ghi chú (không bắt buộc)">
@@ -285,7 +285,7 @@ export function rules() {
   <div class="card"><h3>Báo lead sai & hoàn credit</h3><ul>
     <li>Trong <b>48 giờ</b> sau khi mở, bấm “Lead sai?” ở màn chi tiết khách.</li>
     <li>Lý do được nhận: ${Object.values(REPORT_REASONS).map(esc).join(' · ')}.</li>
-    <li>JEGA kiểm tra và <b>hoàn đủ số credit</b> đã trừ nếu đúng.</li></ul></div>
+    <li>Flexfit kiểm tra và <b>hoàn đủ số credit</b> đã trừ nếu đúng.</li></ul></div>
   <div class="card"><h3>Hạn phản hồi</h3><p>Liên hệ khách trong <b>${net.slaHours} giờ làm việc</b> (T2–T6 8:00–17:30, T7 8:00–12:00). Quá hạn: mất slot và giảm điểm uy tín.</p></div>`;
 }
 
@@ -302,7 +302,7 @@ const priceTable = () => `<details class="card lprices"><summary><b>Cách tính 
     ${TIERS.map((t) => `<tr><td>${esc(t.label)}</td>${GRADES.slice().reverse().map((g) => `<td>${priceAt(t, g.id)}</td>`).join('')}</tr>`).join('')}</table>
   <p class="fine">Hồ sơ khách càng rõ (có mặt bằng, cần làm sớm, cho số điện thoại…) thì hạng càng cao.</p></details>`;
 
-const REASON = { lead_refund: 'Hoàn credit lead sai', welcome: 'Tặng khi tạo hồ sơ', lead_unlock: 'Mở lead', request_unlock: 'Mở yêu cầu', admin_grant: 'JEGA tặng', admin_transfer: 'Nạp chuyển khoản', admin_debit: 'JEGA điều chỉnh', payos_topup: 'Nạp qua QR', plan_month: 'Gói NCC tháng', plan_reset: 'Thu credit gói tháng trước', plan_expire: 'Hết hạn gói tháng' };
+const REASON = { lead_refund: 'Hoàn credit lead sai', welcome: 'Tặng khi tạo hồ sơ', lead_unlock: 'Mở lead', request_unlock: 'Mở yêu cầu', admin_grant: 'Flexfit tặng', admin_transfer: 'Nạp chuyển khoản', admin_debit: 'Flexfit điều chỉnh', payos_topup: 'Nạp qua QR', plan_month: 'Gói NCC tháng', plan_reset: 'Thu credit gói tháng trước', plan_expire: 'Hết hạn gói tháng' };
 
 // ---------- Nạp credit qua QR PayOS ----------
 // TU.order: đơn đang chờ thanh toán (có mã QR); TU.hidden: đơn đã đóng bảng QR; TU.done: vừa cộng xong (hiện 1 thông báo).
@@ -379,7 +379,7 @@ A.proTopupCancel = async ({ code }) => {
   await load(true);
   return { msg: paid ? 'Tiền đã vào — đã cộng credit.' : 'Đã hủy mã QR.' };
 };
-A.proTopupCheck = async () => { await check(); return TU.order ? { msg: 'Chưa nhận được tiền. JEGA tự kiểm tra lại mỗi vài giây.' } : {}; };
+A.proTopupCheck = async () => { await check(); return TU.order ? { msg: 'Chưa nhận được tiền. Flexfit tự kiểm tra lại mỗi vài giây.' } : {}; };
 
 const vn = (n) => Number(n).toLocaleString('vi-VN') + ' đ';
 // Nạp credit cạnh số dư: 3 gói chia đều ô, nội dung đủ (tên, giảm giá, số credit, giá) nhưng cỡ nhỏ.
@@ -390,7 +390,7 @@ function packs(c) {
       <div class="pack-c"><b>${p.credits.toLocaleString('vi-VN')}</b> credit</div>
       <div class="pack-p">${p.discount ? `<s>${vn(p.list)}</s>` : ''}<b>${vn(p.price)}</b></div>
       ${c.payReady ? btn('Nạp', 'proTopup', { pack: p.id }, `small${p.id === 'vip' ? ' primary' : ''}`) : ''}</div>`).join('')}</div>
-    ${c.payReady ? '' : '<small class="fine">Nạp qua QR đang tạm tắt — liên hệ JEGA để nạp bằng chuyển khoản.</small>'}</div>`;
+    ${c.payReady ? '' : '<small class="fine">Nạp qua QR đang tạm tắt — liên hệ Flexfit để nạp bằng chuyển khoản.</small>'}</div>`;
 }
 function qrPanel() {
   const o = TU.order;
@@ -423,7 +423,7 @@ export function planBox() {
   const until = pl.paidUntil ? new Date(pl.paidUntil).toLocaleDateString('vi-VN') : '';
   const t = s.today || { price: s.priceVnd, list: s.priceVnd }, d = (x) => (x ? x.split('-').reverse().join('/') : '');
   const vn = (x) => Number(x).toLocaleString('vi-VN') + ' đ';
-  const price = !t.price ? 'JEGA sẽ báo giá' : t.promo ? `<s>${vn(t.list)}</s> ${vn(t.price)} / tháng<small class="fine">ưu đãi tới ${d(s.promoTo)}</small>`
+  const price = !t.price ? 'Flexfit sẽ báo giá' : t.promo ? `<s>${vn(t.list)}</s> ${vn(t.price)} / tháng<small class="fine">ưu đãi tới ${d(s.promoTo)}</small>`
     : `${vn(t.price)} / tháng${t.upcoming ? `<small class="fine">từ ${d(s.promoFrom)}: ${vn(s.promoVnd)}/tháng</small>` : ''}`;
   return `<section class="card ncc-plan ${pl.active ? 'on' : ''}"><div class="row between"><div><small>Gói nhà cung cấp</small>
       <h3>${pl.active ? `Còn hạn tới ${esc(until)} · còn ${pl.left} credit gói` : 'Chưa có gói tháng'}</h3>
@@ -448,13 +448,13 @@ export function gate(loginHtml) {
   // Email đã có mật khẩu: không có mã gửi về → nói rõ để đối tác không tưởng bị lỗi.
   if (!net.me?.email) return S.ui.login?.step === 'password'
     ? `<div class="card pro-gate"><h3>Nhập mật khẩu</h3>${loginHtml}</div>`
-    : `<div class="card pro-gate"><h3>Đăng nhập JEGA Pro</h3><p class="fine">Đã có hồ sơ JEGA? Dùng email đã đăng ký.</p>${loginHtml}</div>`;
+    : `<div class="card pro-gate"><h3>Đăng nhập Flexfit Pro</h3><p class="fine">Đã có hồ sơ Flexfit? Dùng email đã đăng ký.</p>${loginHtml}</div>`;
   const cl = PR.me?.claimable || [];
   if (PR.me && !PR.me.pro) return `<div class="card pro-gate"><h3>Chào ${esc(net.me.email)}</h3>
     ${cl.length ? `<p>Hồ sơ này có phải của bạn?</p>${cl.map((p) => `<div class="pcard">${p.avatar ? `<img class="plogo" src="${esc(p.avatar)}" alt="">` : `<span class="plogo ph">${esc(p.name[0])}</span>`}<div><b>${esc(p.name)}</b><small>${esc(p.province || '')}</small></div>
       <div class="pact">${btn('Đúng, nhận hồ sơ', 'proClaim', { proId: p.id }, 'small primary')}${btn('Không đồng ý hiển thị', 'proClaim', { proId: p.id, consent: false }, 'small ghost')}</div></div>`).join('')}
-      <p class="fine">Nhận hồ sơ = đồng ý để JEGA giới thiệu khách và liên hệ bạn. Không đồng ý thì hồ sơ được ẩn khỏi danh bạ.</p>` : ''}
+      <p class="fine">Nhận hồ sơ = đồng ý để Flexfit giới thiệu khách và liên hệ bạn. Không đồng ý thì hồ sơ được ẩn khỏi danh bạ.</p>` : ''}
     ${claimFinder()}
-    <p class="fine">${cl.length ? 'Hoặc tạo' : 'Tạo'} hồ sơ mới ở “Hồ sơ của tôi”, tải hồ sơ năng lực rồi bấm “Gửi JEGA duyệt”. <a href="#/pro/leads">Xem trước khách đang tìm người làm${PR.leads?.length ? ` (${PR.leads.length})` : ''} →</a></p></div>`;
+    <p class="fine">${cl.length ? 'Hoặc tạo' : 'Tạo'} hồ sơ mới ở “Hồ sơ của tôi”, tải hồ sơ năng lực rồi bấm “Gửi Flexfit duyệt”. <a href="#/pro/leads">Xem trước khách đang tìm người làm${PR.leads?.length ? ` (${PR.leads.length})` : ''} →</a></p></div>`;
   return '';
 }

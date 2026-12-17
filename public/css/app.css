@@ -5833,6 +5833,11 @@ body:has(.tryon-embed.full) { overflow: hidden; }
 .vdocs summary { cursor: pointer; font-size: 13px; color: var(--muted); margin-top: 8px; }
 .lsearch { width: 100%; }
 .exp-gallery { position: relative; }
+.exp-works button.exp-open { display:block; position:static; transform:none; width:100%; height:auto; padding:0; border:0; border-radius:10px; background:transparent; cursor:zoom-in; }
+.img-zoom.has-gallery:not(.big) .iz-stage { touch-action:pan-y pinch-zoom; }
+.img-zoom .iz-nav:not([hidden]) { display:flex; position:fixed; left:50%; transform:translateX(-50%); bottom:calc(14px + env(safe-area-inset-bottom,0px)); align-items:center; gap:12px; border-radius:30px; background:#0b2b4c; color:white; }
+.img-zoom .iz-nav button { border:0; background:#0b2b4c; color:white; font-size:22px; width:46px; height:46px; padding:0; border-radius:50%; }
+.img-zoom .iz-nav output { color:inherit; white-space:nowrap; }
 .exp-gallery button { position: absolute; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: #171717b8; color: white; font: 28px/1 sans-serif; cursor: pointer; }
 .exp-gallery [data-step="-1"] { left: 6px; }
 .exp-gallery [data-step="1"] { right: 6px; }

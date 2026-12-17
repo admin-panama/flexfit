@@ -1,8 +1,9 @@
 // API phía khách: đồng bộ hồ sơ nhà, gửi yêu cầu, theo dõi người nhận/phản hồi, từ chối hoặc chọn thêm đơn vị.
 import { q, one, tx } from '../db.mjs';
+import { createHash, randomUUID } from 'node:crypto';
 import { fail, str, list, num, json, phone as cleanPhone, email as cleanEmail, isUuid } from './util.mjs';
 import { addRecipient, event, refillJega, slotState, MAX_SLOTS, VISIBLE_SQL } from './core.mjs';
-import { sendMail, siteUrl } from '../mail.mjs';
+import { sendMail, mailSiteUrl } from '../mail.mjs';
 import { notifyPartner } from './portal.mjs';
 import { hidesPro } from '../../public/js/partner-rules.js';
 import { partnerOf } from '../partners.mjs';
@@ -71,7 +72,8 @@ export async function createRequest(ctx, body) {
   if (body.consent !== true || !str(body.consentText, 400)) fail(400, 'consent_required', 'Cần bạn đồng ý trước khi gửi.');
   const contact = cleanContact(body.contact);
   if (kind === 'lead' && ctx.partner?.slug === 'flexfit' && !contact?.phone) fail(400, 'phone_required', 'Bạn nhập số điện thoại để Flexfit liên hệ nhé.');
-  const code = str(body.code, 40);
+  const flexLead = kind === 'lead' && ctx.partner?.slug === 'flexfit';
+  const code = str(body.code, 40) || (flexLead ? 'LD-' + randomUUID().slice(0, 18).toUpperCase() : null);
   const items = kind === 'quote' && Array.isArray(body.items) ? body.items.slice(0, 300) : [];
   const direct = kind === 'lead' ? [] : (Array.isArray(body.recipients) ? body.recipients : [])
     .slice(0, 30).map((r) => ({ proId: str(r?.proId, 80), itemIds: list(r?.itemIds, 300, 60), source: 'direct' })).filter((r) => r.proId);
@@ -85,11 +87,26 @@ export async function createRequest(ctx, body) {
       if (dup?.same_account) return { id: dup.id, code, duplicate: true, ...(await requestView(t, dup.id)) };
       if (dup) fail(409, 'request_code_conflict', 'Mã yêu cầu đã được sử dụng. Bạn tải lại yêu cầu rồi thử lại.');
     }
-    if (kind === 'lead' && ctx.partner?.slug === 'flexfit') {
-      await t.q("select pg_advisory_xact_lock(hashtext('flexfit-lead-phone'), hashtext($1))", [contact.phone]);
-      const recent = await t.one(`select count(*)::int as n from requests
-        where partner = 'flexfit' and kind = 'lead' and contact->>'phone' = $1 and created_at > now() - interval '24 hours'`, [contact.phone]);
-      if (recent.n >= 3) fail(429, 'lead_rate_limit', 'Số điện thoại này đã gửi đủ số yêu cầu hôm nay. Bạn thử lại sau nhé.');
+    let attachmentHash = null;
+    if (flexLead) {
+      const phone = contact.phone.replace(/^\+?84/, '0');
+      const normalize = value => (str(value, 1000) || '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ');
+      const note = normalize(body.note);
+      if (body.lead?.hasAttachment) {
+        const file = body.home?.profile?.media?.[0];
+        if (!file?.leadAttachment || !MEDIA_OK(file.src) || !file.src.startsWith('data:image/'))
+          fail(400, 'invalid_attachment', 'Không đọc được ảnh hoặc mặt bằng. Bạn chọn lại tệp nhé.');
+        attachmentHash = createHash('sha256').update(Buffer.from(file.src.split(',')[1], 'base64')).digest('hex');
+      }
+      await t.q("select pg_advisory_xact_lock(hashtext('flexfit-lead-phone'), hashtext($1))", [phone]);
+      const recent = await t.q(`select note, lead->>'attachmentHash' as digest from requests
+        where partner = 'flexfit' and kind = 'lead' and regexp_replace(contact->>'phone', '^[+]?84', '0') = $1
+        and created_at > now() - interval '24 hours'`, [phone]);
+      if (recent.some(r => normalize(r.note) === note && r.digest === attachmentHash))
+        fail(409, 'duplicate_lead', 'Số điện thoại này đã gửi cùng nội dung trong 24 giờ qua. Hãy thay đổi mô tả hoặc tệp đính kèm.');
+      if (!note && !attachmentHash && (recent.length || body.lead?.followUp || await t.one("select 1 from requests where account_id=$1 and partner='flexfit' and kind='lead' limit 1", [acc.id])))
+        fail(400, 'new_content_required', 'Hãy nhập mô tả mới hoặc chọn ảnh/mặt bằng.');
+      if (recent.length >= 3) fail(429, 'lead_rate_limit', 'Số điện thoại này đã gửi đủ số yêu cầu hôm nay. Bạn thử lại sau nhé.');
     }
     const homeId = await upsertHome(t, acc.id, body.home, ctx.partner?.slug || null);
     const P = ctx.partner;
@@ -103,6 +120,7 @@ export async function createRequest(ctx, body) {
         household: str(body.lead.household, 120), needs: list(body.lead.needs, 12, 80), title: str(body.lead.title, 120),
         plan: body.lead.plan && typeof body.lead.plan === 'object' ? { name: str(body.lead.plan.name, 160), url: planPath(body.lead.plan.url) } : null };
       // Trang đối tác độc quyền nhóm KTS + nhà thầu (B2): chỉ gửi cho đối tác, bỏ 3 cách chọn.
+      if (attachmentHash) lead.attachmentHash = attachmentHash;
       if (P?.exclusivePros && P.proId) { mode = 'self'; body.lead.chosen = [P.proId]; }
       if (mode === 'self') {
         const ids = list(body.lead.chosen, MAX_SLOTS, 80);
@@ -126,7 +144,7 @@ export async function createRequest(ctx, body) {
       // Hồ sơ của chính đối tác white-label luôn nhận được (kể cả chưa công khai trong danh bạ chung); đơn vị cùng ngành với đối tác bị bỏ.
       const rows = await t.q(`select p.id, p.name, p.types, p.roles, p.fields from pros p where p.id = any($1::text[]) and (${VISIBLE_SQL} or p.id = $2)`, [recips.map((r) => r.proId), P?.proId || '']);
       const ok = new Set(rows.filter((r) => !hidesPro(P, r)).map((r) => r.id));
-      recips = recips.filter((r) => ok.has(r.proId));   // còn trống → JEGA nhận và gọi lại khách (hiện ở Quản trị)
+      recips = recips.filter((r) => ok.has(r.proId));   // còn trống → Flexfit nhận và gọi lại khách (hiện ở Quản trị)
     }
     const req = await t.one(`insert into requests (home_id, account_id, kind, status, items, items_hash, scope, contact, consent_at, consent_text, deadline,
         code, mode, partner_type, lead, note, partner)
@@ -135,7 +153,7 @@ export async function createRequest(ctx, body) {
         body.deadline && !isNaN(Date.parse(body.deadline)) ? new Date(body.deadline).toISOString() : null,
         code, mode, partnerType, lead ? json(lead) : null, str(body.note, 1000), P?.slug || null]);
     await event(t, req.id, 'created', { actor: acc.id, detail: { kind, mode } });
-    if (!recips.length && kind !== 'lead') await event(t, req.id, 'jega_handles', { actor: acc.id, detail: { reason: 'Chưa có đối tác thật nhận — JEGA gọi lại khách' } });
+    if (!recips.length && kind !== 'lead') await event(t, req.id, 'jega_handles', { actor: acc.id, detail: { reason: 'Chưa có đối tác thật nhận — Flexfit gọi lại khách' } });
     // Yêu cầu gửi từ trang đối tác tới chính đối tác: source 'partner' → đối tác thấy liên hệ ngay, không trừ credit (D4, G1).
     for (const r of recips) await addRecipient(t, req.id, r.proId, { source: P?.proId && r.proId === P.proId ? 'partner' : r.source, itemIds: r.itemIds || [], actor: acc.id });
     if (mode === 'jega' && !P?.exclusivePros) await refillJega(t, req, acc.id);
@@ -144,7 +162,7 @@ export async function createRequest(ctx, body) {
   if (!out.duplicate) {
     await notifyAdmins(out).catch((e) => console.error('notify admins:', e.message));
     await notifyCustomer(out, { contact, account: acc, body, partner: ctx.partner }).catch((e) => console.error('notify customer:', e.message));
-    if (ctx.partner) await notifyPartner(ctx.partner, out, { sendMail, siteUrl }).catch((e) => console.error('notify partner:', e.message));
+    if (ctx.partner) await notifyPartner(ctx.partner, out, { sendMail, siteUrl: mailSiteUrl }).catch((e) => console.error('notify partner:', e.message));
     // NCC chưa nhận tài khoản (JEGA đang chịu SLA thay) mà admin đã có email → thư báo có khách + link nhận tài khoản.
     if (kind === 'quote') await NCC.notifyUnclaimed((out.recipients || []).filter((r) => r.slaOwner === 'jega' && /^ncc-/.test(r.proId)).map((r) => r.proId), { code: out.request?.code }).catch((e) => console.error('notify ncc:', e.message));
   }
@@ -169,21 +187,21 @@ export function customerSummary(kind, body = {}, contact = null) {
   }
   return rows;
 }
-const WHAT = { lead: 'tìm KTS / nhà thầu', consult: 'nhờ tư vấn', quote: 'nhận báo giá', combo_voucher: 'nhận voucher combo', combo_b2b: 'tư vấn combo số lượng lớn' };
-// Gửi từ trang đối tác (A4): thư mang tên + màu đối tác, chân thư "Powered by JEGA Living", link hỗ trợ mở ở trang đối tác.
+const WHAT = { lead: 'tư vấn thiết kế và thi công', consult: 'nhờ tư vấn', quote: 'nhận báo giá', combo_voucher: 'nhận voucher combo', combo_b2b: 'tư vấn combo số lượng lớn' };
+// Gửi từ trang đối tác (A4): thư mang tên + màu đối tác, chữ ký theo tên đối tác, link hỗ trợ mở ở trang đối tác.
 export async function notifyCustomer(v, { contact, account, body, partner = null }) {
   const to = contact?.email || account?.email || account?.contact_email;
   if (!to || !v?.request) return;
   const r = v.request, name = contact?.name || account?.name || '';
   const who = (v.recipients || []).map((x) => x.name).filter(Boolean);
-  const brand = partner?.name || 'JEGA Living', color = /^#[0-9a-f]{6}$/i.test(partner?.color || '') ? partner.color : '#ce244c';
-  const help = `${siteUrl()}/${partner ? partner.slug : ''}#/help/${r.id}`;
+  const brand = partner?.name || 'Flexfit', color = /^#[0-9a-f]{6}$/i.test(partner?.color || '') ? partner.color : '#ce244c';
+  const help = `${mailSiteUrl()}/${partner ? partner.slug : ''}#/help/${r.id}`;
   const rows = customerSummary(r.kind, body, contact);
-  const subject = `${partner ? partner.name : 'JEGA'} đã nhận yêu cầu ${WHAT[r.kind] || ''} của bạn${r.code ? ' · ' + r.code : ''}`;
-  const sign = partner ? `${partner.name} · Powered by JEGA Living` : 'JEGA Living — đồng hành cùng bạn làm nhà.';
+  const subject = `${brand} đã nhận yêu cầu ${WHAT[r.kind] || ''} của bạn${r.code ? ' · ' + r.code : ''}`;
+  const sign = brand;
   const text = [
     `Chào ${name || 'bạn'},`, '',
-    partner ? `Cảm ơn bạn đã tin tưởng ${brand}. ${brand} sẽ liên hệ lại với bạn trong vòng 24 giờ.` : `Cảm ơn bạn đã tin tưởng JEGA Living. JEGA đã báo ${who.length ? who.join(', ') : 'chuyên gia phù hợp'} liên hệ lại với bạn trong vòng 24 giờ.`, '',
+    partner ? `Cảm ơn bạn đã tin tưởng ${brand}. ${brand} sẽ liên hệ lại với bạn trong vòng 24 giờ.` : `Cảm ơn bạn đã tin tưởng Flexfit. Flexfit đã báo ${who.length ? who.join(', ') : 'đội ngũ tư vấn'} liên hệ lại với bạn trong vòng 24 giờ.`, '',
     'Trường hợp chưa nhận được liên hệ hoặc không hài lòng, hãy mở liên kết dưới đây để chúng tôi khắc phục:', help, '',
     rows.length ? 'TÓM TẮT NHU CẦU CỦA BẠN' : '', ...rows.map(([k, x]) => `- ${k}: ${x}`), '',
     sign,
@@ -191,9 +209,9 @@ export async function notifyCustomer(v, { contact, account, body, partner = null
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#1f2a33;line-height:1.55">
   <p style="font-size:16px">Chào ${escHtml(name || 'bạn')},</p>
   ${partner && /^https:\/\//.test(partner.logo || '') ? `<p><img src="${escHtml(partner.logo)}" alt="${escHtml(brand)}" style="max-height:48px"></p>` : ''}
-  <p style="font-size:16px">${partner ? `Cảm ơn bạn đã tin tưởng <b>${escHtml(brand)}</b>. <b>${escHtml(brand)}</b> sẽ liên hệ lại với bạn <b>trong vòng 24 giờ</b>.` : `Cảm ơn bạn đã tin tưởng <b>JEGA Living</b>. JEGA đã báo <b>${escHtml(who.length ? who.join(', ') : 'chuyên gia phù hợp')}</b> liên hệ lại với bạn <b>trong vòng 24 giờ</b>.`}</p>
+  <p style="font-size:16px">${partner ? `Cảm ơn bạn đã tin tưởng <b>${escHtml(brand)}</b>. <b>${escHtml(brand)}</b> sẽ liên hệ lại với bạn <b>trong vòng 24 giờ</b>.` : `Cảm ơn bạn đã tin tưởng <b>Flexfit</b>. Flexfit đã báo <b>${escHtml(who.length ? who.join(', ') : 'đội ngũ tư vấn')}</b> liên hệ lại với bạn <b>trong vòng 24 giờ</b>.`}</p>
   <p style="font-size:15px">Trường hợp chưa nhận được liên hệ hoặc không hài lòng, hãy nhấn nút bên dưới để chúng tôi khắc phục.</p>
-  <p style="margin:20px 0"><a href="${escHtml(help)}" style="display:inline-block;background:${color};color:#fff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:10px">Báo ${partner ? 'chúng tôi' : 'JEGA'} hỗ trợ</a></p>
+  <p style="margin:20px 0"><a href="${escHtml(help)}" style="display:inline-block;background:${color};color:#fff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:10px">Báo ${partner ? 'chúng tôi' : 'Flexfit'} hỗ trợ</a></p>
   ${rows.length ? `<div style="background:#f7f4ef;border-radius:12px;padding:14px 18px"><p style="margin:0 0 8px;font-weight:bold">Tóm tắt nhu cầu của bạn</p>
   <table style="border-collapse:collapse;width:100%;font-size:14px">${rows.map(([k, x]) => `<tr><td style="padding:5px 12px 5px 0;color:#6b7680;vertical-align:top;white-space:nowrap">${escHtml(k)}</td><td style="padding:5px 0">${escHtml(x)}</td></tr>`).join('')}</table></div>` : ''}
   <p style="font-size:13px;color:#6b7680;margin-top:20px">${escHtml(sign)}</p></div>`;
@@ -205,7 +223,7 @@ export async function notifyCustomer(v, { contact, account, body, partner = null
 const notifyTo = () => (process.env.NOTIFY_EMAIL || 'info@jega.asia').trim().toLowerCase();
 
 // Khách bấm "Báo JEGA hỗ trợ" từ email xác nhận: ghi sự kiện và báo đội JEGA (info@jega.asia) để gọi lại khách.
-const HELP = { no_contact: 'Chưa có ai liên hệ', unhappy: 'Chưa hài lòng với chuyên gia', other: 'Cần JEGA hỗ trợ khác' };
+const HELP = { no_contact: 'Chưa có ai liên hệ', unhappy: 'Chưa hài lòng với chuyên gia', other: 'Cần Flexfit hỗ trợ khác' };
 export async function requestHelp(ctx, id, body) {
   const acc = needAccount(ctx);
   const reason = HELP[body?.reason] ? body.reason : 'other', note = str(body?.note, 500);
@@ -214,14 +232,14 @@ export async function requestHelp(ctx, id, body) {
     await event(t, r.id, 'customer_help', { actor: acc.id, detail: { reason, note } });
     return r;
   });
-  await sendMail({ to: notifyTo(), subject: `[JEGA] Khách cần hỗ trợ ${req.code || ''} · ${HELP[reason]}`,
-    text: [`Lý do: ${HELP[reason]}`, note ? `Khách ghi: ${note}` : '', `Mở: ${siteUrl()}/#/admin/requests/${req.id}`].filter(Boolean).join('\n') }).catch((e) => console.error('help mail:', e.message));
+  await sendMail({ to: notifyTo(), subject: `[Flexfit] Khách cần hỗ trợ ${req.code || ''} · ${HELP[reason]}`,
+    text: [`Lý do: ${HELP[reason]}`, note ? `Khách ghi: ${note}` : '', `Mở: ${mailSiteUrl()}/#/admin/requests/${req.id}`].filter(Boolean).join('\n') }).catch((e) => console.error('help mail:', e.message));
   return { ok: true, reason };
 }
 
 // Email cho đội JEGA (info@jega.asia) khi khách gửi yêu cầu: để không lỡ hạn 4 giờ làm việc. Không kèm SĐT/email khách — xem ở trang quản trị.
 const KIND_VI = { consult: 'Tư vấn', quote: 'Báo giá', lead: 'Tìm người làm', combo_voucher: 'Combo voucher', combo_b2b: 'Combo B2B' };
-const MODE_VI = { self: 'PA1 Tự chọn', jega: 'PA2 JEGA chọn', open: 'PA3 Nhận đề nghị' };
+const MODE_VI = { self: 'PA1 Tự chọn', jega: 'PA2 Flexfit chọn', open: 'PA3 Nhận đề nghị' };
 export async function notifyAdmins(v) {
   if (!v?.request) return;
   const r = v.request, rs = v.recipients || [];
@@ -229,11 +247,11 @@ export async function notifyAdmins(v) {
   const jega = !rs.length || rs.some((x) => x.slaOwner === 'jega');
   const vn = due ? new Date(+new Date(due) + 7 * 3600e3) : null, p2 = (x) => String(x).padStart(2, '0');
   const when = vn ? `${p2(vn.getUTCHours())}:${p2(vn.getUTCMinutes())} ngày ${p2(vn.getUTCDate())}/${p2(vn.getUTCMonth() + 1)}` : null; // giờ VN, định dạng cố định
-  const subject = `[JEGA] Yêu cầu mới ${r.code || ''} · ${KIND_VI[r.kind] || r.kind}${jega ? ' · JEGA cần gọi' : ''}`;
+  const subject = `[Flexfit] Yêu cầu mới ${r.code || ''} · ${KIND_VI[r.kind] || r.kind}${jega ? ' · Flexfit cần gọi' : ''}`;
   const text = [`Loại: ${KIND_VI[r.kind] || r.kind}${r.mode ? ' · ' + (MODE_VI[r.mode] || r.mode) : ''}`,
-    rs.length ? `Giao cho: ${rs.map((x) => `${x.name}${x.slaOwner === 'jega' ? ' (chưa có tài khoản — JEGA gọi thay)' : ''}`).join(', ')}` : 'Chưa có đối tác nhận — JEGA gọi lại khách.',
+    rs.length ? `Giao cho: ${rs.map((x) => `${x.name}${x.slaOwner === 'jega' ? ' (chưa có tài khoản — Flexfit gọi thay)' : ''}`).join(', ')}` : 'Chưa có đối tác nhận — Flexfit gọi lại khách.',
     when ? `Hạn phản hồi sớm nhất: ${when}` : 'Phản hồi khách trong 4 giờ làm việc.',
-    `Mở: ${siteUrl()}/#/admin/requests/${r.id}`].join('\n');
+    `Mở: ${mailSiteUrl()}/#/admin/requests/${r.id}`].join('\n');
   await sendMail({ to: notifyTo(), subject, text });
 }
 

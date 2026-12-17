@@ -5,8 +5,7 @@ import * as S from './store.js';
 import { esc, attr, icon } from './ui.js';
 import { api, msgOf } from './api.js';
 
-const SITE = 'https://living.jega.asia';
-const base = () => (/^(localhost|127\.|\[::1\])/.test(location.hostname) ? location.origin : SITE);
+const base = () => location.origin;
 
 // d = { title, sub }: tiêu đề link + mô tả ngắn hiện khi dán vào Zalo/Facebook.
 export const shareBtn = (kind, d) => `<button class="share-btn" data-ui="share" data-kind="${esc(kind)}" data-share="${attr(d)}" aria-label="Chia sẻ" title="Gửi link cho người thân hoặc lưu lại">${icon('share')}<span>Chia sẻ</span></button>`;
@@ -79,7 +78,7 @@ export async function share(el) {
       url = base() + r.data.path; links.set(key, url);
     }
     const title = d.title || 'Kết quả làm nhà của tôi';
-    last = { url, title, kind, text: `${title} — xem trên JEGA Living. Bạn cũng làm được, miễn phí tại living.jega.asia` };
+    last = { url, title, kind, text: `${title} — xem trên Flexfit` };
     S.track('share', kind, { step: 'link' });
     // Điện thoại: mở thẳng bảng chia sẻ của máy. Bị chặn (mất lượt chạm do chờ mạng) → hộp link bên dưới, có nút Gửi.
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {

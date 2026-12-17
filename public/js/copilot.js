@@ -149,7 +149,7 @@ export function interpret(text, ctx) {
     let m;
     if ((m = t.match(/them (dong|hang muc)\s+(.+)/))) add('boqAdd', { desc: text.split(/th[eê]m (d[oò]ng|h[aạ]ng m[uụ]c)\s+/i).pop().trim() });
     if (/xuat|tai bang|csv/.test(t)) add('boqExport');
-    if (/gui (yeu cau|bao gia)|nhan bao gia|xin bao gia/.test(t)) { add('requireLogin', { kind: 'quote' }); add('boqStep', { step: 'send' }); reply = 'Bạn chọn NCC ở từng dòng. JEGA chỉ gửi khi bạn bấm xác nhận.'; }
+    if (/gui (yeu cau|bao gia)|nhan bao gia|xin bao gia/.test(t)) { add('requireLogin', { kind: 'quote' }); add('boqStep', { step: 'send' }); reply = 'Bạn chọn NCC ở từng dòng. Flexfit chỉ gửi khi bạn bấm xác nhận.'; }
     if (/doc ban ve|boc tach (giup|di|ngay|luon)/.test(t)) add('boqGenerate');
   }
 

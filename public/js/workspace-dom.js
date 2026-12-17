@@ -20,6 +20,9 @@ function patch(current, next, changed) {
     return;
   }
   if (current.nodeType !== 1) return;
+  // Keep the draft and its consent state until the keyed request changes.
+  if (current.matches('form[data-form="expertsConfirm"]') && current.elements.followUp &&
+      next.matches('form[data-form="expertsConfirm"]') && next.elements.followUp) return;
   const editing =
     current === document.activeElement &&
     current.matches("input,textarea,select");

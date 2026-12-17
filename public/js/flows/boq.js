@@ -18,7 +18,7 @@ import { okPhone } from '../contact-form.js';
 
 const STEPS = [['docs', 'Phòng & bản vẽ'], ['review', 'Danh sách bóc tách'], ['sent', 'So sánh báo giá']];
 // Hộp hướng dẫn cố định ngay dưới thanh bước: một câu liền mạch giải thích cả 3 bước (khách hay chưa hiểu 3 bước là gì).
-const GUIDE = `<p class="boq-guide"><span class="q" aria-hidden="true">?</span><span>Bạn tải bản vẽ, ảnh 3D đã chốt thiết kế, JEGA sẽ bóc tách các hạng mục và tìm nhà cung cấp phù hợp cho bạn.</span></p>`;
+const GUIDE = `<p class="boq-guide"><span class="q" aria-hidden="true">?</span><span>Bạn tải bản vẽ, ảnh 3D đã chốt thiết kế, Hệ thống sẽ bóc tách các hạng mục và tìm nhà cung cấp phù hợp cho bạn.</span></p>`;
 const LEGACY = { partners: 'review', preview: 'review', send: 'review', scope: 'docs' };
 const catId = (i) => i.cat || catOfGroup(i.group);
 const short = (n) => String(n).replace(/\s*\(hồ sơ mẫu\)/, '');
@@ -57,7 +57,7 @@ function docs(h) {
   return `${back('upload')}
   <h3>Bóc hạng mục nào?</h3>
   <div class="chips big boq-chips">${BOQ_CATS.map((c) => { const sel = cats.includes(c.id); return `<button class="chip ${sel ? 'on' : ''}" data-a="boqCat" data-args="${attr({ id: c.id })}" aria-pressed="${sel}">${sel ? '✓ ' : ''}${esc(c.label)}</button>`; }).join('')}</div>
-  <div class="actions-bar">${btn('Tự nhập danh sách', 'boqStep', { step: 'review' }, 'ghost')}${n ? btn(`JEGA bóc tách (${n} tệp) →`, 'boqGenerate', {}, 'primary') : `<button class="primary" disabled title="${on.length ? 'Tải ảnh vào phòng trước' : 'Chọn phòng trước'}">JEGA bóc tách →</button>`}</div>`;
+  <div class="actions-bar">${btn('Tự nhập danh sách', 'boqStep', { step: 'review' }, 'ghost')}${n ? btn(`AI bóc tách (${n} tệp) →`, 'boqGenerate', {}, 'primary') : `<button class="primary" disabled title="${on.length ? 'Tải ảnh vào phòng trước' : 'Chọn phòng trước'}">AI bóc tách →</button>`}</div>`;
 }
 
 // ---------- Khoanh thêm mục: khách kéo khung quanh món AI bỏ sót → AI nhận diện vùng đó → khách bấm Thêm ----------
@@ -239,11 +239,11 @@ document.addEventListener('load', (e) => {
 }, true);
 
 // Đồ gỗ đóng: 3 nhà thầu CÓ thi công / cải tạo hợp với nhà khách (cùng luật ghép như bước Tìm người làm: khu vực → phân khúc → phong cách, rồi uy tín).
-// Khách tick đơn vị muốn nhận → bấm “Nhà thầu báo giá” thì các đơn vị đó được chọn sẵn ở bước Tìm người làm.
+// Khách tick đơn vị muốn nhận → bấm “Báo giá thi công” thì các đơn vị đó được chọn sẵn ở bước Tìm người làm.
 function topBuilders(h) { try { return jegaRank({ ...homeLead(h), partnerType: 'build' }, leadPartners().filter((p) => !p.self), { n: 3 }); } catch { return []; } }
 function proCards(h, b) {
   const list = topBuilders(h), on = new Set(b.pros || []);
-  if (!list.length) return '<span class="qnone">JEGA tìm nhà thầu giúp bạn</span>';
+  if (!list.length) return '<span class="qnone">Đang tìm đơn vị thi công phù hợp</span>';
   return `<div class="pcards">${list.map((p) => `<label class="pcard pro ${on.has(p.id) ? 'on' : ''}" title="${esc([p.name, ...(p.reasons || [])].join(' · '))}"><input type="checkbox" data-a="boqPro" data-args="${attr({ id: p.id })}" ${on.has(p.id) ? 'checked' : ''} aria-label="Chọn ${esc(p.name)}">
     <span class="pimg">${p.avatar ? img(p.avatar, p.name) : ''}</span><span class="pinfo"><b>${esc(p.name)}</b><span>${esc((p.areas || [])[0] || '')}</span><small>${p.projectsDone ? `${p.projectsDone} công trình` : ''}</small></span></label>`).join('')}</div>`;
 }
@@ -269,7 +269,7 @@ function itemRow(i, b, h) {
       <button type="button" class="qmore-btn qtoggle" data-a="boqToggle" data-args="${attr({ id: i.id })}" aria-expanded="${!!open}">${open ? 'Thu gọn ▴' : 'Xem thêm ▾'}</button>
     </div>
     <div class="qqty">
-      <input type="number" min="0" step="any" class="${guess ? 'guess' : ''}" ${guess ? 'title="JEGA ước lượng — sửa nếu chưa đúng"' : ''} value="${i.qty ?? ''}" placeholder="?" aria-label="Số lượng ${esc(i.desc)}" data-a="boqEdit" data-args="${attr({ id: i.id, field: 'qty' })}">
+      <input type="number" min="0" step="any" class="${guess ? 'guess' : ''}" ${guess ? 'title="AI ước lượng — sửa nếu chưa đúng"' : ''} value="${i.qty ?? ''}" placeholder="?" aria-label="Số lượng ${esc(i.desc)}" data-a="boqEdit" data-args="${attr({ id: i.id, field: 'qty' })}">
       <input value="${esc(i.unit)}" aria-label="Đơn vị" data-a="boqEdit" data-args="${attr({ id: i.id, field: 'unit' })}">
     </div>
     <div class="qsug">
@@ -280,8 +280,8 @@ function itemRow(i, b, h) {
       ${i.sku && !i.real ? '<small class="warnline">Mẫu minh họa — đổi mẫu thật trước khi gửi</small>' : ''}
     </div>
     <div class="qreq">
-      ${built ? '' : tops.length ? `<div class="qps">${tops.map((p) => `<label class="qp ${chosen.includes(p.id) ? 'on' : ''} ${p.outOfArea ? 'far' : ''}" title="${esc(p.reasons.join(' · ') + (p.outOfArea ? ' · Ngoài khu vực' : ''))}"><input type="checkbox" data-a="boqItemPartner" data-args="${attr({ id: i.id, pid: p.id })}" ${chosen.includes(p.id) ? 'checked' : ''}><span>${esc(short(p.name))}</span></label>`).join('')}</div>` : '<span class="qnone">JEGA tìm nơi báo giá giúp bạn</span>'}
-      ${built ? `<button class="primary" data-a="boqBuild">Nhà thầu báo giá</button>` : `<button class="primary" data-ui="boqQuote" data-ids="${esc(i.id)}">${sent ? 'Hỏi giá lại' : 'Yêu cầu báo giá'}</button>`}
+      ${built ? '' : tops.length ? `<div class="qps">${tops.map((p) => `<label class="qp ${chosen.includes(p.id) ? 'on' : ''} ${p.outOfArea ? 'far' : ''}" title="${esc(p.reasons.join(' · ') + (p.outOfArea ? ' · Ngoài khu vực' : ''))}"><input type="checkbox" data-a="boqItemPartner" data-args="${attr({ id: i.id, pid: p.id })}" ${chosen.includes(p.id) ? 'checked' : ''}><span>${esc(short(p.name))}</span></label>`).join('')}</div>` : '<span class="qnone">Bộ phận tư vấn tìm nơi báo giá giúp bạn</span>'}
+      ${built ? `<button class="primary" data-a="boqBuild">Báo giá thi công</button>` : `<button class="primary" data-ui="boqQuote" data-ids="${esc(i.id)}">${sent ? 'Hỏi giá lại' : 'Yêu cầu báo giá'}</button>`}
       ${sent ? `<button class="link qsent" data-a="boqStep" data-args="${attr({ step: 'sent' })}">${sent.status==='local'?'Đã lưu trên máy · chưa gửi':'Đã gửi · xem báo giá'}</button>` : ''}
     </div>
   </div>`;
@@ -324,7 +324,7 @@ export function quoteDialog(ids) {
   const picks = sel.flatMap((i) => (i.picks || []).map((k) => pickedProduct(i, k)).filter(Boolean));
   return `<h2>Yêu cầu báo giá ${sel.length === 1 ? `“${esc(sel[0].desc)}”` : `${sel.length} mục`}</h2>
     ${ps.length ? `<ul class="plist-sum">${ps.map((p) => `<li><b>${esc(short(p.name))}</b><small>${byPartner[p.id].length} mục: ${esc(byPartner[p.id].slice(0, 3).map((i) => i.desc).join(', '))}${byPartner[p.id].length > 3 ? '…' : ''}</small></li>`).join('')}</ul>` : ''}
-    ${orphan.length ? `<p class="jega-take"><b>JEGA nhận ${orphan.length === sel.length ? 'yêu cầu này' : `${orphan.length} mục còn lại`}</b>JEGA tìm nơi báo giá phù hợp và gọi lại cho bạn trong 4 giờ làm việc.</p>` : ''}
+    ${orphan.length ? `<p class="jega-take"><b>Bộ phận tư vấn nhận ${orphan.length === sel.length ? 'yêu cầu này' : `${orphan.length} mục còn lại`}</b>Bộ phận tư vấn tìm nơi báo giá phù hợp và gọi lại cho bạn trong 4 giờ làm việc.</p>` : ''}
     <h4>Gửi kèm</h4><ul class="fine"><li class="send-facts">${h.facts.homeType?.value ? esc(h.facts.homeType.value) : factInput('homeType', { unknown: 'Loại nhà' })} · ${a.value ? a.value + ' m²' : `<label>${factInput('areaApartment', { ph: 'diện tích' })} m²</label>`} · ${h.facts.location?.value ? esc(h.facts.location.value) : factInput('location', { unknown: 'Khu vực' })}</li>
       ${plan ? `<li>Mặt bằng: ${esc(plan.name)}</li>` : ''}
       ${picks.length ? `<li>Mẫu bạn quan tâm: ${esc(picks.map(pickLabel).join(', '))}</li>` : ''}
@@ -332,11 +332,11 @@ export function quoteDialog(ids) {
     ${blocked.length ? `<p class="notice compact">${blocked.length} mục đang dùng mẫu minh họa — đổi mẫu thật trước khi gửi.</p>` : ''}
     <form data-form="boqSend" class="consent"><input type="hidden" name="ids" value="${esc(sel.map((i) => i.id).join(','))}">
       <fieldset class="pick-row"><legend>Cần báo giá trong</legend>${DEADLINES.map(([d, l], k) => `<label class="pill-radio"><input type="radio" name="deadline" value="${dateIn(d)}" ${(b.deadline ? b.deadline === dateIn(d) : k === 1) ? 'checked' : ''}><span>${l}</span></label>`).join('')}</fieldset>
-      ${orphan.length || b.share === 'contact' ? okPhone(acc.phone) ? `<input type="hidden" name="phone" value="${esc(acc.phone)}">` : `<label>Số điện thoại để gọi lại <input name="phone" type="tel" inputmode="tel" required pattern="[+]?[0-9 .]{9,16}" value="${esc(acc.phone || '')}" placeholder="VD: 0912 345 678" data-msg="Bạn nhập số điện thoại để JEGA gọi lại nhé."></label>` : ''}
-      ${ps.length ? `<div class="radio">${[['jega', 'Đối tác liên hệ tôi qua JEGA'], ['contact', 'Cho đối tác gọi trực tiếp']].map(([v, l]) => `<label class="check"><input type="radio" name="share" data-a="boqField" data-args="${attr({ field: 'share' })}" value="${v}" ${b.share === v ? 'checked' : ''}> ${l}</label>`).join('')}</div>` : ''}
+      ${orphan.length || b.share === 'contact' ? okPhone(acc.phone) ? `<input type="hidden" name="phone" value="${esc(acc.phone)}">` : `<label>Số điện thoại để gọi lại <input name="phone" type="tel" inputmode="tel" required pattern="[+]?[0-9 .]{9,16}" value="${esc(acc.phone || '')}" placeholder="VD: 0912 345 678" data-msg="Bạn nhập số điện thoại để bộ phận tư vấn gọi lại nhé."></label>` : ''}
+      ${ps.length ? `<div class="radio">${[['jega', 'Đối tác liên hệ tôi qua bộ phận tư vấn'], ['contact', 'Cho đối tác gọi trực tiếp']].map(([v, l]) => `<label class="check"><input type="radio" name="share" data-a="boqField" data-args="${attr({ field: 'share' })}" value="${v}" ${b.share === v ? 'checked' : ''}> ${l}</label>`).join('')}</div>` : ''}
       <label class="check"><input type="checkbox" name="consent" required data-msg="Bạn tick ô đồng ý để gửi nhé."> ${QUOTE_CONSENT}</label>
       <label class="check"><input type="checkbox" name="marketing"> Nhận tin ưu đãi (không bắt buộc)</label>
-      <div class="row end"><button type="button" class="ghost" data-ui="close">Hủy</button><button class="primary">${ps.length ? 'Gửi yêu cầu' : 'Gửi cho JEGA'}</button></div></form>`;
+      <div class="row end"><button type="button" class="ghost" data-ui="close">Hủy</button><button class="primary">${ps.length ? 'Gửi yêu cầu' : 'Gửi bộ phận tư vấn'}</button></div></form>`;
 }
 
 // Hạn báo giá bằng nút chọn (không dùng ô lịch kiểu mm/dd/yyyy).
@@ -376,10 +376,10 @@ function reqCard(r) {
   const bestN = r.items.filter((i) => best[i.id] != null && i.qty != null).length;
   const noQty = r.items.filter((i) => best[i.id] != null && i.qty == null).length;
   const cats = BOQ_CATS.map((c) => [c, r.items.filter((i) => catId(i) === c.id)]).filter(([, rows]) => rows.length);
-  return `<div class="card req ${r.status}"><div class="row between"><div><b>${esc(r.id)}</b> · ${r.kind === 'consult' ? 'Yêu cầu tư vấn' : `${r.items.length} mục · ${r.recipients.length ? `${r.recipients.length} nơi` : 'JEGA xử lý'}`} <small>· gửi ${when(r.at)}${r.deadline ? ` · cần trước ${esc(r.deadline.split('-').reverse().join('/'))}` : ''}</small></div>
+  return `<div class="card req ${r.status}"><div class="row between"><div><b>${esc(r.id)}</b> · ${r.kind === 'consult' ? 'Yêu cầu tư vấn' : `${r.items.length} mục · ${r.recipients.length ? `${r.recipients.length} nơi` : 'Đang xử lý'}`} <small>· gửi ${when(r.at)}${r.deadline ? ` · cần trước ${esc(r.deadline.split('-').reverse().join('/'))}` : ''}</small></div>
     ${r.status === 'cancelled' ? '<span class="tag">Đã hủy</span>' : btn('Hủy yêu cầu', 'boqCancel', { id: r.id }, 'tiny ghost')}</div>
     ${r.status==='local'?'<p class="notice">Chưa gửi đi — có mạng là gửi ngay.</p>':''}
-    ${r.status !== 'local' && r.status !== 'cancelled' && r.kind !== 'consult' && (r.jegaItemIds || []).length ? `<p class="jega-take"><b>JEGA đã nhận ${r.recipients.length ? `${r.jegaItemIds.length} mục` : 'yêu cầu'}</b>JEGA gọi lại số ${esc(S.db.account.phone || 'của bạn')} trong 4 giờ làm việc (T2–T6 8:00–17:30, T7 sáng).</p>` : ''}
+    ${r.status !== 'local' && r.status !== 'cancelled' && r.kind !== 'consult' && (r.jegaItemIds || []).length ? `<p class="jega-take"><b>Bộ phận tư vấn đã nhận ${r.recipients.length ? `${r.jegaItemIds.length} mục` : 'yêu cầu'}</b>Bộ phận tư vấn gọi lại số ${esc(S.db.account.phone || 'của bạn')} trong 4 giờ làm việc (T2–T6 8:00–17:30, T7 sáng).</p>` : ''}
     ${stale ? '<p class="notice">Bạn đã sửa danh sách sau khi gửi. Gửi lại nếu cần.</p>' : ''}
     ${r.kind !== 'consult' && r.recipients.length ? `<div class="progress"><i style="width:${Math.round((got / Math.max(1, r.recipients.length)) * 100)}%"></i></div><small class="fine">${got}/${r.recipients.length} nơi đã báo giá</small>` : ''}
     ${r.status === 'local' || r.status === 'cancelled' || !r.serverId

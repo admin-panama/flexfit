@@ -14,7 +14,7 @@ const REASONS = {
   products: ['Chưa đúng mẫu tìm', 'Giá chưa hợp', 'Muốn xem thêm'],
   boq: ['Thiếu hạng mục', 'Số lượng chưa đúng', 'Sai vật liệu'],
 };
-const KIND_LABEL = { space: 'Bố trí', style: 'Phong cách', render: 'Ảnh 3D', budget: 'Ước tính chi phí', experts: 'Chuyên gia', products: 'Sản phẩm', boq: 'Bóc tách' };
+const KIND_LABEL = { space: 'Bố trí', style: 'Phong cách', render: 'Ảnh 3D', budget: 'Ước tính chi phí', experts: 'Tư vấn Flexfit', products: 'Sản phẩm', boq: 'Bóc tách' };
 
 const keyOf = (kind, ref) => `${kind}:${ref || 'main'}`;
 export const vote = (kind, ref, h = S.home()) => h.feedback?.[keyOf(kind, ref)] || null;

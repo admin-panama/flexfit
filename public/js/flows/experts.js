@@ -1,3 +1,4 @@
+import { projectLabel } from '../flexfit-stats.js';
 // Bước 5 — Tìm người làm: khách chọn 1 trong 3 cách, gọi bằng lời của chủ nhà. PA2 "JEGA gợi ý 3 đơn vị" là mặc định, khuyến nghị.
 // Phương án khách chọn quyết định đơn vị nào được dùng credit mở lead ở JEGA Pro (luật chung ở lead-access.js).
 import * as S from '../store.js';
@@ -68,7 +69,7 @@ A.expertsMode = ({ mode }, via) => {
   S.ui.scrollTo = mode === 'self' ? '#pro-directory' : '.lead-panel'; S.ui.scrollAny = true;
   if (e.mode === mode && expertsPicked(e)) { S.touch(); return {}; }
   S.mutate('Chọn cách tìm người làm', { via, target: LEAD_MODES[mode].label }, () => { if (e.mode !== mode) { e.mode = mode; e.confirmed = false; } e.picked = true; });
-  if (via === 'button' && mode !== 'self' && knownPhone() && !e.confirmed) {
+  if (!partnerOnly() && via === 'button' && mode !== 'self' && knownPhone() && !e.confirmed) {
     return A.expertsConfirm({ consent: 'on', phone: knownPhone() }, via);
   }
   return {};
@@ -80,12 +81,14 @@ A.expertsConfirm = async ({ consent, ...form }, via) => {
   lockToPartner(e);
   const attachment = form.attachment?.size ? form.attachment : null;
   const note = String(form.note || '').trim().slice(0, 1000);
+  const followUp = partnerOnly() && !!(e.serverId || e.pushError || form.followUp);
+  if (followUp && !note && !attachment) return { msg: 'Hãy nhập mô tả mới hoặc chọn ảnh/mặt bằng.' };
   if (attachment) { const invalid = validateFile(attachment); if (invalid) return { msg: invalid }; }
   // Kiểm tra form trước, rồi mới xác thực SĐT: khách đã gõ SĐT ở form thì hộp đăng nhập chỉ hỏi mã 6 số (gửi qua Zalo).
   if (!consent) return { msg: 'Bạn tick “Đồng ý” trước nhé.' };
   if (e.mode === 'self' && !e.chosen.length) return { msg: 'Bạn chọn ít nhất 1 đơn vị nhé.' };
   { const miss = contactMissing(form); if (miss) return { msg: miss }; }
-  { const miss = placeMissing(h); if (miss) { S.ui.scrollTo = '.place-box'; S.ui.scrollAny = true; return { msg: miss }; } }
+  if (PT?.slug !== 'flexfit') { const miss = placeMissing(h); if (miss) { S.ui.scrollTo = '.place-box'; S.ui.scrollAny = true; return { msg: miss }; } }
   if (partnerOnly()) {
     // Trang Flexfit gửi lead bằng phiên khách ẩn danh; SĐT liên hệ vẫn bắt buộc nhưng không xác thực OTP.
     if (net.available && !await ensureSession()) return { msg: 'Chưa kết nối được máy chủ. Bạn thử lại khi có mạng nhé.' };
@@ -99,7 +102,9 @@ A.expertsConfirm = async ({ consent, ...form }, via) => {
   const attachmentMeta = attachment ? { docId: S.uid('lead-file'), name: String(attachment.name || 'Ảnh mặt bằng').slice(0, 120) } : null;
   if (attachmentMeta) { try { await putFile(attachmentMeta.docId, attachment); } catch { return { msg: 'Chưa lưu được tệp đính kèm. Bạn thử chọn lại nhé.' }; } }
   S.mutate('Đăng nhu cầu tìm người làm', { via, target: LEAD_MODES[e.mode].label, undoable: false }, () => {
-    if (e.serverId) {
+    if (PT?.slug === 'flexfit' && form.location !== undefined && form.location !== h.facts.location?.value)
+      S.setFact('location', form.location, 'user', {}, h);
+    if (e.serverId || e.pushError) {
       // Lần gửi đã được tiếp nhận. Yêu cầu mới dùng mã riêng, còn thử lại khi mất mạng giữ nguyên mã.
       delete e.code;
       delete e.serverId;
@@ -108,11 +113,15 @@ A.expertsConfirm = async ({ consent, ...form }, via) => {
       e.declined = [];
     }
     e.code ||= 'LD-' + crypto.randomUUID().slice(0, 18).toUpperCase();
-    e.confirmed = true; e.at = Date.now(); e.payload = { ...leadPayload(h), note }; e.attachment = attachmentMeta; e.pushError = null; e.contact = contact;
+    e.confirmed = true; e.at = Date.now(); e.payload = { ...leadPayload(h), note, followUp, hasAttachment: !!attachment }; e.attachment = attachmentMeta; e.pushError = null; e.contact = contact;
   });
   S.track('send', 'experts', { mode: e.mode });
   if (Sync.canSend()) await Sync.flush(h, { quiet: true });
-  return { msg: e.serverId ? 'Đã gửi. Chuyên gia sẽ liên hệ bạn trong 4 giờ làm việc.'
+  if (partnerOnly() && S.home() === h && (e.serverId || e.pushError)) {
+    S.ui.scrollTo = e.serverId ? '.lead-panel .sent-box' : '.lead-panel .notice';
+    S.ui.scrollAny = true;
+  }
+  return { msg: e.serverId ? `Đã gửi. Mã yêu cầu: ${e.code}`
     : e.pushError || 'Đã lưu yêu cầu và đang chờ gửi.' };
 };
 A.expertsRetry = () => { const h = S.home(); h.flows.experts.pushError = null; S.touch(); if (Sync.canSend()) Sync.flush(h); return {}; };
@@ -132,7 +141,7 @@ A.expertsDecline = ({ id }, via) => {
   S.mutate('Từ chối đơn vị', { via, target: nameOf(id) }, () => Object.assign(e, decline(e, id)));
   if (e.serverId) Sync.declineLead(h, id).then((ok) => ok && S.touch());
   S.track('feedback', 'experts', { v: -1, ref: id });
-  return { msg: e.mode === 'jega' ? `Đã bỏ ${nameOf(id)} — JEGA thay đơn vị phù hợp khác.` : `Đã bỏ ${nameOf(id)}.` };
+  return { msg: e.mode === 'jega' ? `Đã bỏ ${nameOf(id)} — Flexfit thay đơn vị phù hợp khác.` : `Đã bỏ ${nameOf(id)}.` };
 };
 
 // Chỉ tỉnh/thành là bắt buộc khi kết nối người làm (02/12: bỏ ô dự án/địa chỉ cho khách đỡ phải điền) (đối tác cần biết nhà ở đâu; JEGA dùng để ghép đúng địa bàn).
@@ -201,28 +210,37 @@ function consultSent(h) {
 // Gửi xong: nói rõ ai gọi, gọi số nào, trong bao lâu — khách không phải đoán (SLA 4 giờ làm việc, server/sla.mjs).
 const status = (e) => {
   if (!e.confirmed) return '';
+  if (e.pushError && partnerOnly()) return `<p class="notice" role="alert">${esc(e.pushError)}</p>${consentForm('Gửi cho Flexfit tư vấn', true, true)}`;
   if (e.pushError) return `<p class="notice">${esc(e.pushError)} ${btn('Gửi lại', 'expertsRetry', {}, 'small')}</p>`;
   // Sau khi gửi chỉ còn một việc: chờ chuyên gia liên hệ. Không chèn lời mời sang bước khác ở đây.
   const c = e.contact || {}, via = c.phone ? `số <b>${esc(c.phone)}</b>` : c.email ? `email <b>${esc(c.email)}</b>` : 'thông tin bạn để lại';
   const who = partnerOnly() ? esc(PT.name) : 'chuyên gia';
   return `<div class="sent-box"><b>${e.serverId ? '✓ Đã gửi nhu cầu của bạn' : '✓ Đã lưu · đang gửi'}</b>
+    ${e.serverId && e.code ? `<p>Mã yêu cầu: <strong>${esc(e.code)}</strong></p>` : ''}
     <p>Bạn hãy chờ ${who} liên hệ qua ${via} trong <b>4 giờ làm việc</b>.</p>
-    <p class="fine">Giờ làm việc: T2–T6 8:00–17:30, T7 8:00–12:00.${partnerOnly() ? '' : ' Nếu chưa ai nhận, JEGA sẽ liên hệ bạn.'}</p></div>
-    ${e.serverId ? `<details class="card"><summary>Gửi nhu cầu mới</summary>${consentForm('Gửi nhu cầu mới')}</details>` : ''}`;
+    <p class="fine">Giờ làm việc: T2–T6 8:00–17:30, T7 8:00–12:00.${partnerOnly() ? '' : ' Nếu chưa ai nhận, Flexfit sẽ liên hệ bạn.'}</p></div>
+    ${e.serverId ? `<details class="card" data-key="new-lead-${esc(e.serverId)}"><summary>Gửi nhu cầu mới</summary>${consentForm('Gửi yêu cầu', partnerOnly(), partnerOnly())}</details>` : ''}`;
 };
 // Phản hồi đơn vị gửi về (từ server).
 const replies = (e) => (e.remote?.responses || []).length ? `<div class="replies">${e.remote.responses.map((x) => `<div class="reply"><b>${esc(x.name)}</b><p>${esc(x.body?.message || 'Đã gửi báo giá')}</p></div>`).join('')}</div>` : '';
 // Lộ trình với từng đơn vị (stages.js): Đã gửi → Đã nhận thông tin → Đã liên hệ → Đang tư vấn → Ký hợp đồng.
 const track = (e, id) => { const r = (e.remote?.recipients || []).find((x) => x.proId === id || (id === 'pro-me' && x.proId === S.db.pro.remote?.id)); return r ? stageTrack(r, 'lead', 'customer') : ''; };
-const consentForm = (label, flexfit = false) => `<form data-form="expertsConfirm" class="lead-consent">${contactFields({ forcePhone: flexfit, leadDetails: flexfit })}<button class="primary">${label}</button></form>`;
+const consentForm = (label, flexfit = false, followUp = false) => `<form data-form="expertsConfirm" class="lead-consent">
+  ${followUp ? '<input type="hidden" name="followUp" value="1"><strong>Nhập mô tả mới hoặc đính kèm ảnh/mặt bằng để gửi yêu cầu.</strong>' : ''}
+  ${contactFields({ forcePhone: flexfit, leadDetails: flexfit, followUp })}
+  <button type="submit" class="primary" ${followUp ? 'disabled' : ''}>${flexfit ? 'Gửi cho Flexfit tư vấn' : label}</button></form>`;
 const stars = (p) => p.rating ? `<small class="rep">★ ${p.rating} · ${p.projectsDone || 0} công trình</small>` : '';
 // Bấm logo/tên → mở hồ sơ chuyên gia (chỉ với đơn vị có hồ sơ trong danh bạ).
+export const flexfitPhotos = Array.from({ length: 13 }, (_, i) => `/assets/flexfit-lead/${i + 1}.webp`);
+export function flexfitWork(index) {
+  return { cover: flexfitPhotos[index], title: 'Công trình thực tế Flexfit' };
+}
 const row = (p, act, below = '') => {
   const profile = expertById(p.id);
-  const work = profile?.projects?.find(project => project.cover);
+  const work = PT?.slug === 'flexfit' ? flexfitWork(0) : profile?.projects?.find(project => project.cover);
   const open = profile ? ` data-ui="expert" data-id="${esc(p.id)}" role="button" tabindex="0" aria-label="Xem hồ sơ ${esc(prettyName(p.name))}"` : '';
   const logo = p.avatar ? `<span class="plogo">${img(p.avatar, p.name)}</span>` : `<span class="plogo ph">${esc((p.name || '?')[0])}</span>`;
-  return `<div class="pcard${open ? ' link' : ''}"><span class="pp"${open}>${logo}</span><div class="pp"${open}><b>${esc(prettyName(p.name))}</b> ${stars(p)} ${p.verified ? '<small class="ex-ok">✓ Đã xác minh</small>' : ''}<small class="why1">${esc([...(p.styles || []).slice(0, 2), p.projectsDone ? `${p.projectsDone} dự án` : ''].filter(Boolean).join(' · '))}</small>${open ? '<small class="why1">Xem hồ sơ →</small>' : ''}
+  return `<div class="pcard${open ? ' link' : ''}"><span class="pp"${open}>${logo}</span><div class="pp"${open}><b>${esc(prettyName(p.name))}</b> ${stars(p)} ${p.verified ? '<small class="ex-ok">✓ Đã xác minh</small>' : ''}<small class="why1">${p.id === 'ex-3373' ? projectLabel + ' · Thiết kế & thi công trọn gói' : esc([...(p.styles || []).slice(0, 2), p.projectsDone ? `${p.projectsDone} dự án` : ''].filter(Boolean).join(' · '))}</small>${open ? '<small class="why1">Xem hồ sơ →</small>' : ''}
   ${(p.reasons || []).length ? `<small class="why1">${p.reasons.map(esc).join(' · ')}</small>` : ''}</div><div class="pact">${act}</div>${work ? `<div class="ptrack" ${open}><img src="${esc(work.cover)}" loading="lazy" alt="" class="brief-cover"><small>${esc(work.title || "Công trình tiêu biểu")}</small></div>` : ""}${below ? `<div class="ptrack">${below}</div>` : ''}</div>`;
 };
 // Đơn vị mới tạo hồ sơ chưa có trong danh bạ tĩnh → lấy tên server trả về.
@@ -232,7 +250,10 @@ const partner = (id) => leadPartners().find((p) => p.id === id) || { name: (S.ho
 function panelPartner(h) {
   const e = h.flows.experts, p = { name: PT.name, avatar: PT.logo || '', ...partner(PT.proId), id: PT.proId };
   if (!p.name || p.name === PT.proId) p.name = PT.name;
-  return `<div class="plist">${row(p, '', track(e, PT.proId))}</div>${replies(e)}${status(e)}${!e.confirmed ? consentForm(`Gửi cho ${esc(PT.name)} tư vấn`, true) : ''}`;
+  const progress = track(e, PT.proId);
+  const profile = `<div class="plist">${row(p, '', PT.slug === 'flexfit' ? '' : progress)}</div>`;
+  const form = `${replies(e)}${status(e)}${!e.confirmed ? consentForm(`Gửi cho ${esc(PT.name)} tư vấn`, true) : ''}`;
+  return PT.slug === 'flexfit' ? `<div class="ff-inquiry"><div class="ff-inquiry-form"><h1 class="ff-inquiry-title">Gửi nhu cầu cho Flexfit</h1>${progress}${form}</div>${profile}</div>` : profile + form;
 }
 // Tự chọn: không gợi ý sẵn — khách tìm trong danh bạ bên dưới; ở đây chỉ hiện các đơn vị khách đã chọn.
 function panelSelf(h) {

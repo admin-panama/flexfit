@@ -36,11 +36,11 @@ A.roomCreate=({name='Phòng khách'},via)=>{
 };
 A.roomSelect=({id,value})=>{const h=S.home(),r=h.rooms.find(r=>r.id===(id||value));if(r){h.workspace={roomId:r.id,variantId:r.selectedVariantId,objectId:null};S.touch();}return {};};
 A.roomField=({field,value},via)=>{if(!['needs','keep','avoid'].includes(field)||!room())return {};S.mutate('Cập nhật nhu cầu phòng',{via,target:room().name},()=>{room()[field]=String(value||'').slice(0,2000);});return {};};
-A.referenceUpload=async({files})=>{const h=S.home(),r=room(h);const {ok,errs}=await addFiles(files,'photo',undefined,h);for(const d of ok)h.references.push({id:S.uid('ref'),docId:d.id,roomId:r?.id||null,like:'',dislike:'',at:Date.now()});S.touch('state',h);return {msg:`Đã lưu ${ok.length} ảnh/tệp tham khảo. Ghi điều thích và không thích để JEGA hiểu đúng.${errs.join(' ')}`};};
+A.referenceUpload=async({files})=>{const h=S.home(),r=room(h);const {ok,errs}=await addFiles(files,'photo',undefined,h);for(const d of ok)h.references.push({id:S.uid('ref'),docId:d.id,roomId:r?.id||null,like:'',dislike:'',at:Date.now()});S.touch('state',h);return {msg:`Đã lưu ${ok.length} ảnh/tệp tham khảo. Ghi điều thích và không thích để Flexfit hiểu đúng.${errs.join(' ')}`};};
 A.referenceField=({id,field,value})=>{if(!['like','dislike','roomId'].includes(field))return {};const ref=S.home().references.find(r=>r.id===id);if(ref)S.mutate('Ghi chú ảnh tham khảo',{target:id},()=>ref[field]=String(value||'').slice(0,1500));return {};};
 A.variantCreate=(_,via)=>{const h=S.home(),r=room();if(!r)return {msg:'Thêm một phòng trước nhé.'};S.mutate('Tạo brief phương án',{via,target:r.name},()=>makeVariant(h,r));return {msg:'Đã tạo brief phương án từ bố trí, phong cách và nhu cầu hiện có. Chưa có ảnh render; bạn có thể nhập ảnh từ tool ngoài.'};};
 A.variantView=({id,value})=>{const v=S.home().variants.find(v=>v.id===(id||value));if(v){S.home().workspace.roomId=v.roomId;S.home().workspace.variantId=v.id;S.touch();}return {};};
-A.variantChoose=({id},via)=>{const h=S.home(),v=h.variants.find(v=>v.id===id),r=h.rooms.find(r=>r.id===v?.roomId);if(!r)return {};S.mutate('Chọn phương án phòng',{via,target:r.name},()=>{r.selectedVariantId=v.id;h.workspace.variantId=v.id;});S.track('choose','rooms');return {msg:'Đã chọn '+v.label+' cho '+r.name+'. Brief gửi KTS sẽ dùng bản này.'};};
+A.variantChoose=({id},via)=>{const h=S.home(),v=h.variants.find(v=>v.id===id),r=h.rooms.find(r=>r.id===v?.roomId);if(!r)return {};S.mutate('Chọn phương án phòng',{via,target:r.name},()=>{r.selectedVariantId=v.id;h.workspace.variantId=v.id;});S.track('choose','rooms');return {msg:'Đã chọn '+v.label+' cho '+r.name+'. Bản tóm tắt gửi Flexfit sẽ dùng bản này.'};};
 A.resultChoose=({kind,id,value})=>{if(!['style','space','budget'].includes(kind))return {};S.mutate('Chọn kết quả cho brief',{target:kind},h=>{if(id||value)S.chooseResult(kind,id||value,h);else delete h.selectedResults[kind];});return {msg:'Đã chọn phiên bản cho brief.'};};
 A.variantImage=async({files})=>{
  const h=S.home(),r=room(h),base=variant(h),f=files?.[0];if(!r||!f)return {msg:'Chọn phòng và ảnh kết quả.'};
@@ -59,7 +59,7 @@ A.variantProduct=({sku,choice,qty,variant:variantId=''},via)=>{
  const pv=p.variants?.find(x=>x.id===variantId);if(variantId&&!pv)return {ok:false,msg:'Biến thể không có trong catalog.'};
  const products=v.products.filter(x=>!(x.sku===sku&&x.variant===variantId)).concat({sku,variant:variantId,variantLabel:pv?.label||'',qty:q,price:p.price??null,...(sku.startsWith('db:')?{product:structuredClone(p)}:{})});
  S.mutate('Chọn sản phẩm cho phương án',{via,target:r.name},()=>makeVariant(h,r,{parentId:v.id,imageDocId:v.imageDocId,origin:v.origin,products,basis:v.basis,brief:structuredClone(v.brief),imageProductMismatch:true}));
- return {msg:'Đã tạo bản lựa chọn sản phẩm mới. Bạn có thể yêu cầu JEGA tạo ảnh thử với lựa chọn này; hình dáng SKU cần kiểm chứng.'};
+ return {msg:'Đã tạo bản lựa chọn sản phẩm mới. Bạn có thể yêu cầu Flexfit tạo ảnh thử với lựa chọn này; hình dáng SKU cần kiểm chứng.'};
 };
 A.variantToBoq=(_,via)=>{
  const h=S.home(),r=room(h),v=variant(h);if(!v)return {msg:'Chọn phương án trước.'};const lines=variantLines(v,r,catalog);let count=0;

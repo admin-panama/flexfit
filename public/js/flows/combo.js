@@ -14,8 +14,9 @@ import {
   comboThumb, comboStageImg,
 } from '../combo-rules.js';
 
-const CUSTOMER_BRAND = partner?.slug === 'flexfit' ? 'Flexfit' : 'JEGA';
-const CUSTOMER_BRAND_LIVING = partner?.slug === 'flexfit' ? 'Flexfit' : 'JEGA Living';
+const CUSTOMER_BRAND = 'Flexfit';
+const CUSTOMER_BRAND_LIVING = 'Flexfit';
+const tryLogo = partner?.slug === 'flexfit' ? '<img class="cb-tm-brand-logo" src="/assets/brand/flexfit.webp" alt="Flexfit by JEGA Living">' : '';
 const partnerCopy = (value) => partner?.slug === 'flexfit'
   ? String(value ?? '').replace(/JEGA\s+Living/gi, 'Flexfit').replace(/JEGA/gi, 'Flexfit')
   : String(value ?? '');
@@ -1131,7 +1132,7 @@ function renderDetailPage(id) {
 
     ${renderRoiBlock(item, addon)}
 
-    ${moduleOn('experts') ? '<p class="cb-kts-line"><a class="cb-sub-cta" href="#/experts">Muốn thiết kế riêng? Tìm KTS →</a></p>' : ''}
+    ${moduleOn('experts') ? '<p class="cb-kts-line"><a class="cb-sub-cta" href="#/experts">Muốn thiết kế riêng? Liên hệ Flexfit →</a></p>' : ''}
 
     <div class="cb-sticky-cta">
       <div class="cb-sticky-price">
@@ -1157,7 +1158,7 @@ function renderTryModal() {
       <button type="button" class="cb-tm-close" aria-label="Đóng" data-a="comboTryClose">×</button>
       <div class="cb-tm-home">
         <div class="cb-tm-brand">
-          ${partner?.slug === 'flexfit' ? '<img class="cb-tm-brand-logo" src="/assets/brand/flexfit.webp" alt="Flexfit by JEGA Living">' : `<b>${CUSTOMER_BRAND_LIVING}</b>`}
+          ${tryLogo || `<b>${CUSTOMER_BRAND_LIVING}</b>`}
           <span>Thử combo vào phòng</span>
         </div>
         <div class="cb-tm-cols">
@@ -1226,7 +1227,7 @@ function renderTryModal() {
       <aside class="cb-tm-sidebar">
         <header>
           <b>Thử combo vào phòng</b>
-          <small>${esc(activeSet?.supplierName || combo?.supplierName || CUSTOMER_BRAND)}</small>
+          ${tryLogo || `<small>${esc(activeSet?.supplierName || combo?.supplierName || CUSTOMER_BRAND)}</small>`}
         </header>
         <div class="cb-tm-side-body">
           ${activeSet ? `<div class="cb-tm-set-card">

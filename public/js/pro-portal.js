@@ -102,7 +102,7 @@ function list(slug) {
   const s = d.stats, labels = d.stageLabels, f = PO.f;
   return `<div class="po">
   <div class="row between po-head"><h1>Khách của ${esc(d.partner.name)}</h1></div>
-  ${d.viewOnly ? '<p class="notice">Bạn đang xem với vai trò Vận hành JEGA: chỉ xem, SĐT đã che (xem số ở Quản trị JEGA → Nhu cầu khách).</p>' : ''}
+  ${d.viewOnly ? '<p class="notice">Bạn đang xem với vai trò Vận hành Flexfit: chỉ xem, SĐT đã che (xem số ở Quản trị Flexfit → Nhu cầu khách).</p>' : ''}
   ${d.partner.live ? '' : '<p class="notice">Trang đối tác đang tắt hoặc đã hết hạn hợp đồng — khách không vào được trang.</p>'}
   <div class="row po-period">${[7, 30, 90].map((n) => `<button class="tiny ${+f.days === n ? 'primary' : 'ghost'}" data-a="poFilter" data-args="${attr({ k: 'days', value: n })}">${n} ngày</button>`).join('')}</div>
   <div class="po-tiles">${tile(s.visitors, 'Khách vào trang')}${tile(s.accounts, 'Tài khoản mới')}${tile(s.contacts, 'Để lại liên hệ')}${tile(s.homes, 'Hồ sơ nhà')}${tile(s.requests, 'Yêu cầu gửi')}${tile(s.aiCalls, 'Lượt dùng AI')}</div>

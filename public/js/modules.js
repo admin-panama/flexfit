@@ -11,7 +11,7 @@ export const MODULES = [
   { id: 'style', label: 'Tìm phong cách' },
   { id: 'render', label: 'Ảnh 3D (AI)', ai: true },
   { id: 'budget', label: 'Ước tính chi phí' },
-  { id: 'experts', label: 'Tìm KTS, nhà thầu', lead: 'pro' },
+  { id: 'experts', label: 'Gửi nhu cầu cho Flexfit', lead: 'pro' },
   { id: 'tryon', label: 'Sản phẩm & thử đồ', ai: true, lead: 'supplier' },
   { id: 'boq', label: 'Bóc tách & báo giá (AI)', ai: true, lead: 'supplier' },
   { id: 'combo', label: 'Combo trọn gói (cột trên trang chủ)', ai: true, lead: 'supplier', soft: true, defaultOn: false, partnerLabel: 'Combo trọn gói' },

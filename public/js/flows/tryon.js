@@ -114,7 +114,7 @@ export function quoteDialog() {
   const suppliers = [...new Set(ps.map((p) => p.supplier).filter(Boolean))].join(', ') || 'nhà cung cấp';
   return `<h2>Nhận báo giá ${ps.length > 1 ? ps.length + ' mẫu' : 'mẫu này'}</h2>
   <div class="tq-list">${ps.map((p) => `<div class="tq-item">${p.img ? `<img src="${esc(p.img)}" alt="" referrerpolicy="no-referrer">` : ''}<div><b>${esc(short(p.name))}</b><small>${flexfit ? 'Flexfit tiếp nhận' : esc(p.supplier || '')}${p.code ? ' · ' + esc(p.code) : ''}</small></div><button type="button" class="tq-remove" data-a="tryQuoteRemove" data-keep="1" data-args="${attr({ id: p.id })}" aria-label="Bỏ ${esc(p.name)}" title="Bỏ mẫu này">×</button></div>`).join('')}</div>
-  <p class="fine">${flexfit ? 'Yêu cầu và thông tin liên hệ sẽ được gửi tới Flexfit để tư vấn và báo giá cho bạn.' : `Gửi tới ${esc(suppliers)}. JEGA theo dõi để bạn nhận báo giá trong 4 giờ làm việc.`}</p>
+  <p class="fine">${flexfit ? 'Yêu cầu và thông tin liên hệ sẽ được gửi tới Flexfit để tư vấn và báo giá cho bạn.' : `Gửi tới ${esc(suppliers)}. Flexfit theo dõi để bạn nhận báo giá trong 4 giờ làm việc.`}</p>
   <form data-form="tryQuoteSend">${contactFields()}
     <label>Ghi chú <input name="note" maxlength="300" placeholder="Số lượng, kích thước, màu… (không bắt buộc)"></label>
     <div class="row"><button class="primary big">Gửi yêu cầu báo giá</button><button type="button" class="ghost" data-ui="close">Đóng</button></div></form>`;
@@ -179,9 +179,9 @@ A.tryQuoteSend = async ({ name, email, phone, note } = {}, via) => {
   Q = null;
   if (Sync.canSend()) await Sync.flush(h, { quiet: true });
   const title = req.serverId ? 'Đã gửi yêu cầu báo giá' : req.pushError ? 'Chưa gửi được yêu cầu' : 'Đã lưu yêu cầu · chờ gửi';
-  const recipients = req.recipients.map((p) => p.name).filter(Boolean).join(', ') || (partner?.slug === 'flexfit' ? 'Flexfit' : 'JEGA');
+  const recipients = req.recipients.map((p) => p.name).filter(Boolean).join(', ') || (partner?.name || 'Flexfit');
   const detail = req.serverId ? `${recipients} đã nhận yêu cầu. Bạn sẽ được liên hệ trong 4 giờ làm việc.`
-    : req.pushError || 'Yêu cầu đang chờ đồng bộ với JEGA. Bạn không cần bấm nhận báo giá lần nữa.';
+    : req.pushError || 'Yêu cầu đang chờ đồng bộ với Flexfit. Bạn không cần bấm nhận báo giá lần nữa.';
   dlg(`<h2>${title}</h2><div class="sent-box"><b>${esc(ps.map((p) => p.name).join(', '))}</b><p>${esc(detail)}</p></div><div class="row end"><button class="primary" data-ui="close">Đóng</button></div>`);
   return {};
 };

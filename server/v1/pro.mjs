@@ -10,7 +10,7 @@ import { PRO_SET, canMove } from '../../public/js/stages.js';
 import { TERMS_VERSION } from '../../public/js/pro-terms.js';
 import * as TU from './topup.mjs';
 import * as NCC from './supplier.mjs';
-import { sendMail, siteUrl } from '../mail.mjs';
+import { sendMail, mailSiteUrl } from '../mail.mjs';
 
 const PTYPES = ['architect', 'contractor', 'supplier', 'brand'];
 const ROLE = { architect: 'KTS/Thiết kế', contractor: 'Nhà thầu', supplier: 'Nhà cung cấp', brand: 'Thương hiệu' };
@@ -107,12 +107,12 @@ export async function saveProfile(ctx, body) {
   const requiresReverify = !!(typeChanged && (p.verified || p.source !== 'pro'));
   if (publish && (!c.name || !c.type || !c.areas.length)) fail(400, 'invalid', 'Cần tên, loại đối tác và khu vực phục vụ.');
   // KTS / nhà thầu: phong cách (chọn nhiều, theo đúng danh sách phong cách của khách) và tầm ngân sách là bắt buộc để ghép khách.
-  if (publish && ['architect', 'contractor'].includes(c.type) && (!c.styles.length || !c.budget)) fail(400, 'match_required', 'Tick ít nhất 1 phong cách thế mạnh và điền tầm ngân sách nhận làm để JEGA gửi đúng khách.');
+  if (publish && ['architect', 'contractor'].includes(c.type) && (!c.styles.length || !c.budget)) fail(400, 'match_required', 'Tick ít nhất 1 phong cách thế mạnh và điền tầm ngân sách nhận làm để Flexfit gửi đúng khách.');
   const priv = { tax: str(body?.profile?.taxCode, 20), note: str(body?.profile?.internalNote, 1000) };
     // Gửi JEGA duyệt: hồ sơ tự đăng ký chưa xác minh hoặc đổi loại đối tác phải có hồ sơ năng lực (không tự duyệt qua tên miền khi đổi loại).
     const autoOk = !requiresReverify && c.type === 'supplier' && domainMatch(acc.email, c.website);
     if (publish && (!p || needsReview(p) || requiresReverify) && !autoOk && !(await t.one("select 1 as ok from pro_docs where kind = 'capability' and (pro_id = $2 or (account_id = $1 and pro_id is null))", [acc.id, p?.id || '']))) {
-      fail(400, 'docs_required', 'Tải hồ sơ năng lực (PDF hoặc ảnh) để JEGA xác minh trước khi hiển thị cho khách.');
+      fail(400, 'docs_required', 'Tải hồ sơ năng lực (PDF hoặc ảnh) để Flexfit xác minh trước khi hiển thị cho khách.');
     }
     // Gửi duyệt phải cam kết Điều khoản dịch vụ & SLA phiên bản hiện hành (tích trong lần gửi này hoặc đã cam kết trước đó).
     const agreed = body?.terms === TERMS_VERSION;
@@ -180,8 +180,8 @@ export async function saveProfile(ctx, body) {
     const to = (process.env.NOTIFY_EMAIL || 'info@jega.asia').trim().toLowerCase();
     await sendMail({
       to,
-      subject: '[JEGA Pro] Đối tác đổi loại hình — cần xác minh lại',
-      text: `Đối tác "${reverifyInfo.name}" vừa đổi loại đối tác từ ${ROLE[reverifyInfo.fromType] || reverifyInfo.fromType} sang ${ROLE[reverifyInfo.toType] || reverifyInfo.toType}.\n\nHồ sơ đã tạm ẩn khỏi danh bạ và chuyển về hàng chờ xác minh lại:\n${siteUrl()}/#/admin/pros/${reverifyInfo.id}\n\nJEGA Living`,
+      subject: '[Flexfit Pro] Đối tác đổi loại hình — cần xác minh lại',
+      text: `Đối tác "${reverifyInfo.name}" vừa đổi loại đối tác từ ${ROLE[reverifyInfo.fromType] || reverifyInfo.fromType} sang ${ROLE[reverifyInfo.toType] || reverifyInfo.toType}.\n\nHồ sơ đã tạm ẩn khỏi danh bạ và chuyển về hàng chờ xác minh lại:\n${mailSiteUrl()}/#/admin/pros/${reverifyInfo.id}\n\nFlexfit`,
     }).catch((e) => console.error('pro reverify mail', e.message));
   }
   return out;
@@ -212,7 +212,7 @@ export async function uploadMedia(ctx, body) {
     const match = await t.one('select id from pro_media where account_id=$1 and bytes=$2 and mime=$3 and data=$4 limit 1', [acc.id, bytes, m[1], m[2]]);
     if (match) return { url: `/api/v1/media/${match.id}` };
     const n = await t.one('select count(*)::int as n from pro_media where account_id = $1', [acc.id]);
-    if (n.n >= 600) fail(429, 'too_many', 'Bạn đã tải quá nhiều ảnh. Liên hệ JEGA nếu cần thêm.');
+    if (n.n >= 600) fail(429, 'too_many', 'Bạn đã tải quá nhiều ảnh. Liên hệ Flexfit nếu cần thêm.');
     const r = await t.one('insert into pro_media (account_id, mime, data, bytes) values ($1,$2,$3,$4) returning id', [acc.id, m[1], m[2], bytes]);
     return { url: `/api/v1/media/${r.id}` };
   });
@@ -257,7 +257,7 @@ export async function removeDoc(ctx, id) {
     const p = await myPro(t, acc.id);
     const d = await t.one(`select id, status from pro_docs where id = $3 and ${MINE}`, [acc.id, p?.id || '', id]);
     if (!d) fail(404, 'not_found');
-    if (d.status === 'approved') fail(409, 'approved', 'Tài liệu đã được JEGA duyệt, không xóa được.');
+    if (d.status === 'approved') fail(409, 'approved', 'Tài liệu đã được Flexfit duyệt, không xóa được.');
     await t.q('delete from pro_docs where id = $1', [id]);
     return { docs: await docsOf(t, acc.id, p?.id) };
   });
@@ -330,7 +330,7 @@ function forPro(req, rec, unlocked, mine) {
     scope: req.scope || {}, note: req.note, deadline: req.deadline, items, tryon: !!(req.scope?.tryonLogId),
     me: rec ? { status: rec.status, source: rec.source, deadlineAt: rec.deadline_at, respondedAt: rec.responded_at, notifiedAt: rec.notified_at, stage: rec.stage || 'sent', stageLog: rec.stage_log || {} } : null,
     unlocked: !!unlocked, ...priced(req), ...(own ? { cost: 0, partnerLead: true } : {}),
-    contact: unlocked ? (c || { note: 'Khách chọn liên hệ qua JEGA' }) : (c ? { name: c.name ? maskName(c.name) : null, phone: maskPhone(c.phone), email: maskEmail(c.email), address: c.address ? '•••' : null, masked: true } : null),
+    contact: unlocked ? (c || { note: 'Khách chọn liên hệ qua Flexfit' }) : (c ? { name: c.name ? maskName(c.name) : null, phone: maskPhone(c.phone), email: maskEmail(c.email), address: c.address ? '•••' : null, masked: true } : null),
     myResponses: mine || [],
   };
 }
@@ -378,8 +378,8 @@ function accessFor(r, rs, rec, me) {
     : { ok: false, code: 'direct', reason: 'Khách đã chỉ định đơn vị khác — chỉ đơn vị được khách chọn mới mở được.' };
   // PA3: theo luật ghép + slot. PA1/PA2: chỉ đơn vị đang được giao (danh sách giao lưu ở server, không xếp hạng lại).
   if (r.mode === 'open') return me ? canUnlock(leadOf(r), slotFrom(r, rs), me, []) : { ok: true };
-  return active ? { ok: true, code: r.mode === 'self' ? 'chosen' : 'picked', reason: r.mode === 'self' ? 'Khách chỉ định bạn.' : 'JEGA chỉ định bạn trong 3 đơn vị phù hợp nhất.' }
-    : { ok: false, code: r.mode === 'self' ? 'not_chosen' : 'not_picked', reason: r.mode === 'self' ? 'Khách tự chọn đơn vị — chỉ đơn vị được khách chỉ định mới mở được.' : 'JEGA đã chỉ định 3 đơn vị khác phù hợp hơn với lead này.' };
+  return active ? { ok: true, code: r.mode === 'self' ? 'chosen' : 'picked', reason: r.mode === 'self' ? 'Khách chỉ định bạn.' : 'Flexfit chỉ định bạn trong 3 đơn vị phù hợp nhất.' }
+    : { ok: false, code: r.mode === 'self' ? 'not_chosen' : 'not_picked', reason: r.mode === 'self' ? 'Khách tự chọn đơn vị — chỉ đơn vị được khách chỉ định mới mở được.' : 'Flexfit đã chỉ định 3 đơn vị khác phù hợp hơn với lead này.' };
 }
 export async function leads(ctx) {
   const acc = needLogin(ctx);
@@ -399,8 +399,8 @@ export async function leads(ctx) {
       const rec = p ? rs.find((x) => x.pro_id === p.id) || null : null;
       let a = accessFor(r, rs, rec, me);
       // Lead mở được với mình nhưng hồ sơ chưa đủ điều kiện → vẫn xem, chưa mở.
-      if (a.ok && !p) a = { ok: false, code: 'no_profile', reason: 'Tạo hồ sơ và gửi JEGA xác minh để mở liên hệ khách.' };
-      else if (a.ok && needsReview(p)) a = { ok: false, code: 'not_verified', reason: 'Hồ sơ đang chờ JEGA xác minh — xác minh xong mới mở được liên hệ.' };
+      if (a.ok && !p) a = { ok: false, code: 'no_profile', reason: 'Tạo hồ sơ và gửi Flexfit xác minh để mở liên hệ khách.' };
+      else if (a.ok && needsReview(p)) a = { ok: false, code: 'not_verified', reason: 'Hồ sơ đang chờ Flexfit xác minh — xác minh xong mới mở được liên hệ.' };
       return { ...forPro(r, rec, uns.has(r.id), []), ...reportInfo(unBy.get(r.id)), mode: r.kind === 'consult' ? 'self' : r.mode, access: { ok: a.ok, code: a.code, reason: a.reason },
         active: rs.filter((x) => ['pending', 'responded'].includes(x.status)).length, slots: MAX_SLOTS };
     });
@@ -480,7 +480,7 @@ export async function unlock(ctx, id) {
   const plan = await NCC.planSettings();   // đọc trước giao dịch (PGlite một kết nối)
   return tx(async (t) => {
     const p = await needPro(t, ctx);
-    if (needsReview(p)) fail(403, 'not_verified', 'Hồ sơ của bạn đang chờ JEGA xác minh — xác minh xong mới mở được liên hệ khách.');
+    if (needsReview(p)) fail(403, 'not_verified', 'Hồ sơ của bạn đang chờ Flexfit xác minh — xác minh xong mới mở được liên hệ khách.');
     if (!(await hasTerms(t, p.id))) fail(403, 'terms_required', 'Bạn đọc và tích cam kết Điều khoản dịch vụ & SLA ở “Hồ sơ của tôi” trước khi mở liên hệ khách nhé.');
     const req = await t.one(`select r.*, ${HOME_COLS} from requests r left join homes h on h.id = r.home_id where r.id = $1 and r.status = 'sent' for update of r`, [id]);
     if (!req) fail(404, 'not_found', 'Yêu cầu không còn hiệu lực.');
@@ -602,9 +602,9 @@ async function applyClaim(t, ctx, proId, consent, via) {
   const p = await t.one("select id, name, types, profile from pros where id = $1 and source = 'directory' for update", [proId]);
   if (!p) fail(404, 'not_found');
   if (via === 'email_match' && !(await t.one('select 1 as ok from pro_private where pro_id = $1 and lower($2) = any(select lower(e) from unnest(emails) e)', [proId, acc.email]))) {
-    fail(403, 'email_mismatch', 'Email đăng nhập không khớp hồ sơ. Liên hệ JEGA để nhận lời mời.');
+    fail(403, 'email_mismatch', 'Email đăng nhập không khớp hồ sơ. Liên hệ Flexfit để nhận lời mời.');
   }
-  if (await t.one('select 1 as ok from pro_members where pro_id = $1', [proId])) fail(409, 'already_claimed', 'Hồ sơ này đã có người nhận. Liên hệ JEGA nếu có nhầm lẫn.');
+  if (await t.one('select 1 as ok from pro_members where pro_id = $1', [proId])) fail(409, 'already_claimed', 'Hồ sơ này đã có người nhận. Liên hệ Flexfit nếu có nhầm lẫn.');
   if (consent) {
     if (await myPro(t, acc.id)) fail(409, 'has_profile', 'Tài khoản của bạn đã gắn với một hồ sơ khác.');
     await t.q("insert into pro_members (pro_id, account_id, role) values ($1,$2,'owner')", [proId, acc.id]);
@@ -657,15 +657,15 @@ export async function requestClaim(ctx, body) {
     if (await myPro(t, acc.id)) fail(409, 'has_profile', 'Tài khoản của bạn đã gắn với một hồ sơ.');
     const p = await t.one("select id, name, province from pros where id = $1 and source = 'directory'", [proId]);
     if (!p) fail(404, 'not_found');
-    if (await t.one('select 1 as ok from pro_members where pro_id = $1', [p.id])) fail(409, 'already_claimed', 'Hồ sơ này đã có người nhận. Liên hệ JEGA nếu có nhầm lẫn.');
+    if (await t.one('select 1 as ok from pro_members where pro_id = $1', [p.id])) fail(409, 'already_claimed', 'Hồ sơ này đã có người nhận. Liên hệ Flexfit nếu có nhầm lẫn.');
     if (await t.one("select 1 as ok from audit_log where action = 'claim_request' and target = $1 and actor = $2 and at > now() - interval '1 day'", [p.id, acc.id])) return null;
     await audit(t, ctx, 'claim_request', p.id, { email: acc.email, phone, note });
     return p;
   });
   if (!p) return { ok: true, again: true };
-  await sendMail({ to: (process.env.NOTIFY_EMAIL || 'info@jega.asia').trim().toLowerCase(), subject: `[JEGA] Yêu cầu nhận hồ sơ · ${p.name}`,
+  await sendMail({ to: (process.env.NOTIFY_EMAIL || 'info@jega.asia').trim().toLowerCase(), subject: `[Flexfit] Yêu cầu nhận hồ sơ · ${p.name}`,
     text: [`Email đăng nhập: ${acc.email}`, phone ? `SĐT để lại: ${phone}` : null, note ? `Ghi chú: ${note}` : null, '',
-      'Gọi SĐT trong hồ sơ để xác nhận đúng chủ, rồi bấm "Gửi lời mời" (email đã điền sẵn) ở trang hồ sơ:', `${siteUrl()}/#/admin/pros/${encodeURIComponent(p.id)}`].filter((x) => x !== null).join('\n') })
+      'Gọi SĐT trong hồ sơ để xác nhận đúng chủ, rồi bấm "Gửi lời mời" (email đã điền sẵn) ở trang hồ sơ:', `${mailSiteUrl()}/#/admin/pros/${encodeURIComponent(p.id)}`].filter((x) => x !== null).join('\n') })
     .catch((e) => console.error('claim request mail:', e.message));
   return { ok: true };
 }
@@ -684,7 +684,7 @@ export async function claimByInvite(ctx, tok, body) {
     const c = await t.one('select * from pro_claims where token_hash = $1 for update', [sha(tok)]);
     if (!c) fail(404, 'invalid_invite', 'Lời mời không hợp lệ.');
     if (c.used_at) fail(409, 'used', 'Lời mời đã được dùng.');
-    if (new Date(c.expires_at) < new Date()) fail(410, 'expired', 'Lời mời đã hết hạn. Liên hệ JEGA để gửi lại.');
+    if (new Date(c.expires_at) < new Date()) fail(410, 'expired', 'Lời mời đã hết hạn. Liên hệ Flexfit để gửi lại.');
     if (c.email.toLowerCase() !== acc.email.toLowerCase()) fail(403, 'email_mismatch', 'Bạn đăng nhập đúng email nhận lời mời nhé.');
     const out = await applyClaim(t, ctx, c.pro_id, body?.consent !== false, 'invite');
     await t.q('update pro_claims set used_at = now(), used_by = $2 where id = $1', [c.id, acc.id]);

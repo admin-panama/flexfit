@@ -26,7 +26,7 @@ const TAGS = {
 };
 export const tag = (k, text) => `<span class="${TAGS[k][0]}">${esc(text || TAGS[k][1])}</span>`;
 
-export const SOURCE_LABEL = { user: 'Bạn nhập', doc: 'Từ mặt bằng', ai: 'JEGA đoán', default: 'Giả định' };
+export const SOURCE_LABEL = { user: 'Bạn nhập', doc: 'Từ mặt bằng', ai: 'AI dự đoán', default: 'Giả định' };
 
 // Ảnh phong cách 3D có 2 cỡ: 640px cho ô nhỏ (thẻ chọn, điện thoại) và 1600px chỉ cho ô lớn (moodboard, ảnh chính).
 // sizes khai đúng bề rộng ô để trình duyệt không tải bản 1600px cho thẻ 170px (máy DPR 3 vẫn chỉ cần ~540px).

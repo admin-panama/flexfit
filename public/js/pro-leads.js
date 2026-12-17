@@ -28,7 +28,7 @@ export function fromServer(l) {
   if (!images.some((m) => m.kind === 'plan') && L.plan?.url) images.unshift({ src: L.plan.url, label: 'Mặt bằng khách chọn', kind: 'plan' });
   return {
     id: l.id, code: l.code || l.id.slice(0, 8), demo: false, closed: false, real: l,
-    title: L.title || b.name || 'Nhu cầu từ JEGA Living', homeType: L.homeType || f.homeType, city: L.city || f.location, area: L.area || f.areaApartment || f.areaWork,
+    title: L.title || b.name || 'Nhu cầu từ Flexfit', homeType: L.homeType || f.homeType, city: L.city || f.location, area: L.area || f.areaApartment || f.areaWork,
     layout: L.bedrooms || f.bedrooms ? `${L.bedrooms || f.bedrooms} phòng ngủ${f.bathrooms ? ` · ${f.bathrooms} WC` : ''}` : null,
     style: L.style || b.style?.primary || f.stylePrimary, budget: L.budget, budgetNote: b.budget || f.budgetHint || null, timeline: L.timeline || f.timeline,
     current: f.handover || null, household: L.household, quote: l.note || b.note || null,
@@ -102,7 +102,7 @@ export function profileBody(n) {
 // Khối liên hệ: tên hiện; SĐT, email, địa chỉ che đến khi mở.
 export function contactHtml(n) {
   const c = n.contact;
-  if (!c) return '<p class="fine">Khách chưa để thông tin liên hệ — JEGA sẽ kết nối.</p>';
+  if (!c) return '<p class="fine">Khách chưa để thông tin liên hệ — Flexfit sẽ kết nối.</p>';
   if (c.note) return `<p class="fine">${esc(c.note)}</p>`;
   const row = (k, v, masked) => (v ? `<div class="crow"><small>${k}</small><span>${masked ? `${esc(v)} <span class="lmask">đã che</span>` : esc(v)}</span></div>` : '');
   if (c.masked) return `${row('Khách', c.name || 'Khách hàng')}${row('Điện thoại', c.phone, true)}${row('Email', c.email, true)}${row('Địa chỉ', c.address, true)}`;

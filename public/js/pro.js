@@ -84,7 +84,7 @@ A.proSyncSite = async () => {
   const have = new Set((P().catalog || []).map((c) => String(c.name).toLowerCase()));
   const add = (r.data.products || []).filter((x) => !have.has(String(x.name).toLowerCase())).map((x) => ({ id: S.uid('c'), sku: x.sku || '', name: x.name, unit: '', priceNote: x.price ? Number(x.price).toLocaleString('vi-VN') + ' đ' : '', img: x.img || '', url: x.url || '' }));
   A.proSave({ profile: { catalog: [...(P().catalog || []), ...add].slice(0, 200) } });
-  return { msg: add.length ? `Đã lấy ${add.length} sản phẩm từ website. Bạn xem lại rồi bấm “Gửi JEGA duyệt”.` : 'Chưa tìm thấy sản phẩm mới trên website — bạn nhập tay vài mẫu chính nhé.' };
+  return { msg: add.length ? `Đã lấy ${add.length} sản phẩm từ website. Bạn xem lại rồi bấm “Gửi Flexfit duyệt”.` : 'Chưa tìm thấy sản phẩm mới trên website — bạn nhập tay vài mẫu chính nhé.' };
 };
 
 // Tài liệu xác minh lên thẳng server (riêng tư: chỉ bạn và JEGA mở được). Ảnh được nén; PDF ≤ 2,5 MB.
@@ -100,7 +100,7 @@ A.proDoc = async ({ kind, files: fs }) => {
     Live.setDocs(r.data.docs); n++;
   }
   S.ui.proReload = true;
-  return { msg: n ? `Đã gửi ${n} tài liệu cho JEGA.` : '' };
+  return { msg: n ? `Đã gửi ${n} tài liệu cho Flexfit.` : '' };
 };
 A.proDocRemove = async ({ id }) => { const r = await api(`pro/docs/${id}/remove`, { method: 'POST', body: {} }); if (!r.ok) return { msg: msgOf(r) }; Live.setDocs(r.data.docs); return { msg: 'Đã xóa tài liệu.' }; };
 
@@ -111,7 +111,7 @@ const loading = () => `<p class="fine">Đang tải…</p>`;
 // Lần tải đầu (chưa biết có hồ sơ hay chưa) vẫn hiện đủ tab để menu bên trái không nhấp nháy/mất.
 export function render(r) {
   if (!net.checked) return `<div class="pro solo"><div class="pro-body">${loading()}</div></div>`;
-  if (!net.available) return `<div class="pro solo"><div class="pro-body"><div class="card pro-gate"><h3>JEGA Pro</h3><p>Khu vực đối tác đang bảo trì. Bạn quay lại sau ít phút nhé.</p></div></div></div>`;
+  if (!net.available) return `<div class="pro solo"><div class="pro-body"><div class="card pro-gate"><h3>Flexfit Pro</h3><p>Khu vực đối tác đang bảo trì. Bạn quay lại sau ít phút nhé.</p></div></div></div>`;
   // Link cũ #/pro/<slug>[/<mã>] → trang quản trị riêng của đối tác /<slug>/admin.
   const portal = Portal.parse(r);
   if (portal) { location.replace(Portal.adminUrl(portal.slug, portal.id || '')); return loading(); }
@@ -142,9 +142,9 @@ export function render(r) {
 }
 // Trang chào đối tác khi chưa đăng nhập: nói rõ JEGA mang lại gì, rồi đăng nhập bằng email.
 function landing() {
-  return `<section class="pro-landing"><h1>Nhận khách làm nhà từ JEGA Living</h1>
+  return `<section class="pro-landing"><h1>Nhận khách làm nhà từ Flexfit</h1>
     <p>Xem Lead miễn phí. Chỉ cần mở liên hệ khi thấy khách phù hợp</p>
-    <iframe class="pro-intro-video" src="https://www.youtube-nocookie.com/embed/m4_2-r3_r3Q" title="Video giới thiệu mô hình JEGA Pro" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe>
+    <iframe class="pro-intro-video" src="https://www.youtube-nocookie.com/embed/m4_2-r3_r3Q" title="Video giới thiệu mô hình Flexfit Pro" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe>
     <a class="fine" href="https://youtu.be/m4_2-r3_r3Q" target="_blank" rel="noopener">Xem trên YouTube ↗</a></section>`;
 }
 
@@ -189,13 +189,13 @@ function termsCard() {
     <div class="terms-box" tabindex="0" aria-label="${esc(TERMS_TITLE)}"><b>${esc(TERMS_TITLE)}</b> <small class="fine">phiên bản ${esc(TERMS_VERSION)}</small>
       ${termsSections(net.slaHours).map(([h, xs]) => `<h4>${esc(h)}</h4><ul>${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`).join('')}</div>
     ${done ? `<p class="terms-ok">✓ Đã cam kết lúc ${when(Date.parse(t.at))}</p>`
-      : `<label class="check terms-agree"><input type="checkbox" data-a="proTerms" ${termsAgreed() ? 'checked' : ''}> ${esc(TERMS_AGREE)}</label>${t?.version ? '<p class="notice">JEGA đã cập nhật điều khoản — bạn đọc lại và cam kết để tiếp tục nhận khách.</p>' : ''}`}</section>`;
+      : `<label class="check terms-agree"><input type="checkbox" data-a="proTerms" ${termsAgreed() ? 'checked' : ''}> ${esc(TERMS_AGREE)}</label>${t?.version ? '<p class="notice">Flexfit đã cập nhật điều khoản — bạn đọc lại và cam kết để tiếp tục nhận khách.</p>' : ''}`}</section>`;
 }
 const req2 = (p) => (['architect', 'contractor'].includes(p.type) ? '<b class="req">*</b>' : '');
 function checklist(p) {
   if (p.type === 'supplier') return [['Tên, khu vực phục vụ', p.name && (p.areas || []).length, true], ['Website công ty', p.website], ['Xác minh: email trùng tên miền website hoặc giấy ĐKKD', domainOk(p) || hasCapability(), true],
     ['Cam kết dịch vụ & SLA', termsAgreed(), true], ['Logo', p.logo], ['Giới thiệu ≥ 80 ký tự', String(p.intro || '').length >= 80], ['Ít nhất 5 sản phẩm', (p.catalog || []).length >= 5]];
-  return [['Tên, loại đối tác, khu vực', p.name && p.type && (p.areas || []).length, true], ['Hồ sơ năng lực cho JEGA xác minh', hasCapability(), true], ['Cam kết dịch vụ & SLA', termsAgreed(), true], ['Logo / ảnh đại diện', p.logo], ['Giới thiệu ≥ 80 ký tự', String(p.intro || '').length >= 80],
+  return [['Tên, loại đối tác, khu vực', p.name && p.type && (p.areas || []).length, true], ['Hồ sơ năng lực cho Flexfit xác minh', hasCapability(), true], ['Cam kết dịch vụ & SLA', termsAgreed(), true], ['Logo / ảnh đại diện', p.logo], ['Giới thiệu ≥ 80 ký tự', String(p.intro || '').length >= 80],
     ['Ít nhất 1 hạng mục nhận làm', (p.cats || []).length], ['3 công trình có ảnh', (p.portfolio || []).filter((x) => photosOf(x).length).length >= 3], ['Phong cách & ngân sách', (p.styles || []).length && (p.budgetMin || p.budgetMax), ['architect', 'contractor'].includes(p.type)]];
 }
 const hostOf = (u) => { try { return new URL(/^https?:/i.test(u) ? u : 'https://' + u).hostname.replace(/^www\./, '').toLowerCase(); } catch { return ''; } };
@@ -209,7 +209,7 @@ export function docSlots() {
       ${mine.map(docRow).join('') || `<small class="fine">PDF hoặc ảnh chụp, tối đa 2,5 MB mỗi tệp.</small>`}</div>`; };
   return slot('capability', 'Hồ sơ năng lực', true) + slot('license', 'Giấy ĐKKD / giấy phép (nếu có)') + (ds.some((d) => d.kind === 'other') ? slot('other', 'Tài liệu khác') : '');
 }
-const DOCSTAT = { pending: ['Chờ JEGA xem', 'warn'], approved: ['✓ Đã duyệt', 'ok'], rejected: ['Chưa đạt', 'bad'] };
+const DOCSTAT = { pending: ['Chờ Flexfit xem', 'warn'], approved: ['✓ Đã duyệt', 'ok'], rejected: ['Chưa đạt', 'bad'] };
 const docRow = (d) => `<div class="vrow"><a href="/api/v1/pro/docs/${esc(d.id)}" target="_blank" rel="noopener">${esc(d.name)}</a> <small>${when(Date.parse(d.at))}</small>
   <span class="tag ${DOCSTAT[d.status]?.[1] || ''}">${DOCSTAT[d.status]?.[0] || d.status}</span>${d.status !== 'approved' ? btn('✕', 'proDocRemove', { id: d.id }, 'tiny ghost') : ''}</div>`;
 // Trạng thái hồ sơ phía khách: bản nháp → chờ JEGA xác minh → đang hiển thị (hoặc cần bổ sung / đã gỡ).
@@ -217,8 +217,8 @@ export function proState() {
   const sp = Live.PR.me?.pro, pub = S.db.pro.published;
   if (!sp || !sp.published) return pub && !sp ? { k: 'draft', label: 'Bản nháp', cls: '' } : sp?.verifyStatus === 'approved' ? { k: 'off', label: 'Đã gỡ khỏi danh bạ', cls: '' } : { k: 'draft', label: 'Bản nháp', cls: '' };
   if (sp.visible) return { k: 'live', label: 'Đang hiển thị với khách', cls: 'ok' };
-  if (sp.verifyStatus === 'rejected') return { k: 'rejected', label: 'JEGA cần bổ sung', cls: 'bad', note: sp.verifyNote };
-  return { k: 'pending', label: 'Chờ JEGA xác minh', cls: 'warn' };
+  if (sp.verifyStatus === 'rejected') return { k: 'rejected', label: 'Flexfit cần bổ sung', cls: 'bad', note: sp.verifyNote };
+  return { k: 'pending', label: 'Chờ Flexfit xác minh', cls: 'warn' };
 }
 const normType = (t) => (t === 'brand' ? 'supplier' : t || '');
 function typeChangeInfo(p) {
@@ -234,20 +234,20 @@ function supplierProfile(p, st, head, tc) {
   const row = (c) => `<div class="ncc-item">${c.img && isUrl(c.img) ? img(c.img, c.name) : '<span class="ph"></span>'}<div><b>${esc(c.name)}</b><small>${esc([c.sku, c.unit, c.priceNote || 'giá liên hệ'].filter(Boolean).join(' · '))}</small>${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">trang gốc ↗</a>` : ''}</div>${btn('✕', 'proRemove', { field: 'catalog', id: c.id }, 'tiny ghost')}</div>`;
   return `${head}
   <div class="pf-layout"><div class="pro-edit">
-    ${n?.count ? `<p class="notice ok">JEGA đang hiển thị <b>${n.count.toLocaleString('vi-VN')} mẫu</b> của bạn lấy từ website. Khách hỏi giá mẫu nào, yêu cầu về thẳng mục “Khách & yêu cầu”.</p>` : ''}
+    ${n?.count ? `<p class="notice ok">Flexfit đang hiển thị <b>${n.count.toLocaleString('vi-VN')} mẫu</b> của bạn lấy từ website. Khách hỏi giá mẫu nào, yêu cầu về thẳng mục “Khách & yêu cầu”.</p>` : ''}
     <section class="card"><h3>1 · Công ty</h3>
       <div class="pf-id">${picker('logo', p.logo ? 'Đổi logo' : 'Tải logo', p.logo ? pic(p.logo, 'logo', 'plogo') : `<span class="plogo ph">${esc((p.name || '+')[0])}</span>`)}
-        <div class="pf-grow">${input('name', 'Tên công ty / thương hiệu', { req: true, max: 120 })}${input('type', 'Loại đối tác', { req: true, select: PARTNER_TYPES, hint: tc ? 'Đổi loại đối tác sẽ cần JEGA xác minh lại hồ sơ.' : '' })}</div></div>
-      <div id="pf-website">${input('website', 'Website công ty', { ph: 'vd. mikado.com.vn', hint: 'Đăng nhập bằng email cùng tên miền (vd. @mikado.com.vn) → JEGA tự xác minh, khỏi gửi giấy tờ.' })}</div>
+        <div class="pf-grow">${input('name', 'Tên công ty / thương hiệu', { req: true, max: 120 })}${input('type', 'Loại đối tác', { req: true, select: PARTNER_TYPES, hint: tc ? 'Đổi loại đối tác sẽ cần Flexfit xác minh lại hồ sơ.' : '' })}</div></div>
+      <div id="pf-website">${input('website', 'Website công ty', { ph: 'vd. mikado.com.vn', hint: 'Đăng nhập bằng email cùng tên miền (vd. @mikado.com.vn) → Flexfit tự xác minh, khỏi gửi giấy tờ.' })}</div>
       <h4>Tỉnh/thành phục vụ <b class="req">*</b></h4>${chips('areas', PROVINCES, 34)}
       ${input('intro', 'Giới thiệu ngắn', { area: true, rows: 3, max: 1200 })}</section>
     <section class="card" id="pf-products"><div class="row between"><h3>2 · Sản phẩm <small>${cat.length} mẫu</small></h3>
       ${btn(S.ui.proSyncing ? 'Đang đọc website…' : '↻ Đồng bộ từ website', 'proSyncSite', {}, 'small primary')}</div>
-      <p class="fine">Bấm “Đồng bộ từ website” để JEGA tự lấy sản phẩm, hoặc nhập tay vài mẫu chính bên dưới.</p>
+      <p class="fine">Bấm “Đồng bộ từ website” để Flexfit tự lấy sản phẩm, hoặc nhập tay vài mẫu chính bên dưới.</p>
       <div class="ncc-items">${cat.map(row).join('') || '<p class="fine">Chưa có sản phẩm.</p>'}</div>
       <form data-form="proCatalog" class="ncc-add"><input name="name" placeholder="Tên sản phẩm *" required><input name="sku" placeholder="Mã"><input name="priceNote" placeholder="Giá"><input name="url" placeholder="Link sản phẩm (nếu có)"><button class="small">+ Thêm</button></form></section>
-    <section class="card" id="pf-verify"><h3>3 · Xác minh <small>chỉ JEGA xem</small></h3>
-      ${domainOk(p) ? '<p class="terms-ok">✓ Email đăng nhập trùng tên miền website — JEGA tự xác minh khi bạn gửi.</p>' : `<p class="fine">Email đăng nhập khác tên miền website → tải giấy ĐKKD để JEGA xác minh.</p>${docSlots()}`}
+    <section class="card" id="pf-verify"><h3>3 · Xác minh <small>chỉ Flexfit xem</small></h3>
+      ${domainOk(p) ? '<p class="terms-ok">✓ Email đăng nhập trùng tên miền website — Flexfit tự xác minh khi bạn gửi.</p>' : `<p class="fine">Email đăng nhập khác tên miền website → tải giấy ĐKKD để Flexfit xác minh.</p>${docSlots()}`}
       <div class="row3">${input('taxCode', 'Mã số thuế', { internal: true, max: 20 })}</div></section>
     ${termsCard()}
   </div>${previewAside(p, st)}</div>`;
@@ -257,22 +257,22 @@ function profile() {
   const dirty = pub && p.updatedAt > (S.db.pro.publishedAt || 0);
   const ck = checklist(p), done = ck.filter((x) => x[1]).length;
   const pf = p.portfolio || [], tc = typeChangeInfo(p);
-  const action = tc ? 'Lưu & gửi JEGA duyệt lại' : st.k === 'draft' || st.k === 'off' || st.k === 'rejected' ? 'Gửi JEGA duyệt' : 'Cập nhật hồ sơ';
+  const action = tc ? 'Lưu & gửi Flexfit duyệt lại' : st.k === 'draft' || st.k === 'off' || st.k === 'rejected' ? 'Gửi Flexfit duyệt' : 'Cập nhật hồ sơ';
   const head = `<div class="row between"><h1>Hồ sơ của tôi</h1><div class="row">
     <span class="tag ${dirty && st.k !== 'draft' ? 'warn' : st.cls}">${dirty && st.k !== 'draft' ? 'Có thay đổi chưa cập nhật' : st.label}</span>
     ${pub && st.k !== 'draft' ? btn('Gỡ khỏi danh bạ', 'proUnpublish', {}, 'small ghost') : ''}${btn(action, 'proPublish', {}, 'small primary')}</div></div>
-    ${st.k === 'rejected' && st.note ? `<p class="notice">JEGA cần bổ sung: <b>${esc(st.note)}</b></p>` : st.k === 'pending' ? '<p class="notice">JEGA đang xác minh hồ sơ — khách thấy hồ sơ ngay khi xác minh xong.</p>' : ''}
-    ${tc ? `<p class="notice">Bạn đang đổi loại đối tác từ <b>${esc(PARTNER_TYPES[tc.from] || tc.from)}</b> sang <b>${esc(PARTNER_TYPES[tc.to] || tc.to)}</b>. Khi lưu, hồ sơ sẽ tạm ẩn khỏi danh bạ cho tới khi JEGA xác minh lại.</p>` : ''}`;
+    ${st.k === 'rejected' && st.note ? `<p class="notice">Flexfit cần bổ sung: <b>${esc(st.note)}</b></p>` : st.k === 'pending' ? '<p class="notice">Flexfit đang xác minh hồ sơ — khách thấy hồ sơ ngay khi xác minh xong.</p>' : ''}
+    ${tc ? `<p class="notice">Bạn đang đổi loại đối tác từ <b>${esc(PARTNER_TYPES[tc.from] || tc.from)}</b> sang <b>${esc(PARTNER_TYPES[tc.to] || tc.to)}</b>. Khi lưu, hồ sơ sẽ tạm ẩn khỏi danh bạ cho tới khi Flexfit xác minh lại.</p>` : ''}`;
   if (p.type === 'supplier') return supplierProfile(p, st, head, tc);
   return `${head}
   <div class="pf-layout"><div class="pro-edit">
     <section class="card"><h3>1 · Thẻ hồ sơ <small>khách thấy đầu tiên trong danh bạ</small></h3>
       <div class="pf-id">${picker('logo', p.logo ? 'Đổi logo' : 'Tải logo', p.logo ? pic(p.logo, 'logo', 'plogo') : `<span class="plogo ph">${esc((p.name || '+')[0])}</span>`)}
-        <div class="pf-grow">${input('name', 'Tên hiển thị', { req: true, max: 120, ph: 'VD: Mộc Studio' })}${input('type', 'Loại đối tác', { req: true, select: PARTNER_TYPES, hint: tc ? 'Đổi loại đối tác sẽ cần JEGA xác minh lại hồ sơ.' : '' })}</div></div>
+        <div class="pf-grow">${input('name', 'Tên hiển thị', { req: true, max: 120, ph: 'VD: Mộc Studio' })}${input('type', 'Loại đối tác', { req: true, select: PARTNER_TYPES, hint: tc ? 'Đổi loại đối tác sẽ cần Flexfit xác minh lại hồ sơ.' : '' })}</div></div>
       <h4>Khu vực phục vụ <b class="req">*</b> <small>tỉnh chọn đầu tiên hiện trên thẻ</small></h4>${chips('areas', PROVINCES, 10)}
       ${input('intro', 'Giới thiệu', { area: true, rows: 4, max: 1200, hint: `${String(p.intro || '').length}/1200 · 3 dòng đầu hiện trên thẻ — nói rõ bạn làm gì, cho ai, ở đâu` })}
       <div class="row3">${input('projectsDone', 'Số công trình đã làm', { type: 'number', ph: '0' })}${input('founded', 'Năm thành lập', { type: 'number', ph: '2018' })}${input('team', 'Quy mô đội ngũ', { ph: '12 người' })}</div></section>
-    <section class="card" id="pf-match"><h3>2 · Dịch vụ & ghép khách <small>JEGA dùng để gửi lead đúng người</small></h3>
+    <section class="card" id="pf-match"><h3>2 · Dịch vụ & ghép khách <small>Flexfit dùng để gửi lead đúng người</small></h3>
       <h4>Hạng mục nhận làm <b class="req">*</b> <small>2 hạng mục đầu hiện thành nhãn trên thẻ</small></h4>${chips('cats', CATS)}
       <h4>Phong cách thế mạnh ${req2(p)} <small>chọn bao nhiêu cũng được</small></h4>${chips('styles', Object.keys(STYLES))}
       <h4>Loại công trình</h4>${chips('homeTypes', HOME_TYPES)}
@@ -294,20 +294,20 @@ function profile() {
     <section class="card"><h3>Ảnh bìa <small>hiện ở trang chi tiết</small></h3>${picker('cover', p.cover ? 'Đổi ảnh bìa' : 'Tải ảnh bìa', p.cover ? pic(p.cover, 'cover', 'cover-thumb') : '<span class="cover-thumb ph"></span>')}</section>
     ${p.type === 'supplier' || p.type === 'brand' || (p.catalog || []).length ? `<section class="card"><h3>Catalog sản phẩm / vật liệu</h3>${(p.catalog || []).map((c) => `<div class="vrow"><code>${esc(c.sku)}</code> ${esc(c.name)} <small>${esc(c.unit)} · ${esc(c.priceNote || 'giá liên hệ')}</small>${btn('✕', 'proRemove', { field: 'catalog', id: c.id }, 'tiny ghost')}</div>`).join('')}
       <form data-form="proCatalog" class="row"><input name="sku" placeholder="Mã SKU" required><input name="name" placeholder="Tên sản phẩm" required><input name="unit" placeholder="Đơn vị"><input name="priceNote" placeholder="Giá / ngày hiệu lực"><button>+ Thêm</button></form></section>` : ''}
-    <section class="card" id="pf-verify"><h3>4 · Xác minh với JEGA <small>chỉ JEGA xem · khách thấy hồ sơ sau khi JEGA xác minh</small></h3>
+    <section class="card" id="pf-verify"><h3>4 · Xác minh với Flexfit <small>chỉ Flexfit xem · khách thấy hồ sơ sau khi Flexfit xác minh</small></h3>
       ${docSlots()}
-      <div class="row3">${input('taxCode', 'Mã số thuế', { internal: true, max: 20 })}</div>${input('internalNote', 'Ghi chú cho JEGA', { internal: true, area: true, rows: 2 })}</section>
+      <div class="row3">${input('taxCode', 'Mã số thuế', { internal: true, max: 20 })}</div>${input('internalNote', 'Ghi chú cho Flexfit', { internal: true, area: true, rows: 2 })}</section>
     ${termsCard()}
   </div>
   ${previewAside(p, st)}</div>`;
 }
 function previewAside(p, st) {
   const ck = checklist(p), done = ck.filter((x) => x[1]).length;
-  const action = st.k === 'draft' || st.k === 'off' || st.k === 'rejected' ? 'Gửi JEGA duyệt' : 'Cập nhật hồ sơ';
+  const action = st.k === 'draft' || st.k === 'off' || st.k === 'rejected' ? 'Gửi Flexfit duyệt' : 'Cập nhật hồ sơ';
   return `<aside class="pf-preview">${p.type === 'supplier' ? '' : `<h4>Khách thấy thế này</h4><div class="pf-card" inert>${expertCard(asExpert(p))}</div>
     <details class="pf-more"><summary>Xem trang chi tiết</summary><div class="pf-detail" inert>${expertDetail(asExpert(p))}</div></details>`}
     <div class="pf-check"><b>Hồ sơ ${done}/${ck.length}</b>${ck.map(([l, ok, req]) => `<span class="${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${l}${req && !ok ? ' <b class="req">*</b>' : ''}</span>`).join('')}
-      <small class="fine">Tự lưu nháp khi bạn sửa. Bấm “${action}” để ${st.k === 'live' ? 'khách thấy bản mới' : 'JEGA xác minh'}.</small></div></aside>`;
+      <small class="fine">Tự lưu nháp khi bạn sửa. Bấm “${action}” để ${st.k === 'live' ? 'khách thấy bản mới' : 'Flexfit xác minh'}.</small></div></aside>`;
 }
 
 // ---------- Trang công khai (khách xem) ----------

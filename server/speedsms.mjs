@@ -47,7 +47,7 @@ export async function sendComboVoucherSms(phone, code, comboName = '') {
   const cleanName = String(comboName || 'combo noi that')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
     .replace(/[^a-zA-Z0-9 .,\-+]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
-  const content = `JEGA Living: Ma voucher ${code} cho ${cleanName}. Dua ma cho nha cung cap de nhan uu dai.`;
+  const content = `Flexfit: Ma voucher ${code} cho ${cleanName}. Dua ma cho nha cung cap de nhan uu dai.`;
   if (!configured() || process.env.MAIL_SILENT === '1' || process.env.NODE_ENV === 'test') {
     smsOutbox.push({ phone, code, content, at: Date.now(), dev: true });
     if (smsOutbox.length > 50) smsOutbox.shift();
@@ -102,7 +102,7 @@ export async function sendSpeedSmsOtp(phone, code) {
       headers,
       body: JSON.stringify({
         to: [phone],
-        content: `Ma xac thuc JEGA Living: ${code}. Ma co hieu luc 10 phut. Khong chia se ma nay.`,
+        content: `Ma xac thuc Flexfit: ${code}. Ma co hieu luc 10 phut. Khong chia se ma nay.`,
         sms_type: SMS_TYPE_BRANDNAME,
         sender: BRANDNAME,
       }),

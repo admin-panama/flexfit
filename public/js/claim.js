@@ -27,14 +27,14 @@ export function render(tok) {
   if (!C.data) return '<div class="page"><p class="fine">Đang tải…</p></div>';
   const p = C.data.pro;
   if (C.done === 'claimed') return `<div class="page"><h1>Chào mừng ${esc(p.name)}!</h1><p>Hồ sơ đã gắn với tài khoản của bạn. Khách có nhu cầu phù hợp sẽ được gửi tới bạn — hãy phản hồi trong ${net.slaHours} giờ làm việc.</p><a class="button primary" href="#/pro/profile">Cập nhật hồ sơ</a></div>`;
-  if (C.done === 'refused') return '<div class="page"><h1>Đã ghi nhận</h1><p>Hồ sơ đã được ẩn khỏi danh bạ JEGA. Cảm ơn bạn.</p></div>';
-  const blocked = C.data.used ? 'Lời mời này đã được dùng.' : C.data.expired ? 'Lời mời đã hết hạn. Bạn liên hệ JEGA để gửi lại nhé.' : null;
-  return `<div class="page claim"><h1>Hồ sơ của bạn trên JEGA Living</h1>
+  if (C.done === 'refused') return '<div class="page"><h1>Đã ghi nhận</h1><p>Hồ sơ đã được ẩn khỏi danh bạ Flexfit. Cảm ơn bạn.</p></div>';
+  const blocked = C.data.used ? 'Lời mời này đã được dùng.' : C.data.expired ? 'Lời mời đã hết hạn. Bạn liên hệ Flexfit để gửi lại nhé.' : null;
+  return `<div class="page claim"><h1>Hồ sơ của bạn trên Flexfit</h1>
     <div class="pcard">${p.avatar ? `<img class="plogo" src="${esc(p.avatar)}" alt="">` : `<span class="plogo ph">${esc(p.name[0])}</span>`}<div><b>${esc(p.name)}</b><small>${esc(p.province || '')}</small><p class="fine">${esc(p.bio || '')}</p></div></div>
-    ${p.ncc ? `<div class="kpis"><div><small>Mẫu đang hiển thị</small><b>${Number(p.products || 0).toLocaleString('vi-VN')}</b><span>trên JEGA Living</span></div><div><small>Khách đang chờ báo giá</small><b>${p.waiting || 0}</b><span>liên hệ khách hiện sau khi kích hoạt</span></div></div>` : ''}
+    ${p.ncc ? `<div class="kpis"><div><small>Mẫu đang hiển thị</small><b>${Number(p.products || 0).toLocaleString('vi-VN')}</b><span>trên Flexfit</span></div><div><small>Khách đang chờ báo giá</small><b>${p.waiting || 0}</b><span>liên hệ khách hiện sau khi kích hoạt</span></div></div>` : ''}
     ${blocked ? `<p class="notice">${blocked}</p>` : !net.me?.email ? `<p>Đăng nhập bằng email nhận lời mời (<b>${esc(C.data.email)}</b>):</p><div class="card">${loginBox('email')}</div>`
-      : `<p>${p.ncc ? 'Khách trên JEGA hỏi giá mẫu nào của bạn, yêu cầu về thẳng tài khoản này.' : 'JEGA giới thiệu hồ sơ này tới chủ nhà cần thiết kế, thi công.'} Bạn chọn:</p>
-        <div class="row">${btn('Nhận hồ sơ — đồng ý để JEGA liên hệ và gửi khách', 'claimAccept', { consent: true }, 'primary')}${btn('Không đồng ý — ẩn hồ sơ', 'claimAccept', { consent: false }, 'ghost')}</div>
+      : `<p>${p.ncc ? 'Khách trên Flexfit hỏi giá mẫu nào của bạn, yêu cầu về thẳng tài khoản này.' : 'Flexfit giới thiệu hồ sơ này tới chủ nhà cần thiết kế, thi công.'} Bạn chọn:</p>
+        <div class="row">${btn('Nhận hồ sơ — đồng ý để Flexfit liên hệ và gửi khách', 'claimAccept', { consent: true }, 'primary')}${btn('Không đồng ý — ẩn hồ sơ', 'claimAccept', { consent: false }, 'ghost')}</div>
         <p class="fine">Khi nhận hồ sơ, bạn cam kết phản hồi khách trong ${net.slaHours} giờ làm việc. Bạn có thể sửa hồ sơ hoặc gỡ bất cứ lúc nào.</p>`}
   </div>`;
 }

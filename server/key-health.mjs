@@ -3,7 +3,7 @@
 // Kết quả lưu app_settings.key_health; có key lỗi → email hộp chung JEGA (NOTIFY_EMAIL, mặc định info@jega.asia).
 // Không bao giờ trả/ghi giá trị key, chỉ tên + trạng thái + thông điệp lỗi rút gọn.
 import { q, one, configured as dbConfigured } from './db.mjs';
-import { sendMail, siteUrl } from './mail.mjs';
+import { sendMail, mailSiteUrl } from './mail.mjs';
 import * as catalog from './catalog.mjs';
 import { zaloConfigured, tokenStatus as zaloTokenStatus } from './zalo.mjs';
 import { museKey } from './tryon.mjs';
@@ -88,10 +88,10 @@ async function alert(report, source) {
   if (!bad.length) return false;
   const to = (process.env.NOTIFY_EMAIL || 'info@jega.asia').trim().toLowerCase();
   const lines = bad.map((r) => `• ${r.name} — ${r.note || 'lỗi'}\n  Ảnh hưởng: ${r.feature}`).join('\n');
-  await sendMail({ to, subject: `[JEGA] ⚠️ ${bad.length} key/dịch vụ đang lỗi: ${bad.map((r) => r.name).join(', ')}`,
+  await sendMail({ to, subject: `[Flexfit] ⚠️ ${bad.length} key/dịch vụ đang lỗi: ${bad.map((r) => r.name).join(', ')}`,
     text: `Kiểm tra tự động (${source}) lúc ${new Date(report.at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })} thấy:\n\n${lines}\n\n`
       + `Cách xử lý: tạo key mới ở trang nhà cung cấp → dán vào Vercel (Settings → Environment Variables) → deploy lại.\n`
-      + `Xem tình trạng: ${siteUrl()}/#/admin`,
+      + `Xem tình trạng: ${mailSiteUrl()}/#/admin`,
   });
   return true;
 }

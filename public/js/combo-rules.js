@@ -121,10 +121,10 @@ export function formatShortDate(iso) {
 }
 
 export function formatVoucherValue(v) {
-  if (!v || v.kind === 'pending') return 'Ưu đãi riêng cho khách JEGA';
+  if (!v || v.kind === 'pending') return 'Ưu đãi riêng cho khách Flexfit';
   if (v.kind === 'percent' && Number(v.value) > 0) return `Giảm ${Number(v.value)}%`;
   if (v.kind === 'amount' && Number(v.value) > 0) return `Giảm ${formatVnd(v.value)}`;
-  return 'Ưu đãi riêng cho khách JEGA';
+  return 'Ưu đãi riêng cho khách Flexfit';
 }
 
 // Chuyển đường dẫn ảnh gốc nặng sang bản WebP nhẹ cho thẻ/ô nhỏ (600px/480px) và ảnh lớn chi tiết (1280px).

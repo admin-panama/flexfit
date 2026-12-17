@@ -40,7 +40,7 @@ export function prepareSend(kind = "quote") {
           .filter((p) => h.flows.experts.chosen.includes(p.id))
           .map((p) => p.name);
   if (kind === "quote" && items.some((i) => !itemPartners(i, h).length))
-    recipients.push("JEGA tiếp nhận và tìm đơn vị phù hợp");
+    recipients.push("Flexfit tiếp nhận và tư vấn");
   const preview = {
     id: S.uid("send"),
     homeId: h.id,
@@ -50,7 +50,7 @@ export function prepareSend(kind = "quote") {
     items: items.map((i) => ({ id: i.id, name: i.desc })),
     recipients: recipients.length
       ? recipients
-      : ["JEGA tiếp nhận và tìm đơn vị phù hợp"],
+      : ["Flexfit tiếp nhận và tư vấn"],
     contact: account,
     data: "Thông tin nhà, nhu cầu, các hạng mục đã chọn và tài liệu được chọn trong hồ sơ",
     consent: kind === "quote" ? QUOTE_CONSENT : CONSENT_TEXT,
@@ -75,7 +75,7 @@ export async function confirmSend(id) {
     S.ui.sendPreview = null;
     S.pushChat({
       role: "ai",
-      text: "Thông tin đã thay đổi. Nhờ JEGA chuẩn bị lại bản gửi để bạn kiểm tra.",
+      text: "Thông tin đã thay đổi. Vui lòng kiểm tra lại nội dung trước khi gửi.",
     });
     return;
   }

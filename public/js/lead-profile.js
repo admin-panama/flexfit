@@ -19,7 +19,10 @@ const local = (u) => (typeof u === 'string' && /^assets\//.test(u) ? u : typeof 
 export async function media(h, c) {
   const out = [], add = (label, kind, src) => { if (src && out.length < MAX_MEDIA) out.push({ label, kind, src }); };
   const attached = h.flows.experts?.attachment;
-  if (attached?.docId) add(attached.name || 'Ảnh/mặt bằng khách gửi', 'plan', await fromDoc(attached.docId).catch(() => null));
+  if (attached?.docId) {
+    add(attached.name || 'Ảnh/mặt bằng khách gửi', 'plan', await fromDoc(attached.docId).catch(() => null));
+    if (out.length) out[0].leadAttachment = true;
+  }
   const src = h.flows.space?.source;
   if (src?.type === 'library') add('Mặt bằng khách chọn', 'plan', local(src.file));
   else if (src?.docId) add('Mặt bằng khách gửi', 'plan', await fromDoc(src.docId).catch(() => null));

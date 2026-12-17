@@ -16,24 +16,24 @@ const NEXT = {
   // Giữ nguyên mặt bằng → bước miễn phí là ảnh 3D (cần phong cách trước). Cải tạo → chỉ người làm, không có bước AI.
   space: (h) => {
     const keep = h.flows.space.mode === 'keep', styled = S.chosen('style', h) || h.facts.stylePrimary?.value;
-    return { pro: 'architect', title: 'Nhờ chuyên gia xem mặt bằng này', free: keep ? (styled ? ['render', 'Xem 3D nhà tôi theo phương án này'] : ['style', 'Chọn phong cách để xem 3D']) : ['style', 'Chọn phong cách'] };
+    return { pro: 'architect', title: 'Gửi mặt bằng cho Flexfit tư vấn', free: keep ? (styled ? ['render', 'Xem 3D nhà tôi theo phương án này'] : ['style', 'Chọn phong cách để xem 3D']) : ['style', 'Chọn phong cách'] };
   },
-  spaceRenovate: () => ({ pro: 'architect', title: 'Nhờ chuyên gia khảo sát, vẽ cải tạo', alt: ['contractor', 'tìm nhà thầu cải tạo'] }),
+  spaceRenovate: () => ({ pro: 'architect', title: 'Nhờ Flexfit khảo sát và tư vấn cải tạo', alt: ['contractor', 'trao đổi với Flexfit về cải tạo'] }),
   style: (h) => {
     const p = S.chosen('style', h)?.data?.portrait?.primary || h.facts.stylePrimary?.value;
-    return { pro: 'architect', title: p ? `Tìm chuyên gia làm đẹp kiểu ${p}` : 'Tìm chuyên gia hợp gu tôi', free: ['render', 'Xem nhà tôi theo gu này'] };
+    return { pro: 'architect', title: p ? `Nhờ Flexfit thiết kế theo phong cách ${p}` : 'Gửi cho Flexfit để nhận tư vấn', free: ['render', 'Xem nhà tôi theo gu này'] };
   },
-  renderNoPlan: () => ({ pro: 'architect', title: 'Nhờ chuyên gia đo, vẽ mặt bằng', free: ['budget', 'Ước tính chi phí'] }),
-  render: () => ({ pro: 'architect', title: 'Nhờ KTS dựng đúng nhà bạn', free: ['budget', 'Ước tính chi phí'] }),
-  budget: () => ({ pro: 'contractor', title: 'Nhận báo giá thật từ nhà thầu', free: ['tryon', 'Chọn đồ, vật liệu'] }),
+  renderNoPlan: () => ({ pro: 'architect', title: 'Nhờ Flexfit đo và vẽ mặt bằng', free: ['budget', 'Ước tính chi phí'] }),
+  render: () => ({ pro: 'architect', title: 'Nhờ Flexfit tư vấn thiết kế', free: ['budget', 'Ước tính chi phí'] }),
+  budget: () => ({ pro: 'contractor', title: 'Nhận báo giá từ Flexfit', free: ['tryon', 'Chọn đồ, vật liệu'] }),
   experts: () => ({ pro: 'supplier', title: 'Nhận báo giá vật liệu, đồ nội thất', free: ['boq', 'Gửi bản vẽ để bóc tách'] }),
-  boq: () => ({ pro: 'contractor', title: 'Tìm nhà thầu thi công', free: ['tryon', 'Chọn thêm đồ'] }),
+  boq: () => ({ pro: 'contractor', title: 'Liên hệ Flexfit để thi công', free: ['tryon', 'Chọn thêm đồ'] }),
 };
 
 // Bước đang đứng của mỗi điểm gọi (không gợi ý quay lại chính nó).
 const HERE = { space: 'space', spaceRenovate: 'space', style: 'style', renderNoPlan: 'render', render: 'render', budget: 'budget', experts: 'experts', boq: 'boq' };
 // Nhãn khi bước kế tiếp gốc đang tắt và phải thay bằng module khác.
-const FREE_LABEL = { space: 'Tư vấn mặt bằng', style: 'Chọn phong cách', render: 'Xem 3D nhà tôi', budget: 'Ước tính chi phí', experts: 'Tìm KTS, nhà thầu', tryon: 'Chọn đồ, vật liệu', boq: 'Gửi bản vẽ để bóc tách', combo: 'Xem combo nội thất trọn gói' };
+const FREE_LABEL = { space: 'Tư vấn mặt bằng', style: 'Chọn phong cách', render: 'Xem 3D nhà tôi', budget: 'Ước tính chi phí', experts: 'Gửi nhu cầu cho Flexfit', tryon: 'Chọn đồ, vật liệu', boq: 'Gửi bản vẽ để bóc tách', combo: 'Xem combo nội thất trọn gói' };
 const SUPPLIER_TITLE = 'Nhận báo giá vật liệu, đồ nội thất';
 
 export function nextStep(from, h = S.home()) {
@@ -41,12 +41,13 @@ export function nextStep(from, h = S.home()) {
   if (!n) return '';
   const nextLabel = Mod.partner?.slug === 'flexfit' ? 'Gợi ý' : 'Bước tiếp theo';
   const here = HERE[from] || from;
-  // Thẻ chính (thu lead): KTS/nhà thầu cần module "Tìm KTS, nhà thầu"; tắt → đổi sang nhà cung cấp (hộp liên hệ NCC luôn có — vẫn ra lead).
+  // Thẻ chính (thu lead): KTS/nhà thầu cần module "Gửi nhu cầu cho Flexfit"; tắt → đổi sang nhà cung cấp (hộp liên hệ NCC luôn có — vẫn ra lead).
   const proType = n.pro !== 'supplier' && !Mod.on('experts') ? 'supplier' : n.pro;
   const pro = PRO[proType], e = h.flows.experts;
   const ask = Mod.partner?.slug === 'flexfit' && proType !== 'supplier' ? 'Nhận tư vấn từ Flexfit' : pro.ask;
   const sent = proType !== 'supplier' && e.confirmed; // KTS và nhà thầu chung một nhóm
-  const title = sent ? 'Tìm chuyên gia hỗ trợ tôi' : proType !== n.pro ? SUPPLIER_TITLE : n.title;
+  const flexfitStyle = from === 'style' && Mod.partner?.slug === 'flexfit' && proType !== 'supplier';
+  const title = flexfitStyle ? 'Gửi cho Flexfit để nhận tư vấn' : sent ? 'Liên hệ Flexfit để được hỗ trợ' : proType !== n.pro ? SUPPLIER_TITLE : n.title;
   // Nhà cung cấp: mở hộp liên hệ NCC có sẵn; KTS/nhà thầu: mở bước Tìm người làm đúng loại.
   const go = proType === 'supplier'
     ? `data-ui="partners" data-q="${attr({ type: 'supplier', title: 'Liên hệ nhà cung cấp' })}"`
@@ -62,7 +63,7 @@ export function nextStep(from, h = S.home()) {
   }
   // Hai thẻ song song: 60% thu lead (người làm), 40% bước kế tiếp theo hành trình. Cùng chiều cao để không lệch nhau.
   return `<section class="next-cta${nx ? '' : ' solo'}" aria-label="${nextLabel}">
-    <button class="nc-pro" ${go}>${img(px(pro.photo), '')}<span class="nc-t"><b>${esc(title)}</b>${sent ? '' : `<small>${esc(ask)}</small>`}</span><span class="nc-go" aria-hidden="true">→</span></button>
+    <button class="nc-pro" ${go}>${img(px(pro.photo), '')}<span class="nc-t"><b>${esc(title)}</b>${sent || flexfitStyle ? '' : `<small>${esc(ask)}</small>`}</span><span class="nc-go" aria-hidden="true">→</span></button>
     ${nx ? `<button class="nc-free" ${nx.a}>${nx.photo ? img(nx.photo, '') : ''}<span class="nc-t"><small>${nextLabel}</small><b>${esc(cap(nx.label))}</b></span><span class="nc-go" aria-hidden="true">→</span></button>` : ''}
   </section>`;
 }

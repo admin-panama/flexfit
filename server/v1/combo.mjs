@@ -10,7 +10,7 @@ import { myPro } from './pro.mjs';
 import * as NCC from './supplier.mjs';
 import * as Auth from './auth.mjs';
 import { upsertHome } from './customer.mjs';
-import { sendMail, siteUrl } from '../mail.mjs';
+import { sendMail, mailSiteUrl } from '../mail.mjs';
 import { sendComboVoucherSms } from '../speedsms.mjs';
 import { scrapeComboUrl } from './combo-scraper.mjs';
 import { publicUrl } from '../safe-fetch.mjs';
@@ -22,7 +22,7 @@ import {
 
 const notifyTo = () => (process.env.NOTIFY_EMAIL || 'info@jega.asia').trim().toLowerCase();
 import { needStaff } from './staff.mjs';
-const needAdmin = (ctx) => { if (!ctx.account?.roles?.includes('admin')) fail(403, 'admin_only', 'Chỉ dành cho quản trị JEGA.'); return ctx.account; };
+const needAdmin = (ctx) => { if (!ctx.account?.roles?.includes('admin')) fail(403, 'admin_only', 'Chỉ dành cho quản trị Flexfit.'); return ctx.account; };
 const needProLogin = (ctx) => { if (!ctx.account?.email) fail(401, 'login_required', 'Bạn đăng nhập bằng email trước nhé.'); return ctx.account; };
 // Ảnh combo: chỉ ảnh có sẵn trên site (/assets/…), ảnh đã tải lên JEGA (/api/v1/media/<uuid>) hoặc URL http(s) công khai.
 const MEDIA_IMG = /^\/api\/v1\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -85,7 +85,7 @@ export async function ensureCombo() {
     for (const c of raw) {
       const room = normalizeRoom(c.room, c.name);
       const supplierKey = String(c.brand || 'jega').toLowerCase().replace(/[^a-z0-9-]/g, '-');
-      const supplierName = c.brand || 'JEGA';
+      const supplierName = c.brand || 'Flexfit';
       const tier = tierOfSet(c.priceVnd, room, thresholds);
       const imgs = Array.isArray(c.images) && c.images.length ? c.images : [c.image].filter(Boolean);
       const items = Array.isArray(c.items) ? c.items : [];
@@ -130,7 +130,7 @@ function resolveVoucher({ bundleId, setId, supplierKey }, vouchers = []) {
   if (!hit) {
     return {
       id: null, kind: 'pending', value: 0,
-      label: 'Ưu đãi riêng cho khách JEGA',
+      label: 'Ưu đãi riêng cho khách Flexfit',
       conditions: 'Chuyên viên báo mức ưu đãi trong 4 giờ làm việc',
       validDays: 30, setBy: 'admin', pending: true,
     };
@@ -138,7 +138,7 @@ function resolveVoucher({ bundleId, setId, supplierKey }, vouchers = []) {
   return {
     id: hit.id, kind: hit.kind, value: Number(hit.value) || 0,
     label: formatVoucherValue(hit),
-    conditions: hit.conditions || (hit.kind === 'pending' ? 'Chuyên viên báo mức ưu đãi trong 4 giờ làm việc' : 'Áp dụng khi đặt mua combo qua JEGA Living'),
+    conditions: hit.conditions || (hit.kind === 'pending' ? 'Chuyên viên báo mức ưu đãi trong 4 giờ làm việc' : 'Áp dụng khi đặt mua combo qua Flexfit'),
     validDays: Number(hit.valid_days) || 30, setBy: hit.set_by, pending: hit.kind === 'pending',
   };
 }
@@ -473,7 +473,7 @@ export async function claimVoucher(ctx, body = {}) {
       if (recip) {
         slaOwner = await addRecipient(t, req.id, recip.proId, { source: recip.source, actor: account.id });
       } else {
-        await event(t, req.id, 'jega_handles', { actor: account.id, detail: { reason: 'NCC combo chưa kích hoạt — JEGA gọi lại khách (SLA 4h làm việc)' } });
+        await event(t, req.id, 'jega_handles', { actor: account.id, detail: { reason: 'NCC combo chưa kích hoạt — Flexfit gọi lại khách (SLA 4h làm việc)' } });
       }
 
       const snapshot = {
@@ -527,7 +527,7 @@ export async function claimVoucher(ctx, body = {}) {
       const jegaHandles = !entry.recipient || entry.recipient.slaOwner === 'jega';
       await sendMail({
         to: notifyTo(),
-        subject: `[JEGA] Lead Combo Voucher ${v.code} · ${v.comboName}${jegaHandles ? ' · JEGA cần gọi (SLA 4h)' : ''}`,
+        subject: `[Flexfit] Lead Combo Voucher ${v.code} · ${v.comboName}${jegaHandles ? ' · Flexfit cần gọi (SLA 4h)' : ''}`,
         text: [
           `Mã voucher: ${v.code}`,
           `Combo: ${v.comboName} (${v.supplierName})`,
@@ -535,8 +535,8 @@ export async function claimVoucher(ctx, body = {}) {
           `Ưu đãi: ${v.label} — ${v.conditions}`,
           `Khu vực: ${province} · ${address}`,
           phoneVerified ? 'SĐT khách: đã xác thực OTP' : 'SĐT khách: CHƯA xác thực — NCC mở lead miễn phí',
-          jegaHandles ? 'NCC chưa kích hoạt — đội JEGA liên hệ khách trong 4 giờ làm việc.' : `Đã giao NCC (${entry.recipient.proId}).`,
-          `Mở quản trị: ${siteUrl()}/#/admin/requests/${entry.requestId}`,
+          jegaHandles ? 'NCC chưa kích hoạt — đội Flexfit liên hệ khách trong 4 giờ làm việc.' : `Đã giao NCC (${entry.recipient.proId}).`,
+          `Mở quản trị: ${mailSiteUrl()}/#/admin/requests/${entry.requestId}`,
         ].join('\n'),
       }).catch((e) => console.error('combo admin mail:', e.message));
 
@@ -565,8 +565,8 @@ export async function claimVoucher(ctx, body = {}) {
       const subjectCodes = createdEntries.map((e) => e.voucher.code).join(' & ');
       await sendMail({
         to: email,
-        subject: `Mã voucher ${subjectCodes} ưu đãi combo — JEGA Living`,
-        text: `Chào ${name || 'bạn'},\n\n${textBody}\n\nĐưa mã tương ứng cho từng nhà cung cấp khi đặt mua để nhận ưu đãi.\n\nJEGA Living`,
+        subject: `Mã voucher ${subjectCodes} ưu đãi combo — Flexfit`,
+        text: `Chào ${name || 'bạn'},\n\n${textBody}\n\nĐưa mã tương ứng cho từng nhà cung cấp khi đặt mua để nhận ưu đãi.\n\nFlexfit`,
         html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;color:#242a28"><p>Chào ${escHtml(name || 'bạn')},</p>${cardsHtml}<p style="font-size:13px;color:#66716b">Đưa mã tương ứng cho từng nhà cung cấp khi đặt mua để nhận ưu đãi.</p></div>`,
       }).catch((e) => console.error('combo customer mail:', e.message));
     }
@@ -607,7 +607,7 @@ export async function submitB2b(ctx, body = {}) {
     }, ctx.partner?.slug || null);
     const code = 'B2B-' + Date.now().toString(36).toUpperCase().slice(-5);
     const req = await t.one(`insert into requests (home_id, account_id, kind, status, scope, contact, consent_at, consent_text, code, lead, note, partner)
-      values ($1,$2,'combo_b2b','sent',$3::jsonb,$4::jsonb,now(),'Tôi đồng ý để chuyên viên JEGA liên hệ tư vấn số lượng lớn.',$5,$6::jsonb,$7,$8) returning id, code`,
+      values ($1,$2,'combo_b2b','sent',$3::jsonb,$4::jsonb,now(),'Tôi đồng ý để chuyên viên Flexfit liên hệ tư vấn số lượng lớn.',$5,$6::jsonb,$7,$8) returning id, code`,
       [homeId, account.id, json({ units, province, source: 'combo_b2b' }), json({ name: str(body.name, 80) || null, phone: rawPhone }),
         code, json({ city: province, title: `Combo số lượng lớn · ${units} căn · ${province}` }), str(body.note, 500) || null, ctx.partner?.slug || null]);
     await event(t, req.id, 'jega_handles', { actor: account.id, detail: { reason: `B2B ${units} căn` } });
@@ -616,8 +616,8 @@ export async function submitB2b(ctx, body = {}) {
 
   await sendMail({
     to: notifyTo(),
-    subject: `[JEGA] Yêu cầu Combo số lượng lớn (${units} căn) · ${province}`,
-    text: [`Mã: ${out.code}`, `Số căn: ${units}`, `Tỉnh/thành: ${province}`, 'SĐT khách: xem trong trang quản trị', `Ghi chú: ${str(body.note, 500) || '—'}`, `Mở: ${siteUrl()}/#/admin/requests/${out.id}`].join('\n'),
+    subject: `[Flexfit] Yêu cầu Combo số lượng lớn (${units} căn) · ${province}`,
+    text: [`Mã: ${out.code}`, `Số căn: ${units}`, `Tỉnh/thành: ${province}`, 'SĐT khách: xem trong trang quản trị', `Ghi chú: ${str(body.note, 500) || '—'}`, `Mở: ${mailSiteUrl()}/#/admin/requests/${out.id}`].join('\n'),
   }).catch((e) => console.error('combo b2b mail:', e.message));
 
   return { body: { ok: true, id: out.id, code: out.code }, cookies: newCookies };
@@ -630,7 +630,7 @@ async function needSupplierPro(t, ctx) {
   if (!p) fail(403, 'no_pro_profile', 'Bạn tạo hoặc nhận hồ sơ nhà cung cấp trước nhé.');
   if (!NCC.isSupplier(p)) fail(403, 'not_supplier', 'Mục này dành cho tài khoản nhà cung cấp.');
   // Hồ sơ tự đăng ký phải được JEGA xác minh trước khi đăng combo / tra voucher (cùng luật với mở liên hệ khách).
-  if (p.source === 'pro' && !p.verified) fail(403, 'not_verified', 'Hồ sơ của bạn đang chờ JEGA xác minh — xác minh xong mới dùng được mục Combo.');
+  if (p.source === 'pro' && !p.verified) fail(403, 'not_verified', 'Hồ sơ của bạn đang chờ Flexfit xác minh — xác minh xong mới dùng được mục Combo.');
   const supplierKey = String(p.profile?.supplierKey || p.id.replace(/^ncc-/, '')).toLowerCase();
   return { acc, pro: p, supplierKey };
 }
@@ -715,7 +715,7 @@ export async function proSaveSet(ctx, body = {}) {
       await t.q("update combo_vouchers set active = false, updated_at = now() where scope = 'set' and ref_id = $1 and active = true", [id]);
       await t.q(`insert into combo_vouchers (scope, ref_id, kind, value, conditions, valid_days, set_by, active)
         values ('set',$1,$2,$3,$4,$5,'ncc',true)`,
-        [id, body.voucher.kind, Number(body.voucher.value), str(body.voucher.conditions, 240) || 'Áp dụng cho khách đặt mua qua JEGA Living', Math.max(1, Math.min(365, int(body.voucher.validDays) || 30))]);
+        [id, body.voucher.kind, Number(body.voucher.value), str(body.voucher.conditions, 240) || 'Áp dụng cho khách đặt mua qua Flexfit', Math.max(1, Math.min(365, int(body.voucher.validDays) || 30))]);
     }
 
     await audit(t, ctx, 'ncc_combo_submit', id, { supplierKey, room, priceVnd });
@@ -769,7 +769,7 @@ export async function proLookupVoucher(ctx, rawCode) {
       voucher: {
         code: vc.code,
         comboName: vc.combo_name,
-        customerName: canSeeContact ? (c.name || vc.customer_name || 'Khách JEGA') : maskName(c.name || vc.customer_name || 'Khách JEGA'),
+        customerName: canSeeContact ? (c.name || vc.customer_name || 'Khách Flexfit') : maskName(c.name || vc.customer_name || 'Khách Flexfit'),
         customerPhone: c.phone ? (canSeeContact ? c.phone : maskPhone(c.phone)) : null,
         province: vc.req_scope?.province || null,
         unlocked: canSeeContact,
@@ -936,10 +936,10 @@ export async function adminReviewSet(ctx, id, body = {}) {
   if (info.email) {
     await sendMail({
       to: info.email,
-      subject: approve ? `Bộ combo "${info.set.name}" đã được duyệt trên JEGA Living` : `Bộ combo "${info.set.name}" cần chỉnh sửa lại`,
+      subject: approve ? `Bộ combo "${info.set.name}" đã được duyệt trên Flexfit` : `Bộ combo "${info.set.name}" cần chỉnh sửa lại`,
       text: approve
-        ? `Chào bạn,\n\nBộ combo "${info.set.name}" đã được JEGA duyệt và đang hiển thị cho khách hàng.\n\nXem tại: ${siteUrl()}/#/pro/combos\n\nJEGA Living`
-        : `Chào bạn,\n\nJEGA chưa duyệt bộ combo "${info.set.name}". Lý do:\n${reason}\n\nBạn chỉnh lại và gửi duyệt tại: ${siteUrl()}/#/pro/combos\n\nJEGA Living`,
+        ? `Chào bạn,\n\nBộ combo "${info.set.name}" đã được Flexfit duyệt và đang hiển thị cho khách hàng.\n\nXem tại: ${mailSiteUrl()}/#/pro/combos\n\nFlexfit`
+        : `Chào bạn,\n\nFlexfit chưa duyệt bộ combo "${info.set.name}". Lý do:\n${reason}\n\nBạn chỉnh lại và gửi duyệt tại: ${mailSiteUrl()}/#/pro/combos\n\nFlexfit`,
     }).catch((e) => console.error('combo review mail:', e.message));
   }
   return { ok: true, status: approve ? 'live' : 'rejected' };

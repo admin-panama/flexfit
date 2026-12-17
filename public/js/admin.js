@@ -37,7 +37,7 @@ const NAV_ALL = [['admin', 'Tổng quan', '▤'], ['admin/requests', 'Yêu cầu
 const CONTACT = { chua_lien_he: 'Chưa liên hệ', da_lien_he: 'Đã liên hệ', dong_y: 'Đồng ý', tu_choi: 'Từ chối', sai_so: 'Sai số' };
 const RSTAT = { pending: 'Đang chờ', responded: 'Đã phản hồi', expired: 'Quá hạn', declined: 'Khách bỏ', withdrawn: 'Đã hủy' };
 const KIND = { consult: 'Tư vấn', quote: 'Báo giá', lead: 'Tìm người làm', combo_voucher: 'Combo voucher', combo_b2b: 'Combo B2B' };
-const MODE = { self: 'PA1 Tự chọn', jega: 'PA2 JEGA chọn', open: 'PA3 Nhận đề nghị' };
+const MODE = { self: 'PA1 Tự chọn', jega: 'PA2 Flexfit chọn', open: 'PA3 Nhận đề nghị' };
 const VSTAT = { none: ['Chưa gửi', ''], pending: ['Chờ xác minh', 'warn'], approved: ['Đã xác minh', 'ok'], rejected: ['Cần bổ sung', 'bad'] };
 const PTYPE = { architect: 'KTS/Thiết kế', contractor: 'Nhà thầu', supplier: 'Nhà cung cấp', brand: 'Thương hiệu' };
 const DKIND = { capability: 'Hồ sơ năng lực', license: 'ĐKKD / giấy phép', other: 'Khác' };
@@ -248,10 +248,10 @@ export function render(r) {
   }).join('')}</nav>`;
   const navMobile = `<label class="admin-nav-mobile"><select data-a="adNav" aria-label="Chọn mục quản trị">${NAV.map(([k, l, i]) => `<option value="${k}" ${r === k || (k !== 'admin' && r.startsWith(k)) ? 'selected' : ''}>${i} ${l}</option>`).join('')}</select></label>`;
   let body;
-  if (!net.available) body = '<h1>Quản trị JEGA</h1><p class="notice">Máy chủ chưa kết nối CSDL.</p>';
-  else if (!net.me?.email) body = `<h1>Quản trị JEGA</h1><div class="card pro-gate">${loginBox('email')}</div>`;
-  else if (!STAFF()) body = '<h1>Quản trị JEGA</h1><p class="notice">Tài khoản này không có quyền quản trị.</p>';
-  else if (OPS() && (ADMIN_ONLY.has(r) || r.startsWith('admin/visitors') || r === 'admin/partners/new')) body = '<h1>Quản trị JEGA</h1><p class="notice">Mục này chỉ dành cho admin.</p>';
+  if (!net.available) body = '<h1>Quản trị Flexfit</h1><p class="notice">Máy chủ chưa kết nối CSDL.</p>';
+  else if (!net.me?.email) body = `<h1>Quản trị Flexfit</h1><div class="card pro-gate">${loginBox('email')}</div>`;
+  else if (!STAFF()) body = '<h1>Quản trị Flexfit</h1><p class="notice">Tài khoản này không có quyền quản trị.</p>';
+  else if (OPS() && (ADMIN_ONLY.has(r) || r.startsWith('admin/visitors') || r === 'admin/partners/new')) body = '<h1>Quản trị Flexfit</h1><p class="notice">Mục này chỉ dành cho admin.</p>';
   else {
     // Đổi bộ lọc/ô tìm trên cùng màn: giữ dữ liệu cũ đến khi có kết quả mới (ô tìm không mất chữ đang gõ).
     const fresh = AD.data && AD.dataRoute === r;
@@ -328,13 +328,13 @@ function suppliers(d) {
       ${s.claimed ? '' : `<select data-a="adNccStatus" data-args="${attr({ id: s.id })}" aria-label="Trạng thái liên hệ">${['chua_lien_he', 'da_lien_he', 'tu_choi'].map((k) => `<option value="${k}" ${s.status === k ? 'selected' : ''}>${NSTAT[k][0]}</option>`).join('')}</select>`}</td>
     <td><form data-form="adNccPatch" class="ncc-contact"><input type="hidden" name="id" value="${esc(s.id)}">
       <input name="email" type="email" value="${esc((s.emails || [])[0] || '')}" placeholder="Email người phụ trách"><input name="phone" value="${esc(s.phone || '')}" placeholder="SĐT">
-      <input name="note" value="${esc(s.note || '')}" placeholder="Ghi chú, người phụ trách JEGA"><button class="tiny">Lưu</button></form>
+      <input name="note" value="${esc(s.note || '')}" placeholder="Ghi chú, người phụ trách Flexfit"><button class="tiny">Lưu</button></form>
       ${s.claimed ? '' : `<div class="row">${s.website ? btn('Tìm liên hệ từ web', 'adNccScan', { id: s.id }, 'tiny ghost') : ''}${scan(s)}</div>`}</td>
     <td><a class="button tiny" href="#/admin/pros/${encodeURIComponent(s.id)}">Hồ sơ →</a>
       ${!s.claimed && (s.emails || [])[0] ? btn('Mời nhận tài khoản', 'adInvite', { id: s.id, email: s.emails[0] }, 'tiny primary') : ''}</td></tr>`;
   return `<div class="row between"><h1>Nhà cung cấp <small>${all.length}</small></h1><div class="row">${btn('Quét liên hệ từ website', 'adNccScanAll', {}, 'small ghost')}${d.ops ? '' : btn('Đồng bộ từ catalog', 'adNccSync', {}, 'small primary')}</div></div>
   <p class="fine">NCC = thành viên nền tảng chung: listing sản phẩm, trả gói tháng để được quảng bá và nhận báo giá đúng hàng của mình. Khác <a href="#/admin/partners">Đối tác white-label</a> (white-label trên kênh riêng, chỉ độc quyền ở kênh đó).
-    Khách hỏi giá mẫu của NCC chưa kích hoạt → JEGA nhận, gọi lại khách; NCC có email thì tự nhận thư mời kèm số khách đang chờ.</p>
+    Khách hỏi giá mẫu của NCC chưa kích hoạt → Flexfit nhận, gọi lại khách; NCC có email thì tự nhận thư mời kèm số khách đang chờ.</p>
   ${d.ops ? '' : `<form data-form="adNccPlan" class="card row ncc-plan-set"><b>Gói NCC tháng</b>
     <label>Giá (đ/tháng) <input name="priceVnd" type="number" min="0" step="1000" value="${st.priceVnd || ''}" placeholder="chưa mở bán"></label>
     <label>Credit / tháng <input name="credits" type="number" min="1" value="${st.credits || 100}"></label>
@@ -366,10 +366,10 @@ function todayCard(t) {
   if (!t) return '';
   const go = (view, k, value, label) => `<a href="#/admin/${view}" data-a="adFilter" data-args="${attr({ view, k, value, go: true })}">${label}</a>`;
   const rows = [
-    t.calls.length && `<li><b>${t.calls.length}${t.calls.length >= 10 ? '+' : ''}</b> yêu cầu JEGA phải gọi khách: ${t.calls.map((x) => `<a class="${x.hoursLeft < 0 ? 'tag bad' : x.hoursLeft < 1 ? 'tag warn' : ''}" href="#/admin/requests/${x.requestId}">${esc(x.code || x.requestId.slice(0, 8))}</a>`).join(' ')}</li>`,
+    t.calls.length && `<li><b>${t.calls.length}${t.calls.length >= 10 ? '+' : ''}</b> yêu cầu Flexfit phải gọi khách: ${t.calls.map((x) => `<a class="${x.hoursLeft < 0 ? 'tag bad' : x.hoursLeft < 1 ? 'tag warn' : ''}" href="#/admin/requests/${x.requestId}">${esc(x.code || x.requestId.slice(0, 8))}</a>`).join(' ')}</li>`,
     t.unassigned && `<li><b>${t.unassigned}</b> yêu cầu chưa có ai nhận · ${go('requests', 'state', 'unassigned', 'Giao người →')}</li>`,
     t.reports && `<li><b>${t.reports}</b> báo lead sai chờ duyệt · <a href="#/admin/reports">Xem →</a></li>`,
-    t.nccWait.length && `<li><b>${t.nccWait.reduce((n, x) => n + x.n, 0)}</b> khách chờ báo giá ở NCC chưa kích hoạt: ${t.nccWait.map((x) => `<a href="#/admin/pros/${esc(x.id)}">${esc(x.name)} (${x.n})</a>`).join(', ')} · mời NCC hoặc JEGA gọi khách</li>`,
+    t.nccWait.length && `<li><b>${t.nccWait.reduce((n, x) => n + x.n, 0)}</b> khách chờ báo giá ở NCC chưa kích hoạt: ${t.nccWait.map((x) => `<a href="#/admin/pros/${esc(x.id)}">${esc(x.name)} (${x.n})</a>`).join(', ')} · mời NCC hoặc Flexfit gọi khách</li>`,
     t.combos && `<li><b>${t.combos}</b> combo NCC gửi chờ duyệt · <a href="#/admin/combos">Duyệt →</a></li>`,
     t.partnerWait.length && `<li>Khách của đối tác chưa được liên hệ sau 24 giờ: ${t.partnerWait.map((x) => `<a href="/${esc(x.slug)}/admin" target="_blank" rel="noopener">/${esc(x.slug)} (${x.n})</a>`).join(', ')} · nhắc đối tác</li>`,
   ].filter(Boolean);
@@ -378,7 +378,7 @@ function todayCard(t) {
 function overview(d) {
   const k = d.kpi, rate = k.assigned_30d ? Math.round((k.on_time_30d / k.assigned_30d) * 100) : null;
   return `<div class="row between"><h1>Tổng quan</h1>${btn('Quét SLA ngay', 'adSweep', {}, 'small ghost')}</div>
-  <div class="kpis"><div><small>Đang chờ phản hồi</small><b>${k.pending}</b><span>${k.pending_ops} việc JEGA phải gọi thay</span></div>
+  <div class="kpis"><div><small>Đang chờ phản hồi</small><b>${k.pending}</b><span>${k.pending_ops} việc Flexfit phải gọi thay</span></div>
     <div><small>Hồ sơ chờ xác minh</small><b>${k.verify_pending ?? 0}</b><span>${k.verify_pending ? `<a href="#/admin/pros" data-a="adFilter" data-args="${attr({ view: 'pros', k: 'verify', value: 'pending', go: true })}">Duyệt ngay →</a>` : 'không có'}</span></div>
     <div><small>Quá hạn 30 ngày</small><b>${k.expired_30d}</b><span>đúng hạn ${rate == null ? '—' : rate + '%'}</span></div>
     <div><small>Yêu cầu 30 ngày</small><b>${k.requests_30d}</b><span>${k.homes} hồ sơ nhà</span></div>
@@ -389,7 +389,7 @@ function overview(d) {
     ${d.verify.map((p) => `<tr><td><a href="#/admin/pros/${esc(p.id)}">${esc(p.name)}</a></td><td>${esc(p.province || '—')}</td><td>${p.docs || '<span class="tag bad">chưa có</span>'}</td><td>${dt(p.requestedAt)}</td></tr>`).join('')}</table></div>` : ''}
   <div class="card"><h3>Sắp/đã đến hạn (4 giờ làm việc)</h3><table class="tbl"><tr><th>Yêu cầu</th><th>Đơn vị</th><th>Ai chịu SLA</th><th>Hạn</th><th>Còn</th></tr>
     ${d.due.map((x) => `<tr class="${x.hoursLeft < 0 ? 'late' : x.hoursLeft < 1 ? 'soon' : ''}"><td><a href="#/admin/requests/${x.requestId}">${esc(x.code || x.requestId.slice(0, 8))}</a> · ${KIND[x.kind]}</td><td><a href="#/admin/pros/${esc(x.proId)}">${esc(x.name)}</a></td>
-      <td>${x.slaOwner === 'jega' ? '<span class="tag warn">JEGA gọi thay</span>' : 'Đối tác'}</td><td>${dt(x.deadlineAt)}</td><td>${x.hoursLeft < 0 ? 'Quá hạn' : x.hoursLeft + ' giờ'}</td></tr>`).join('') || '<tr><td colspan="5" class="fine">Không có việc đang chờ.</td></tr>'}</table></div>`;
+      <td>${x.slaOwner === 'jega' ? '<span class="tag warn">Flexfit gọi thay</span>' : 'Đối tác'}</td><td>${dt(x.deadlineAt)}</td><td>${x.hoursLeft < 0 ? 'Quá hạn' : x.hoursLeft + ' giờ'}</td></tr>`).join('') || '<tr><td colspan="5" class="fine">Không có việc đang chờ.</td></tr>'}</table></div>`;
 }
 
 // Nút bật/tắt hiển thị ngay trên từng dòng (mọi nguồn, kể cả hồ sơ cào). Hồ sơ tự đăng ký đã bật nhưng chưa xác minh: khách vẫn chưa thấy.
@@ -438,7 +438,7 @@ function verifyBox(d) {
     ${docs.map((x) => `<div class="vrow"><a href="/api/v1/admin/docs/${esc(x.id)}" target="_blank" rel="noopener">${esc(x.name)}</a> <small>${DKIND[x.kind] || x.kind} · ${kb(x.bytes)} · ${dt(x.at)}</small> <span class="tag ${DSTAT[x.status]?.[1] || ''}">${DSTAT[x.status]?.[0] || x.status}</span></div>`).join('')
       || '<p class="fine">Đối tác chưa tải tài liệu nào.</p>'}
     ${d.private?.tax_code ? `<p class="fine">MST: <b>${esc(d.private.tax_code)}</b> · ${find(d.private.tax_code, 'tìm')}</p>` : ''}
-    ${d.private?.pro_note ? `<p class="fine">Đối tác ghi cho JEGA: ${esc(d.private.pro_note)}</p>` : ''}
+    ${d.private?.pro_note ? `<p class="fine">Đối tác ghi cho Flexfit: ${esc(d.private.pro_note)}</p>` : ''}
     <p class="fine">Cam kết dịch vụ & SLA: ${d.private?.terms_at ? `✓ phiên bản ${esc(d.private.terms_version)} · ${dt(d.private.terms_at)}` : '<span class="tag warn">chưa cam kết</span>'}</p>
     <div class="row">${!p.verified ? btn('✓ Xác minh & hiện cho khách', 'adVerify', { id: p.id, approve: true }, 'small primary') : btn('Bỏ xác minh', 'adProPatch', { id: p.id, verified: false }, 'small ghost')}</div>
     ${!p.verified ? `<form data-form="adVerify" class="mini"><input type="hidden" name="id" value="${esc(p.id)}"><input type="hidden" name="approve" value="false">
@@ -506,11 +506,11 @@ function proDetail(d) {
       ${works.map((w) => `<h4>${esc(w.title)} <small class="fine">${esc([w.homeType, w.area && w.area + ' m²', w.year].filter(Boolean).join(' · '))}</small></h4><div class="ad-pf">${(w.images?.length ? w.images : w.cover ? [w.cover] : []).map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" loading="lazy"></a>`).join('')}</div>`).join('')
         || (d.projects || []).map((w) => `<div class="vrow">${esc(w.title)}</div>`).join('') || '<p class="fine">Chưa có công trình.</p>'}</div></div>
   <div class="card"><h3>Yêu cầu gần đây</h3><table class="tbl"><tr><th>Mã</th><th>Loại</th><th>Trạng thái</th><th>Giao</th><th>Hạn</th><th>Phản hồi</th></tr>
-    ${d.recent.map((r) => `<tr><td>${find(r.code)}</td><td>${KIND[r.kind]}</td><td>${RSTAT[r.status] || r.status}${r.sla_owner === 'jega' ? ' · JEGA' : ''}</td><td>${dt(r.notified_at)}</td><td>${dt(r.deadline_at)}</td><td>${dt(r.responded_at)}</td></tr>`).join('') || '<tr><td colspan="6" class="fine">Chưa có.</td></tr>'}</table></div>`;
+    ${d.recent.map((r) => `<tr><td>${find(r.code)}</td><td>${KIND[r.kind]}</td><td>${RSTAT[r.status] || r.status}${r.sla_owner === 'jega' ? ' · Flexfit' : ''}</td><td>${dt(r.notified_at)}</td><td>${dt(r.deadline_at)}</td><td>${dt(r.responded_at)}</td></tr>`).join('') || '<tr><td colspan="6" class="fine">Chưa có.</td></tr>'}</table></div>`;
 }
 
 function recipChips(list) {
-  return (list || []).map((x) => `<span class="rcp ${x.status}">${esc(x.name)} · ${RSTAT[x.status] || x.status}${x.status === 'pending' ? ` · hạn ${dt(x.deadlineAt)}` : ''}${x.slaOwner === 'jega' && x.status === 'pending' ? ' · JEGA gọi' : ''}</span>`).join(' ');
+  return (list || []).map((x) => `<span class="rcp ${x.status}">${esc(x.name)} · ${RSTAT[x.status] || x.status}${x.status === 'pending' ? ` · hạn ${dt(x.deadlineAt)}` : ''}${x.slaOwner === 'jega' && x.status === 'pending' ? ' · Flexfit gọi' : ''}</span>`).join(' ');
 }
 function requests(d) {
   const f = AD.f.requests;
@@ -531,7 +531,7 @@ function requestRow(r) {
   const time = Number.isFinite(minutes) ? (minutes <= 0 ? 'Trễ ' : 'Còn ') + (Math.abs(minutes) < 60 ? Math.abs(minutes) + ' phút' : Math.floor(Math.abs(minutes) / 60) + ' giờ ' + Math.abs(minutes) % 60 + ' phút') : '';
   return `<article class="card"><div class="row between"><a href="#/admin/requests/${esc(r.id)}"><strong>${esc(r.code || r.id.slice(0, 8))} · ${esc(KIND[r.kind] || r.kind)}</strong></a><span class="tag ${late ? 'bad' : next || !responded ? 'warn' : 'ok'}">${status}</span></div>
     <p>${esc(r.accountName || 'Khách')}${r.email ? ' · ' + find(r.email) : ''}${r.lead?.city ? ' · ' + esc(r.lead.city) : ''}</p>
-    ${next ? `<p><strong>${next.slaOwner === 'jega' ? 'JEGA phụ trách' : esc(next.name || 'Đối tác') + ' phụ trách'}</strong>${time ? ' · ' + time + ' · hạn ' + dt(next.deadlineAt) : ''}</p>` : ''}
+    ${next ? `<p><strong>${next.slaOwner === 'jega' ? 'Flexfit phụ trách' : esc(next.name || 'Đối tác') + ' phụ trách'}</strong>${time ? ' · ' + time + ' · hạn ' + dt(next.deadlineAt) : ''}</p>` : ''}
     <small class="fine">Tạo ${dt(r.createdAt)}${r.mode ? ' · ' + esc(MODE[r.mode] || r.mode) : ''}</small> ${srcTag(r.src)}
     ${recipients.length ? `<details><summary>Đơn vị nhận (${recipients.length})</summary><div class="recips">${recipChips(recipients)}</div></details>` : ''}</article>`;
 }
@@ -539,17 +539,17 @@ function reqDetail(d) {
   const r = d.request, l = r.lead || {};
   return `<a class="back" href="#/admin/requests">← Yêu cầu</a><h1>${esc(r.code || r.id.slice(0, 8))} · ${KIND[r.kind]}${r.mode ? ' · ' + MODE[r.mode] : ''}</h1>
   <div class="grid2"><div class="card"><h3>Khách</h3><p>${r.account_id ? `<code>${find(r.account_id, r.account_id.slice(0, 8))}</code> ` : ''}${esc(r.account_name || '')} ${r.email ? find(rv('request', r.id, 'email', r.email)) : '(khách chưa đăng nhập)'} ${esc(rv('request', r.id, 'account_phone', r.account_phone) || '')}${revealBtn('request', r.id, r.email, r.account_phone, r.contact?.phone, r.contact?.email)}</p>
-      <p class="fine">Liên hệ khách cho phép chia sẻ: ${r.contact ? ((c) => esc([c.name, c.phone, c.email, c.address].filter(Boolean).join(' · ')))(rv('request', r.id, 'contact', r.contact) || r.contact) : 'không — liên hệ qua JEGA'}</p>
+      <p class="fine">Liên hệ khách cho phép chia sẻ: ${r.contact ? ((c) => esc([c.name, c.phone, c.email, c.address].filter(Boolean).join(' · ')))(rv('request', r.id, 'contact', r.contact) || r.contact) : 'không — liên hệ qua Flexfit'}</p>
       <p class="fine">${[l.homeType, l.area && l.area + ' m²', l.city, l.style, Array.isArray(l.budget) && `${l.budget[0]}–${l.budget[1]} triệu`, l.timeline].filter(Boolean).map(esc).join(' · ')}</p>
       ${r.note ? `<p>Lời nhắn: ${esc(r.note)}</p>` : ''}${(r.items || []).length ? `<p class="fine">${r.items.length} hạng mục báo giá</p>` : ''}
       ${r.home_id ? `<p><a href="#/admin/homes/${esc(r.home_id)}">Xem hồ sơ nhà →</a></p>` : ''}
       <h3>Trao đổi với khách</h3><form data-form="adContactNote" class="mini"><input type="hidden" name="id" value="${esc(r.id)}">
       <label>Nội dung trao đổi nội bộ<textarea name="note" rows="3" maxlength="2000" required placeholder="Ghi kết quả liên hệ, việc tiếp theo và thời gian đã hẹn."></textarea></label><button class="small">Lưu trao đổi</button></form>
       ${(d.notes || []).map((n) => `<div class="vrow"><small>${dt(n.at)} · ${esc(n.name || 'Nhân viên')}</small><p style="white-space:pre-wrap">${esc(n.note)}</p></div>`).join('')}</div>
-    <div class="card"><h3>Đơn vị nhận</h3>${d.recipients.map((x) => `<div class="vrow"><a href="#/admin/pros/${esc(x.proId)}">${esc(x.name)}</a> <span class="rcp ${x.status}">${RSTAT[x.status]}</span> <small>giao ${dt(x.notifiedAt)} · hạn ${dt(x.deadlineAt)}${x.respondedAt ? ' · phản hồi ' + dt(x.respondedAt) : ''} · ${x.slaOwner === 'jega' ? 'JEGA chịu SLA' : 'đối tác chịu SLA'}</small>
+    <div class="card"><h3>Đơn vị nhận</h3>${d.recipients.map((x) => `<div class="vrow"><a href="#/admin/pros/${esc(x.proId)}">${esc(x.name)}</a> <span class="rcp ${x.status}">${RSTAT[x.status]}</span> <small>giao ${dt(x.notifiedAt)} · hạn ${dt(x.deadlineAt)}${x.respondedAt ? ' · phản hồi ' + dt(x.respondedAt) : ''} · ${x.slaOwner === 'jega' ? 'Flexfit chịu SLA' : 'đối tác chịu SLA'}</small>
         ${x.status === 'pending' ? `<form data-form="adRespond" class="mini"><input type="hidden" name="id" value="${esc(r.id)}"><input type="hidden" name="proId" value="${esc(x.proId)}"><input name="message" required placeholder="Đã gọi đơn vị, kết quả…" aria-label="Ghi nhận cuộc gọi"><button class="small">Ghi phản hồi thay</button></form>` : ''}</div>`).join('') || '<p class="fine">Chưa có.</p>'}
       ${r.status === 'sent' ? `<form data-form="adAssign" class="row"><input type="hidden" name="id" value="${esc(r.id)}"><input name="proId" required placeholder="Mã đối tác (vd ex-957) — tìm ở ô Tìm mọi thứ" aria-label="Mã đối tác"><button class="small">Giao thêm</button></form>` : ''}</div></div>
-  <div class="grid2"><div class="card"><h3>Phản hồi</h3>${d.responses.map((x) => `<div class="reply"><b>${esc(x.name)}</b> <small>${dt(x.at)}${x.body?.byJega ? ' · JEGA ghi thay' : ''}</small><p>${esc(x.body?.message || (x.body?.quote ? 'Báo giá' : ''))}</p></div>`).join('') || '<p class="fine">Chưa có.</p>'}</div>
+  <div class="grid2"><div class="card"><h3>Phản hồi</h3>${d.responses.map((x) => `<div class="reply"><b>${esc(x.name)}</b> <small>${dt(x.at)}${x.body?.byJega ? ' · Flexfit ghi thay' : ''}</small><p>${esc(x.body?.message || (x.body?.quote ? 'Báo giá' : ''))}</p></div>`).join('') || '<p class="fine">Chưa có.</p>'}</div>
     <div class="card"><h3>Dòng thời gian</h3><ul class="log">${d.events.map((e) => `<li>${dt(e.at)} · ${esc(e.kind)}${e.proId ? ' · ' + esc(e.proId) : ''}</li>`).join('')}</ul></div></div>`;
 }
 
@@ -564,7 +564,7 @@ function homes(d) {
 function homeDetail(d) {
   const f = d.home.facts || {};
   return `<a class="back" href="#/admin/homes">← Hồ sơ nhu cầu khách</a><h1>${esc(d.home.name || 'Ngôi nhà')}</h1><p>${esc(d.home.account_name || '')} ${d.home.email ? find(rv('home', d.home.id, 'email', d.home.email)) : ''} ${esc(rv('home', d.home.id, 'phone', d.home.phone) || '')}${revealBtn('home', d.home.id, d.home.email, d.home.phone)}</p>
-  <div class="card"><h3>JEGA đã biết</h3><dl class="lspec">${Object.entries(f).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(Array.isArray(v?.value) ? v.value.join(', ') : typeof v?.value === 'object' ? JSON.stringify(v.value) : v?.value ?? '')}</dd></div>`).join('')}</dl></div>
+  <div class="card"><h3>Flexfit đã biết</h3><dl class="lspec">${Object.entries(f).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(Array.isArray(v?.value) ? v.value.join(', ') : typeof v?.value === 'object' ? JSON.stringify(v.value) : v?.value ?? '')}</dd></div>`).join('')}</dl></div>
   <div class="card"><h3>Yêu cầu</h3>${d.requests.map((x) => `<div class="vrow"><a href="#/admin/requests/${x.request.id}">${esc(x.request.code || x.request.id.slice(0, 8))}</a> · ${KIND[x.request.kind]} <div class="recips">${recipChips(x.recipients)}</div></div>`).join('') || '<p class="fine">Chưa có.</p>'}</div>`;
 }
 
@@ -576,7 +576,7 @@ const accountColumns = [
   ['created', 'Ngày tạo', (a) => accountTime(a.createdAt), true],
   ['login', 'Đăng nhập', (a) => accountTime(a.lastLoginAt), true],
   ['id', 'Mã tài khoản', (a) => `<code>${find(a.id, a.id.slice(0, 8))}</code>`],
-  ['source', 'Nguồn', (a) => esc(!a.src || a.src === 'jega' ? 'JEGA' : AD.partnerNames[a.src] || a.src)],
+  ['source', 'Nguồn', (a) => esc(!a.src || a.src === 'jega' ? 'Flexfit' : AD.partnerNames[a.src] || a.src)],
   ['status', 'Trạng thái', (a) => a.disabledAt ? 'Đã khóa' : 'Hoạt động'],
   ['locked', 'Ngày khóa', (a) => accountTime(a.disabledAt)],
 ];
@@ -623,12 +623,12 @@ function accounts(d) {
   ${d.accounts.map((a) => `<tr class="${a.disabledAt ? 'off' : ''}"><td>${find(rv('account', a.id, 'email', a.email) || rv('account', a.id, 'phone', a.phone))}${srcTag(a.src)}</td><td>${esc(a.name || '')} ${esc(rv('account', a.id, 'phone', a.phone) || '')}${revealBtn('account', a.id, a.email, a.phone)}</td><td>${a.roles.map(esc).join(', ')}${a.pros ? ` · <a href="#/admin/pros/${esc(a.pros[0])}">hồ sơ</a>` : ''}</td>
     <td>${a.homes ? `<a href="#/admin/homes" data-a="adFilter" data-args="${attr({ view: 'homes', k: 'q', value: acctKey(a), go: true })}">${a.homes}</a>` : 0}</td>
     <td>${a.requests ? `<a href="#/admin/requests" data-a="adFilter" data-args="${attr({ view: 'requests', k: 'q', value: acctKey(a), go: true })}">${a.requests}</a>` : 0}</td>${columns(a)}
-    <td>${OPS() ? (a.roles.includes('admin') || a.roles.includes('ops') ? '<small class="fine">Đội JEGA</small>' : `<form data-form="adLock" class="row"><input type="hidden" name="id" value="${a.id}"><input type="hidden" name="disabled" value="${a.disabledAt ? 'false' : 'true'}"><input name="reason" required maxlength="200" placeholder="Lý do ${a.disabledAt ? 'mở' : 'khóa'}" aria-label="Lý do"><button class="tiny ${a.disabledAt ? '' : 'ghost'}">${a.disabledAt ? 'Mở khóa' : 'Khóa'}</button></form>`) : `<form data-form="adRoles" class="row"><input type="hidden" name="id" value="${a.id}"><label class="check"><input type="checkbox" name="pro" ${a.roles.includes('pro') ? 'checked' : ''}> Pro</label><label class="check"><input type="checkbox" name="ops" ${a.roles.includes('ops') ? 'checked' : ''}> Vận hành</label><label class="check"><input type="checkbox" name="admin" ${a.roles.includes('admin') ? 'checked' : ''}> Admin</label><label class="check"><input type="checkbox" name="disabled" ${a.disabledAt ? 'checked' : ''}> Khóa</label><button class="tiny">Lưu</button></form><details><summary style="cursor:pointer;font-size:12px">Sửa tên/SĐT</summary><form data-form="adAccountInfo" class="row"><input type="hidden" name="id" value="${a.id}"><input name="name" value="${esc(a.name || '')}" maxlength="100" placeholder="Họ tên" aria-label="Họ tên"><input name="phone" value="${esc(a.phone || '')}" inputmode="tel" placeholder="SĐT (để trống = xóa)" aria-label="SĐT"><button class="tiny">Lưu</button></form></details>`}</td></tr>`).join('') || '<tr><td colspan="12" class="fine">Không có.</td></tr>'}</table></div>
+    <td>${OPS() ? (a.roles.includes('admin') || a.roles.includes('ops') ? '<small class="fine">Đội Flexfit</small>' : `<form data-form="adLock" class="row"><input type="hidden" name="id" value="${a.id}"><input type="hidden" name="disabled" value="${a.disabledAt ? 'false' : 'true'}"><input name="reason" required maxlength="200" placeholder="Lý do ${a.disabledAt ? 'mở' : 'khóa'}" aria-label="Lý do"><button class="tiny ${a.disabledAt ? '' : 'ghost'}">${a.disabledAt ? 'Mở khóa' : 'Khóa'}</button></form>`) : `<form data-form="adRoles" class="row"><input type="hidden" name="id" value="${a.id}"><label class="check"><input type="checkbox" name="pro" ${a.roles.includes('pro') ? 'checked' : ''}> Pro</label><label class="check"><input type="checkbox" name="ops" ${a.roles.includes('ops') ? 'checked' : ''}> Vận hành</label><label class="check"><input type="checkbox" name="admin" ${a.roles.includes('admin') ? 'checked' : ''}> Admin</label><label class="check"><input type="checkbox" name="disabled" ${a.disabledAt ? 'checked' : ''}> Khóa</label><button class="tiny">Lưu</button></form><details><summary style="cursor:pointer;font-size:12px">Sửa tên/SĐT</summary><form data-form="adAccountInfo" class="row"><input type="hidden" name="id" value="${a.id}"><input name="name" value="${esc(a.name || '')}" maxlength="100" placeholder="Họ tên" aria-label="Họ tên"><input name="phone" value="${esc(a.phone || '')}" inputmode="tel" placeholder="SĐT (để trống = xóa)" aria-label="SĐT"><button class="tiny">Lưu</button></form></details>`}</td></tr>`).join('') || '<tr><td colspan="12" class="fine">Không có.</td></tr>'}</table></div>
   </div>${pager('accounts', d.accounts.length)}`;
 }
 function sla(d) {
   return `<div class="row between"><h1>Uy tín & SLA</h1>${btn('Quét SLA ngay', 'adSweep', {}, 'small ghost')}</div>
-  <p class="notice">Đối tác phải phản hồi khách trong <b>${net.slaHours} giờ làm việc</b> (T2–T6 8:00–17:30, T7 8:00–12:00, nghỉ CN và ngày lễ). Quá hạn: mất slot, giảm điểm uy tín. Hồ sơ chưa có người nhận: JEGA gọi thay, không trừ uy tín đối tác.</p>
+  <p class="notice">Đối tác phải phản hồi khách trong <b>${net.slaHours} giờ làm việc</b> (T2–T6 8:00–17:30, T7 8:00–12:00, nghỉ CN và ngày lễ). Quá hạn: mất slot, giảm điểm uy tín. Hồ sơ chưa có người nhận: Flexfit gọi thay, không trừ uy tín đối tác.</p>
   <p class="fine">Lần quét này: ${d.sweep.expired ?? 0} người nhận chuyển sang quá hạn.</p>
   <table class="tbl"><tr><th>Đối tác</th><th>Trễ SLA</th><th>Đúng hạn</th><th>Đang chờ</th></tr>${d.pros.map((p) => `<tr><td><a href="#/admin/pros/${esc(p.id)}">${esc(p.name)}</a></td><td>${p.slaMisses}</td><td>${p.responses}</td><td>${p.pending}</td></tr>`).join('') || '<tr><td colspan="4" class="fine">Chưa có dữ liệu.</td></tr>'}</table>`;
 }

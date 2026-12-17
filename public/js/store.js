@@ -39,7 +39,7 @@ function blankHome(name = 'Nhà tôi') {
   };
   ensureConversations(h);return h;
 }
-// Bước Tìm người làm: phương án khách chọn và trạng thái slot (xem lead-access.js). Mặc định PA2 — JEGA gợi ý 3 đơn vị.
+// Bước Tìm người làm: phương án khách chọn và trạng thái slot (xem lead-access.js). Mặc định PA2 — Đã gửi cho Flexfit.
 export const blankExperts = () => ({ mode: 'jega', picked: false, confirmed: false, partnerType: 'any', chosen: [], registered: [], declined: [], at: null });
 export function fact(value, source = 'user', extra = {}) {
   return { value, source, confidence: source === 'user' ? 1 : extra.confidence ?? 0.5, confirmed: source === 'user', at: Date.now(), ...extra };
@@ -154,7 +154,7 @@ export function undoTurn(id, h = home()) {
   if (!turn || turn.undone) return { applied: 0, skipped: 0 };
   const out = reverseChanges(h, turn.patches);
   turn.undone = true;
-  h.changelog.push({ id: uid('chg'), at: Date.now(), label: 'Hoàn tác lượt JEGA', via: 'button', undoable: false });
+  h.changelog.push({ id: uid('chg'), at: Date.now(), label: 'Hoàn tác thao tác của trợ lý', via: 'button', undoable: false });
   touch('state', h);
   return out;
 }
@@ -175,10 +175,10 @@ export function mutate(label, meta, fn) {
 export function canUndo() { return (undoStack[home().id] || []).length > 0 || !!home().turns?.some(t=>t.state!=='running' && !t.undone && t.patches.length); }
 export function undo(via = 'button') {
   const h = home(); const st = undoStack[h.id] || [];
-  if(via==='chat'){const turn=h.turns?.findLast(t=>t.conversationId===conversation(h).id && t.state!=='running' && !t.undone && t.patches.length);return turn?{label:'Lượt JEGA',...undoTurn(turn.id,h)}:null;}
+  if(via==='chat'){const turn=h.turns?.findLast(t=>t.conversationId===conversation(h).id && t.state!=='running' && !t.undone && t.patches.length);return turn?{label:'Lượt Flexfit',...undoTurn(turn.id,h)}:null;}
   const turn=h.turns?.findLast(t=>t.state!=='running' && !t.undone && t.patches.length);
   const previous=h.changelog.find(c=>c.id===st.at(-1)?.logId);
-  if(turn && (!previous || turn.at>=previous.at))return {label:'Lượt JEGA',...undoTurn(turn.id,h)};
+  if(turn && (!previous || turn.at>=previous.at))return {label:'Lượt Flexfit',...undoTurn(turn.id,h)};
   const last = st.pop(); if (!last) return null;
   const restored = JSON.parse(last.snap);
   // Khóa thêm sau ảnh chụp (vd. opened, agent, intakeIds) cũng phải gỡ, không thì hoàn tác chỉ được một nửa.
@@ -239,8 +239,8 @@ export function journey(h = home()) {
     let status = 'todo', detail = '';
     if (m.id === 'experts') {
       const e = h.flows.experts || {};
-      if (e.confirmed) { status = 'done'; detail = { self: 'Tôi tự chọn', jega: 'JEGA gợi ý 3 đơn vị', open: 'Để đơn vị tự đăng ký' }[e.mode] || ''; }
-      else if (h.opened?.experts) { status = 'doing'; detail = 'Chưa gửi nhu cầu tới chuyên gia'; }
+      if (e.confirmed) { status = 'done'; detail = { self: 'Tôi tự chọn', jega: 'Đã gửi cho Flexfit', open: 'Để đơn vị tự đăng ký' }[e.mode] || ''; }
+      else if (h.opened?.experts) { status = 'doing'; detail = 'Chưa gửi nhu cầu cho Flexfit'; }
     } else if (m.id === 'tryon' && !latest('tryon', h)) {
       if (h.opened?.tryon || h.opened?.materials || h.flows.tryon.roomId) { status = 'doing'; detail = 'Đang xem sản phẩm'; }
     } else if (m.id === 'render' && latest('render', h) && !latest('render', h).data?.ai) {
@@ -263,7 +263,7 @@ export function journey(h = home()) {
       if (v) { status = isStale(kind, h) ? 'stale' : 'done'; detail = status === 'stale' ? 'Đầu vào đã thay đổi' : `${h.selectedResults?.[kind] ? 'Đã chọn · ' : 'Đã có kết quả · '}Đã lưu ${new Date(v.at).toLocaleDateString('vi-VN')}`; }
       else if (startedFlow(kind, h)) { status = 'doing'; detail = 'Đang làm dở'; }
     }
-    if (status !== 'done' && status !== 'stale' && manual) { status = manual === 'skipped' ? 'skipped' : 'confirmed'; detail = manual === 'skipped' ? 'Đã bỏ qua' : 'Khách xác nhận đã có — JEGA chưa kiểm tra'; }
+    if (status !== 'done' && status !== 'stale' && manual) { status = manual === 'skipped' ? 'skipped' : 'confirmed'; detail = manual === 'skipped' ? 'Đã bỏ qua' : 'Khách xác nhận đã có — chưa được kiểm tra'; }
     return { ...m, status, detail };
   });
 }

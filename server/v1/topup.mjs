@@ -51,7 +51,7 @@ export async function createOrder(ctx, pro, body) {
 // Gói NCC tháng (giá admin đặt ở trang Nhà cung cấp): trả xong → đặt lại credit gói + cộng 1 tháng (supplier.applyPlan).
 export async function createPlanOrder(ctx, pro) {
   const s = await planSettings();
-  if (!s.today.price) fail(409, 'plan_unpriced', 'JEGA chưa mở bán gói NCC — liên hệ JEGA để kích hoạt.');
+  if (!s.today.price) fail(409, 'plan_unpriced', 'Flexfit chưa mở bán gói NCC — liên hệ Flexfit để kích hoạt.');
   return makeOrder(ctx, pro, { id: PLAN_PACK, name: 'NCC thang', credits: s.credits, price: s.today.price });
 }
 // Đơn đã giữ chỗ nhưng chưa có link (lần gọi PayOS trước lỗi): hỏi PayOS để gỡ kẹt thay vì chặn khách tới gần hết hạn QR.
@@ -73,7 +73,7 @@ async function resolveUnconfirmed(order) {
 }
 
 async function makeOrder(ctx, pro, pack, retried = false) {
-  if (!payosReady()) fail(503, 'payos_off', 'Nạp qua QR đang tạm tắt — liên hệ JEGA để nạp bằng chuyển khoản.');
+  if (!payosReady()) fail(503, 'payos_off', 'Nạp qua QR đang tạm tắt — liên hệ Flexfit để nạp bằng chuyển khoản.');
   await ensureTopup();
   const { order, reused } = await tx(async (t) => {
     await t.q("select pg_advisory_xact_lock(hashtext('payos-order'), hashtext($1))", [`${pro.id}:${pack.id}`]);
@@ -98,7 +98,7 @@ async function makeOrder(ctx, pro, pack, retried = false) {
     const state = retried ? 'unknown' : await resolveUnconfirmed(order);
     if (state === 'closed') return makeOrder(ctx, pro, pack, true);
     if (state === 'paid') return { order: orderView(await one('select * from credit_orders where order_code = $1', [order.order_code])) };
-    fail(409, 'payos_create_unconfirmed', 'JEGA đang xác nhận đơn đã tạo. Bạn kiểm tra mục Credit trước khi tạo mã mới.');
+    fail(409, 'payos_create_unconfirmed', 'Flexfit đang xác nhận đơn đã tạo. Bạn kiểm tra mục Credit trước khi tạo mã mới.');
   }
   const code = Number(order.order_code);
   const expires = new Date(order.expires_at);

@@ -25,7 +25,7 @@ import * as PA from './partner-admin.mjs';
 import * as PO from './portal.mjs';
 import * as NCC from './supplier.mjs';
 import * as CB from './combo.mjs';
-import { sendMail, siteUrl } from '../mail.mjs';
+import { sendMail, mailSiteUrl as siteUrl } from '../mail.mjs';
 import { withPartner } from '../usage.mjs';
 
 const R = [];

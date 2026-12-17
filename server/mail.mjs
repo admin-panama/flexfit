@@ -7,6 +7,7 @@ export const isProduction = () => process.env.VERCEL_ENV === 'production' || pro
 // Preview/production trên Vercel đều chạy HTTPS và có log chung → không bao giờ in mã đăng nhập ra log.
 export const isDeployed = () => !!process.env.VERCEL || isProduction();
 
+export const mailSiteUrl = () => 'https://flexfit-standalone.vercel.app';
 export const outbox = [];   // bản sao thư gửi ở chế độ thử (kiểm thử đọc mã từ đây)
 
 export async function sendMail({ to, subject, text, html }) {
@@ -20,7 +21,7 @@ export async function sendMail({ to, subject, text, html }) {
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ from: process.env.MAIL_FROM, to: [to], subject, text, html: html || undefined }),
+    body: JSON.stringify({ from: process.env.MAIL_FROM.replace(/^.*?(?=<[^<>]+>$)/, 'Flexfit '), to: [to], subject, text, html: html || undefined }),
     signal: AbortSignal.timeout(15000),
   });
   if (!r.ok) { const e = new Error('mail_failed: ' + r.status); e.code = 'mail_failed'; throw e; }

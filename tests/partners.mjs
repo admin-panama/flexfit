@@ -249,7 +249,7 @@ await test('Email: khách nhận thư mang tên Flexfit; người quản trị F
   const r = await g.post('requests?p=flexfit', { kind: 'consult', code: 'RQ-FF2', home: home('ff-home-2'), recipients: [{ proId: 'ex-ff' }], contact: { name: 'Anh Nam', phone: '0912000222', email: 'nam@khach.test' }, ...consent });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   const toCustomer = outbox.find((m) => m.to === 'nam@khach.test');
-  assert.match(toCustomer.subject, /^Flexfit đã nhận/); assert.match(toCustomer.text, /Powered by JEGA Living/); assert.match(toCustomer.text, /\/flexfit#\/help\//);
+  assert.match(toCustomer.subject, /^Flexfit đã nhận/); assert.match(toCustomer.text, /Flexfit/); assert.doesNotMatch(toCustomer.text + toCustomer.subject, /JEGA/i); assert.match(toCustomer.text, /\/flexfit#\/help\//);
   assert.ok(outbox.some((m) => m.to === 'sale@flexfit.test' && /\[Flexfit\] Khách mới/.test(m.subject)));
   const { digest } = await import('../server/v1/portal.mjs');
   const { sendMail, siteUrl } = await import('../server/mail.mjs');

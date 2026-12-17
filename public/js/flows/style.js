@@ -6,7 +6,7 @@ import { STYLE_QUESTIONS, STYLE_STEPS as SEQ, INSPIRATION, FLEXFIT_PROJECTS, PAL
 import { stylePortrait, briefText, homeLine, FENGSHUI, fengshuiFor, menhOf } from '../engines.js';
 import { esc, btn, attr, img, when, download, iconBtn, autoSaved } from '../ui.js';
 import { fbBar } from '../feedback.js';
-import { nextStep } from '../cta.js?v=20261215-cta-label-flexfit';
+import { nextStep } from '../cta.js?v=20261217-style-label';
 import { shareBtn } from '../share.js';
 import { homeMap, dobInputs } from './homemap.js';
 import { partner } from '../partner.js';
@@ -57,17 +57,17 @@ const small = (f) => (/^assets\/styles3d\/[\w-]+\.jpg$/.test(f) ? f.replace(/\.j
 function prefetchNext(key) {
   if (typeof window === 'undefined' || fetched.has(key)) return;
   fetched.add(key);
-  const files = key === 'feeling' ? STYLE_QUESTIONS[0].options.map((p) => p.file || px(p.photo, 500))
+  const files = key === 'feeling' ? STYLE_QUESTIONS[0].options.map((p) => p.file || px(p.photo))
     : key === 'photos' ? FLEXFIT_PROJECTS.map((p) => p.file)
     : key === 'palette' ? PALETTES.map((p) => p.file || px(p.photo))
     : key === 'dislike' ? Object.values(STYLES).map((x) => x.moodboard).filter(Boolean) : [];
   if (!files.length) return;
-  const go = () => files.forEach((f) => { const i = new Image(); i.decoding = 'async'; i.src = small(f); });
+  const go = () => files.forEach((f) => { const i = new Image(); i.decoding = 'async'; i.src = key === 'feeling' ? f : small(f); });
   (window.requestIdleCallback || ((fn) => setTimeout(fn, 600)))(go);
 }
 
 function navBar(qid, canNext = true) {
-  return `<div class="actions-bar">${iconBtn('Quay lại', 'styleNav', { dir: -1 }, 'back', 'ghost')}${btn(qid === 'palette' ? 'Xem gợi ý →' : 'Tiếp tục →', 'styleNav', { dir: 1 }, canNext ? 'primary' : '')}</div>`;
+  return `<div class="actions-bar">${btn(qid === 'palette' ? 'Xem gợi ý →' : 'Tiếp tục →', 'styleNav', { dir: 1 }, canNext ? 'primary' : '')}</div>`;
 }
 
 // Câu hỏi bằng ảnh: khách chọn theo cảm giác, không phải đọc chữ.
@@ -77,7 +77,14 @@ function question(h, q) {
   let opts = '';
   if (q.kind === 'cards') {
     const options = q.options;
-    opts = `<div class="qcards">${options.map((o) => `<button class="qcard photo ${on(o.v) ? 'on' : ''}" data-a="styleAnswer" data-args="${attr({ q: q.id, v: o.v })}">${img(o.file || px(o.photo, 500), o.label)}<span>${esc(o.label)}</span></button>`).join('')}</div>`;
+    opts = `<div class="qcards feeling-grid">${options.map((o) => `
+      <div class="feeling-option">
+        <button class="qcard photo ${on(o.v) ? 'on' : ''}" aria-pressed="${on(o.v)}" data-a="styleAnswer" data-args="${attr({ q: q.id, v: o.v })}">
+          <img draggable="false" title="Nhấn giữ để xem ảnh lớn" src="${esc(o.file || px(o.photo))}" alt="" decoding="async">
+          <span>${esc(o.label)}</span>
+        </button>
+
+      </div>`).join('')}</div>`;
   }
   if (q.kind === 'photos') {
     const n = Array.isArray(a) ? a.length : 0;
@@ -87,7 +94,8 @@ function question(h, q) {
   if (q.kind === 'multi') opts = `<div class="chips">${q.options.map((o) => `<button class="chip ${on(o.v) ? 'on' : ''}" data-a="styleAnswer" data-args="${attr({ q: q.id, v: o.v, multi: true })}" aria-pressed="${on(o.v)}">${esc(o.label)}</button>`).join('')}</div>`;
   if (q.kind === 'palette') opts = `<div class="pals">${PALETTES.map((p) => `<button class="pal ${on(p.v) ? 'on' : ''}" data-a="styleAnswer" data-args="${attr({ q: 'palette', v: p.v })}"><span class="sw">${p.colors.map((c) => `<i style="background:${c}"></i>`).join('')}</span><b>${esc(p.label)}</b></button>`).join('')}</div>`;
   const stepNum = SEQ.indexOf(q.id) + 1;
-  return `<div class="qbox"><small class="eyebrow">Bước ${stepNum} / 3</small><h2>${esc(q.q)}</h2>${opts}</div>${navBar(q.id)}`;
+  const back = stepNum > 1 ? `<div class="row">${btn('Quay lại', 'styleNav', { dir: -1 }, 'small')}</div>` : '';
+  return `<div class="qbox">${back}<small class="eyebrow">Bước ${stepNum} / 3</small><h2>${esc(q.q)}</h2>${opts}</div>${navBar(q.id)}`;
 }
 
 const fsOf = (h) => { const f = h.flows.style.answers.fengshui; return f && f.on ? fengshuiFor(f.element, f.year) : null; };

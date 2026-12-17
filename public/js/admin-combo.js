@@ -289,7 +289,7 @@ function renderVouchersTab(d) {
     </div>`}
     <table class="tbl" style="margin-top:12px">
       <tr><th>Phạm vi</th><th>Đối tượng</th><th>Ưu đãi</th><th>Điều kiện</th><th>Hạn</th><th>Người đặt</th></tr>
-      ${d.vouchers.map((v) => `<tr><td>${esc(v.scope)}</td><td><code>${esc(v.refId)}</code></td><td><b>${esc(v.label)}</b></td><td>${esc(v.conditions || '—')}</td><td>${v.validDays} ngày</td><td>${esc(v.setBy)}</td></tr>`).join('') || '<tr><td colspan="6" class="fine">Chưa đặt voucher nào (đang dùng mặc định "Ưu đãi riêng cho khách JEGA").</td></tr>'}
+      ${d.vouchers.map((v) => `<tr><td>${esc(v.scope)}</td><td><code>${esc(v.refId)}</code></td><td><b>${esc(v.label)}</b></td><td>${esc(v.conditions || '—')}</td><td>${v.validDays} ngày</td><td>${esc(v.setBy)}</td></tr>`).join('') || '<tr><td colspan="6" class="fine">Chưa đặt voucher nào (đang dùng mặc định "Ưu đãi riêng cho khách Flexfit").</td></tr>'}
     </table>`;
 }
 

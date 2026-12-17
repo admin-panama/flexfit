@@ -320,3 +320,18 @@ Mobile survey v11 uses remaining shell height and max-content answer rows. Build
 Mobile survey v12 hides CTA and bottom tabs only while ff-chat is present. Production dpl_7AJ2ihvfGi3i6ZSbdJPxbjUY3ZFU. Build and tests passed.
 Flexfit experts portfolio cycles every 5s. Simulated 63 entries, wrap, pause. Production dpl_FmeXfjAbBkMQPp8v2ZPNPqqtoW9b.
 Mobile top bar shows journey button with count and stale indicator, no thumbnails. Build and tests passed. Production dpl_3x7JA1ZqL52nzh1rf8iMeaZKRzuS.
+2026-12-17 Lead follow-up form and duplicate protection deployed dpl_Bxmi9jkyHtr9vdoAahQ1ywEruRUL. Build and tests passed. No production lead created.
+2026-12-17 Flexfit profile: residential filter, original titles and fullscreen gallery. 44 projects, 40 multi-image. Build and tests passed. Production dpl_CixuqWwLds3Xmy3Qt3nM7P4x85x9.
+2026-12-17 Optional location in contact row, full-width note, styled upload and compact desktop project card. Production dpl_z5FCnZ3LgxFyVrpGSNDxKpbCKKRM. Build and tests passed.
+2026-12-17 Desktop lead layout v18: narrow single-column fields, profile above full 5:4 gallery. Production READY.
+Desktop inquiry v19: profile aligned with title, gallery aligned with form and capped by viewport. Production READY.
+v20 fixed invalid nested :has selector. Production IAB 1280x720 form and image both at y195. Local start failed on missing accounts.username.
+Inquiry2 production: progress in form outside gallery, fixed CTA hidden on experts and brief. Build/tests passed. IAB 390px verified only form submit.
+v21 desktop profile and gallery share themed border and rounded corners. Production READY.
+v22 desktop inquiry title in left form, back below logo. Production IAB verified both cards start y102.
+v23 desktop inquiry cards stretch equally. Production verified matching top and bottom at 1280x720 and 1920x1080.
+2026-12-17 copy1 deployed. Customer CTAs, notices, sharing, contact consent and voucher copy reviewed against flexfit-copy-audit (pre-change). Retain legal operator and co-brand attribution. Build/test passed, eight production HTTP checks passed. No live email sent.
+Style feeling1 production: 3:2 contain, max 1200, 3/2 columns, independent preview. Build/tests and 9 production assets verified. IAB unavailable for interaction.
+Notices1 production READY. Flexfit labels for customer, partner, admin, SMS and mail templates. Separate mailSiteUrl for mail links, preserved OAuth and payment settings. Build and tests passed including customer mail assertion. No real notifications sent.
+Style hold1 production: removed zoom buttons and added 550ms press on image. Build and tests passed.
+Style back1 production: text back above step 2 and 3. No redundant back on step 1. Build/tests passed.

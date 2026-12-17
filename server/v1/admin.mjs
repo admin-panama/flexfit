@@ -4,7 +4,7 @@ import { lastReport as lastKeyReport } from '../key-health.mjs';
 import { fail, str, list, int, json, isUuid, sha, token, email as cleanEmail, phone as cleanPhone, audit, managerAccount } from './util.mjs';
 import { addRecipient, event, refillJega, ledger, balance, sweepSla, setStage, VISIBLE_SQL } from './core.mjs';
 import { requestView, requestViews } from './customer.mjs';
-import { sendMail, siteUrl } from '../mail.mjs';
+import { sendMail, mailSiteUrl } from '../mail.mjs';
 import { businessHoursBetween } from '../sla.mjs';
 import { ensure as ensureUsage, visitorOf } from '../usage.mjs';
 import { adminList, settle, orderView } from './topup.mjs';
@@ -17,7 +17,7 @@ export function srcFilter(src, col, n, bare = false) {
   if (v === 'jega') return { sql: `${pre}(${col} is null or ${col} = 'jega')` };
   return /^[a-z0-9-]{1,30}$/.test(v) ? { sql: `${pre}${col} = $${n}`, arg: v } : { sql: '' };
 }
-export const needAdmin = (ctx) => { if (!ctx.account?.roles?.includes('admin')) fail(403, 'admin_only', 'Chỉ dành cho quản trị JEGA.'); return ctx.account; };
+export const needAdmin = (ctx) => { if (!ctx.account?.roles?.includes('admin')) fail(403, 'admin_only', 'Chỉ dành cho quản trị Flexfit.'); return ctx.account; };
 const CONTACT = ['chua_lien_he', 'da_lien_he', 'dong_y', 'tu_choi', 'sai_so'];
 const page = (qy) => ({ limit: Math.min(100, Math.max(1, int(qy.limit) || 50)), offset: Math.max(0, int(qy.offset) || 0) });
 const like = (v) => '%' + String(v).replace(/[\\%_]/g, (c) => '\\' + c) + '%';
@@ -314,9 +314,9 @@ export async function verifyPro(ctx, id, body) {
     return { p, to: to.map((x) => x.email) };
   });
   const text = approve
-    ? `Chào bạn,\n\nJEGA đã xác minh hồ sơ "${out.p.name}". Từ giờ khách hàng thấy hồ sơ của bạn trong danh bạ và JEGA bắt đầu giới thiệu khách phù hợp.\n\nXem hồ sơ: ${siteUrl()}/#/pro\n\nJEGA Living`
-    : `Chào bạn,\n\nJEGA chưa xác minh được hồ sơ "${out.p.name}". Cần bổ sung:\n${note}\n\nBạn tải thêm tài liệu ở ${siteUrl()}/#/pro — hồ sơ tự quay lại hàng chờ duyệt.\n\nJEGA Living`;
-  for (const em of out.to) await sendMail({ to: em, subject: approve ? 'Hồ sơ JEGA Pro đã được xác minh' : 'JEGA cần bạn bổ sung hồ sơ', text }).catch((e) => console.error('verify mail', e.message));
+    ? `Chào bạn,\n\nFlexfit đã xác minh hồ sơ "${out.p.name}". Từ giờ khách hàng thấy hồ sơ của bạn trong danh bạ và Flexfit bắt đầu giới thiệu khách phù hợp.\n\nXem hồ sơ: ${mailSiteUrl()}/#/pro\n\nFlexfit`
+    : `Chào bạn,\n\nFlexfit chưa xác minh được hồ sơ "${out.p.name}". Cần bổ sung:\n${note}\n\nBạn tải thêm tài liệu ở ${mailSiteUrl()}/#/pro — hồ sơ tự quay lại hàng chờ duyệt.\n\nFlexfit`;
+  for (const em of out.to) await sendMail({ to: em, subject: approve ? 'Hồ sơ Flexfit Pro đã được xác minh' : 'Flexfit cần bạn bổ sung hồ sơ', text }).catch((e) => console.error('verify mail', e.message));
   return { ok: true, approved: approve };
 }
 export async function serveDoc(ctx, id) {
@@ -345,10 +345,10 @@ export async function invite(ctx, id, body) {
     await audit(t, ctx, 'claim_invite', p.id, { email: em });
     return p;
   });
-  const link = `${siteUrl()}/#/claim/${tok}`;
+  const link = `${mailSiteUrl()}/#/claim/${tok}`;
   try {
-    await sendMail({ to: em, subject: p.ncc ? `Kích hoạt tài khoản nhà cung cấp "${p.name}" trên JEGA Living` : `Nhận hồ sơ "${p.name}" trên JEGA Living`,
-      text: p.ncc ? `Chào ${p.name},\n\nJEGA Living đang hiển thị ${Number(p.n || 0).toLocaleString('vi-VN')} mẫu sản phẩm của bạn cho chủ nhà đang làm nhà${p.waiting ? `, hiện có ${p.waiting} khách đang chờ báo giá` : ''}.\nBấm link dưới đây để kích hoạt tài khoản nhà cung cấp, xem yêu cầu và báo giá trực tiếp cho khách:\n\n${link}\n\nLink có hiệu lực 14 ngày.\n\nJEGA Living` : `Chào bạn,\n\nJEGA Living đang giới thiệu hồ sơ "${p.name}" tới chủ nhà có nhu cầu thiết kế, thi công.\nBạn bấm link dưới đây để nhận hồ sơ, cập nhật thông tin và chọn đồng ý hoặc không đồng ý để JEGA liên hệ, gửi khách cho bạn:\n\n${link}\n\nLink có hiệu lực 14 ngày. Nếu bạn không đồng ý, hồ sơ sẽ được ẩn khỏi danh bạ.\n\nJEGA Living` });
+    await sendMail({ to: em, subject: p.ncc ? `Kích hoạt tài khoản nhà cung cấp "${p.name}" trên Flexfit` : `Nhận hồ sơ "${p.name}" trên Flexfit`,
+      text: p.ncc ? `Chào ${p.name},\n\nFlexfit đang hiển thị ${Number(p.n || 0).toLocaleString('vi-VN')} mẫu sản phẩm của bạn cho chủ nhà đang làm nhà${p.waiting ? `, hiện có ${p.waiting} khách đang chờ báo giá` : ''}.\nBấm link dưới đây để kích hoạt tài khoản nhà cung cấp, xem yêu cầu và báo giá trực tiếp cho khách:\n\n${link}\n\nLink có hiệu lực 14 ngày.\n\nFlexfit` : `Chào bạn,\n\nFlexfit đang giới thiệu hồ sơ "${p.name}" tới chủ nhà có nhu cầu thiết kế, thi công.\nBạn bấm link dưới đây để nhận hồ sơ, cập nhật thông tin và chọn đồng ý hoặc không đồng ý để Flexfit liên hệ, gửi khách cho bạn:\n\n${link}\n\nLink có hiệu lực 14 ngày. Nếu bạn không đồng ý, hồ sơ sẽ được ẩn khỏi danh bạ.\n\nFlexfit` });
   } catch (e) { return { sent: false, link, reason: e.code || 'mail_failed' }; }   // admin vẫn copy link gửi qua Zalo được
   return { sent: true, link };
 }
@@ -445,7 +445,7 @@ async function opsLock(ctx, id, body) {
   return tx(async (t) => {
     const cur = await t.one('select id, roles from accounts where id = $1', [id]);
     if (!cur) fail(404, 'not_found');
-    if (cur.roles.includes('admin') || cur.roles.includes('ops')) fail(403, 'staff_target', 'Không khóa được tài khoản của đội JEGA.');
+    if (cur.roles.includes('admin') || cur.roles.includes('ops')) fail(403, 'staff_target', 'Không khóa được tài khoản của đội Flexfit.');
     const a = await t.one('update accounts set disabled_at = case when $2 then coalesce(disabled_at, now()) else null end where id = $1 returning id, email, roles, disabled_at', [id, body.disabled]);
     if (body.disabled) await t.q('update sessions set revoked_at = now() where account_id = $1 and revoked_at is null', [id]);
     await audit(t, ctx, 'account_lock', id, { disabled: body.disabled, reason: why });

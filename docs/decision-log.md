@@ -259,3 +259,4 @@ Desktop needs cards use a shared left inset and left-aligned text to keep rows a
 Flexfit welcome v1 uses a per-browser first-view flag, skips logged-in or in-progress homes, and offers replay. Three scripted branches use openFlow. Build and tests passed. Production dpl_5iXQ9fGfRqoBnn8FqnbC8erDs3Mn verified replay, all branch choices and combo navigation. Old local DB lacks accounts.username.
 Contact login preserves guest identity and stores contact_email only. Never merge by unverified identifiers. AI gate allows contact sessions.
 Portal routes require ff_admin_s and sessions.admin_login. Reject old shared admin sessions on customer routes.
+Flexfit repeat leads require note or new attachment. Compare normalized phone, normalized note and SHA256 of submitted image preview within 24h under transaction lock. Same-code retries remain idempotent.

@@ -68,7 +68,7 @@ A.renderField = ({ field, value }) => { const h = S.home(); h.flows.render[field
 A.renderPickLibrary = () => { S.ui.renderLib = !S.ui.renderLib; if (S.ui.renderLib) { S.ui.scrollTo = '.plib'; S.ui.scrollAny = true; } S.touch('ui'); return {}; };
 A.renderGenerate = async (_, via) => {
   const h0 = S.home();
-  if (h0.flows.space?.mode === 'renovate') return { msg: 'Bạn đang muốn cải tạo mặt bằng — ảnh 3D cần mặt bằng mới do KTS vẽ.' };
+  if (h0.flows.space?.mode === 'renovate') return { msg: 'Bạn đang muốn cải tạo mặt bằng — ảnh 3D cần mặt bằng mới đã được khảo sát và vẽ lại.' };
   if (!hasPlan(h0)) return { msg: 'Tải mặt bằng trước nhé.' };
   // Thiếu phong cách: hiện hàng phong cách ngay tại bước này (chọn là chạy), không báo thoáng qua. Kiểm tra TRƯỚC khi đòi đăng nhập.
   if (!renderInput(h0).style && !h0.flows.render.note) { S.ui.renderNeedStyle = true; S.ui.scrollTo = '.render-styles'; S.ui.scrollAny = true; S.touch('ui'); return {}; }
@@ -150,7 +150,7 @@ export function render(h) {
   const r = h.flows.render, input = renderInput(h), v = S.latest('render', h), stale = v && S.isStale('render', h);
   // Ảnh 3D chỉ dựng trên mặt bằng giữ nguyên; muốn cải tạo thì mặt bằng mới phải do KTS vẽ trước.
   if (h.flows.space?.mode === 'renovate') return `<div class="card why-pro"><b>Bạn đang muốn cải tạo mặt bằng</b>
-    <p>Ảnh 3D chỉ dựng được trên mặt bằng giữ nguyên. Mặt bằng cải tạo cần KTS khảo sát và vẽ trước.</p>
+    <p>Ảnh 3D chỉ dựng được trên mặt bằng giữ nguyên. Nếu cải tạo, bạn cần khảo sát và vẽ lại mặt bằng trước.</p>
     <div class="row">${btn('Dùng mặt bằng hiện tại', 'spaceMode', { mode: 'keep' }, 'ghost')}</div></div>
     ${nextStep('spaceRenovate', h)}`;
   if (!hasPlan(h)) return needPlan(h, input);
@@ -187,11 +187,11 @@ function result(h, v, stale) {
   const imgs = d.images?.length ? d.images : [{ docId: d.docId, kind: 'top' }];
   const body = d.ai
     ? `${imgs.map((x) => `<figure class="render-img"><button type="button" class="render-view zoomable">${fileImg(x.docId, x.kind === 'rooms' ? `Ảnh 3D ${(d.rooms || []).join(', ')}` : 'Ảnh 3D toàn nhà')}</button></figure>`).join('')}<p class="fine">${tag('estimate', 'Ảnh ý tưởng')} Vị trí cửa và đồ có thể khác bản vẽ.</p>`
-    : `${d.preview && !loggedIn() ? `<p class="render-login">Đây là ảnh tham khảo. Đăng nhập để JEGA dựng ảnh 3D của chính nhà bạn.</p>` : ''}<p class="fine">Ảnh tham khảo phong cách ${esc(d.style)}</p><div class="render-grid">${(d.photos || []).map((p) => `<figure><button type="button" class="render-view zoomable">${img(photoSrc(p), d.style)}</button></figure>`).join('')}</div>`;
+    : `${d.preview && !loggedIn() ? `<p class="render-login">Đây là ảnh tham khảo. Đăng nhập để Flexfit dựng ảnh 3D của chính nhà bạn.</p>` : ''}<p class="fine">Ảnh tham khảo phong cách ${esc(d.style)}</p><div class="render-grid">${(d.photos || []).map((p) => `<figure><button type="button" class="render-view zoomable">${img(photoSrc(p), d.style)}</button></figure>`).join('')}</div>`;
   return `<div class="card${d.ai ? ' render-output' : ''}">
     ${d.ai ? '<h3>Ảnh 3D nhà bạn</h3>' : ''}
     ${body}
-    <div class="row between">${fbBar('render', v.id, { q: 'Đúng ý?', label: `${d.room} · ${d.style || ''}` })}<span class="row">${d.ai ? btn('Gửi kèm cho KTS', 'renderUseRef', { id: v.id }, 'ghost small') : ''}${shareBtn('render', { title: `Ảnh 3D nhà tôi${d.style ? ' · ' + d.style : ''}`, sub: (d.rooms || []).join(', ') })}</span></div>
+    <div class="row between">${fbBar('render', v.id, { q: 'Đúng ý?', label: `${d.room} · ${d.style || ''}` })}<span class="row">${d.ai ? btn('Gửi kèm cho Flexfit', 'renderUseRef', { id: v.id }, 'ghost small') : ''}${shareBtn('render', { title: `Ảnh 3D nhà tôi${d.style ? ' · ' + d.style : ''}`, sub: (d.rooms || []).join(', ') })}</span></div>
   </div>
   ${nextStep('render', h)}
   ${list.length > 1 ? `<details class="card versions"><summary><b>Ảnh đã tạo (${list.length})</b></summary>${list.slice().reverse().map((x) => `<div class="vrow"><b>v${x.n}</b> ${esc(x.label)} <small>${when(x.at)}</small></div>`).join('')}</details>` : ''}`;

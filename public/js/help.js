@@ -8,8 +8,8 @@ import { esc, attr } from './ui.js';
 
 const REASONS = [
   ['no_contact', 'Chưa có ai liên hệ tôi'],
-  ['unhappy', 'Chưa hài lòng với chuyên gia'],
-  ['other', 'Tôi cần JEGA hỗ trợ khác'],
+  ['unhappy', 'Chưa hài lòng với dịch vụ tư vấn'],
+  ['other', 'Tôi cần hỗ trợ về vấn đề khác'],
 ];
 
 A.helpSend = async ({ id, reason }, via) => {
@@ -24,9 +24,9 @@ A.helpSend = async ({ id, reason }, via) => {
 export function render(id) {
   const st = S.ui.help?.id === id ? S.ui.help : {};
   if (st.done) return `<div class="help-page card"><h1>Đã nhận</h1>
-    <p class="lead">JEGA sẽ gọi lại bạn trong 4 giờ làm việc để khắc phục.</p>
+    <p class="lead">Bộ phận hỗ trợ sẽ gọi lại cho bạn trong 4 giờ làm việc để khắc phục.</p>
     <a class="button primary" href="#/experts">Xem yêu cầu của tôi</a></div>`;
-  return `<div class="help-page card"><h1>JEGA có thể giúp gì?</h1>
+  return `<div class="help-page card"><h1>Flexfit có thể giúp gì cho bạn?</h1>
     <div class="help-opts">${REASONS.map(([k, l]) => `<button class="help-opt" data-a="helpSend" data-args="${attr({ id, reason: k })}" ${st.busy ? 'disabled' : ''}>${esc(l)}<span aria-hidden="true">→</span></button>`).join('')}</div>
     ${st.err ? `<p class="warnline">${esc(st.err)}</p>` : ''}
     ${net.available ? '' : '<p class="fine">Chưa kết nối được máy chủ, bạn thử lại sau nhé.</p>'}</div>`;

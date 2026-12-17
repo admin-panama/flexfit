@@ -144,7 +144,7 @@ export async function customerMedia(ctx, slug, id, i) {
 }
 
 export async function setLead(ctx, slug, id, body = {}) {
-  if (isOps(ctx.account)) fail(403, 'view_only', 'Đội vận hành JEGA chỉ xem, lead thuộc đối tác.');
+  if (isOps(ctx.account)) fail(403, 'view_only', 'Đội vận hành Flexfit chỉ xem, lead thuộc đối tác.');
   const p = await needMember(ctx, slug);
   if (!isUuid(id)) fail(404, 'not_found');
   const stage = STAGE_KEYS.includes(body.stage) ? body.stage : null, note = body.note === undefined ? undefined : str(body.note, 2000);
@@ -164,7 +164,7 @@ export async function setLead(ctx, slug, id, body = {}) {
 // Xuất danh sách khách ra CSV (Excel mở được, có BOM để hiện đúng tiếng Việt).
 const cell = (v) => { const s = v == null ? '' : String(v); return /[",\n;]/.test(s) || /^[=+\-@]/.test(s) ? `"${(/^[=+\-@]/.test(s) ? "'" : '') + s.replace(/"/g, '""')}"` : s; };
 export async function exportCsv(ctx, slug, qy = {}) {
-  if (isOps(ctx.account)) fail(403, 'admin_only', 'Chỉ admin JEGA xuất được danh sách khách.');
+  if (isOps(ctx.account)) fail(403, 'admin_only', 'Chỉ admin Flexfit xuất được danh sách khách.');
   const p = await needMember(ctx, slug);
   await ensureUsage();
   const rowLimit = 5000;
@@ -190,7 +190,7 @@ export async function exportCsv(ctx, slug, qy = {}) {
 
 // ---------- Báo cáo theo nguồn cho admin JEGA (F2): bản chung 'jega' và từng đối tác, N ngày ----------
 export async function report(ctx, qy = {}) {
-  if (!isStaff(ctx.account)) fail(403, 'staff_only', 'Chỉ dành cho đội JEGA.');
+  if (!isStaff(ctx.account)) fail(403, 'staff_only', 'Chỉ dành cho đội Flexfit.');
   await PT.ensure(); await ensureUsage();
   const days = Math.min(365, Math.max(1, int(qy.days) || 30)), a = [days], w = (col) => `${col} > now() - make_interval(days => $1)`;
   const [vis, acc, homes, reqs, ai, names] = await Promise.all([
@@ -224,7 +224,7 @@ export async function notifyPartner(P, v, { sendMail, siteUrl }) {
   const KIND = { consult: 'nhờ tư vấn', quote: 'xin báo giá', lead: 'tìm đơn vị làm nhà' };
   const url = `${siteUrl()}/${P.slug}/admin`;
   for (const em of to) await sendMail({ to: em, subject: `[${P.name}] Khách mới ${KIND[v.request.kind] || ''}${v.request.code ? ' · ' + v.request.code : ''}`,
-    text: [`Có khách vừa ${KIND[v.request.kind] || 'gửi yêu cầu'} từ trang ${P.name} trên JEGA Living.`, 'Xem hồ sơ nhà, tên và số điện thoại của khách tại:', url, '', 'Khách mong được liên hệ trong 24 giờ.'].join('\n') })
+    text: [`Có khách vừa ${KIND[v.request.kind] || 'gửi yêu cầu'} từ trang ${P.name} trên Flexfit.`, 'Xem hồ sơ nhà, tên và số điện thoại của khách tại:', url, '', 'Khách mong được liên hệ trong 24 giờ.'].join('\n') })
     .catch((e) => console.error('partner mail:', e.message));
 }
 
@@ -240,7 +240,7 @@ export async function digest({ sendMail, siteUrl }) {
   for (const r of rows.filter((x) => x.n > 0)) {
     for (const em of await membersOf(r.slug)) {
       await sendMail({ to: em, subject: `[${r.name}] ${r.n} khách mới trong 24 giờ qua`,
-        text: [`Trang ${r.name} trên JEGA Living có ${r.n} khách mới để lại liên hệ trong 24 giờ qua.`, 'Xem danh sách:', `${siteUrl()}/${r.slug}/admin`].join('\n') })
+        text: [`Trang ${r.name} trên Flexfit có ${r.n} khách mới để lại liên hệ trong 24 giờ qua.`, 'Xem danh sách:', `${siteUrl()}/${r.slug}/admin`].join('\n') })
         .then(() => sent++).catch((e) => console.error('partner digest:', e.message));
     }
   }

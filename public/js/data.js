@@ -875,7 +875,7 @@ export const RATE_REF = {
   'f-vanity': { save: 5.4, balance: 6.0, premium: 8.6 },
   'f-laundry': { save: 4.8, balance: 5.6, premium: 8.3 },
 };
-export const RATE_SOURCE = { name: 'Giá tham chiếu JEGA', asOf: '11/2026', note: 'Giá tham khảo, chưa phải báo giá.' };
+export const RATE_SOURCE = { name: 'Giá tham khảo', asOf: '11/2026', note: 'Giá tham khảo, chưa phải báo giá.' };
 export const LEVELS = { save: { label: 'Tiết kiệm', k: 0.72, photo: 12277197, hint: 'Đồ phổ thông, bền, gọn' }, balance: { label: 'Cân bằng', k: 1, photo: 19866404, hint: 'Vật liệu tốt, hoàn thiện đẹp' }, premium: { label: 'Đầu tư cao hơn', k: 1.6, photo: 33529500, hint: 'Vật liệu cao cấp, làm riêng' } };
 export const SCOPES = {
   furniture: { label: 'Nội thất', desc: 'Đồ gỗ đóng và đồ rời', supported: true },

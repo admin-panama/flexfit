@@ -1,8 +1,9 @@
+import { projectCount, projectLabel } from '../flexfit-stats.js';
 // Danh bạ chuyên gia (KTS, nhà thầu) và nhà cung cấp — hiển thị trực tiếp thay cho trang nhúng.
 // Bộ lọc giữ trong module để lần render lại của workspace không làm mất lựa chọn; gõ/lọc chỉ vẽ lại vùng kết quả.
 import { vrUrl } from '../vr.js';
 import { partner as PT } from '../partner.js';
-import { EXPERTS } from '../directory-data.js';
+import { EXPERTS, residentialProject } from '../directory-data.js';
 import { esc, img, attr } from '../ui.js';
 import { canBuild } from '../lead-access.js';
 import * as S from '../store.js';
@@ -71,7 +72,7 @@ export function expertCard(e) {
     </div>
     <div class="ex-photos">${[0, 1, 2].map((i) => `<span>${ps[i]?.cover ? img(ps[i].cover.replace(/^assets\/pro-works\//, 'assets/pro-works/cards/'), ps[i].title) : ''}</span>`).join('')}</div>
     <p class="ex-bio">${esc(tidy(e.bio) || 'Chưa có mô tả')}</p>
-    <p class="ex-stats">${e.projectsDone ? `${e.projectsDone} công trình` : 'Chưa đăng công trình'}</p>
+    <p class="ex-stats">${e.id === 'ex-3373' ? projectLabel : e.projectsDone ? `${e.projectsDone} công trình` : 'Chưa đăng công trình'}</p>
     <p class="ex-tags">${tags.map((f) => `<span>${esc(f)}</span>`).join('')}${more > 0 ? `<span class="more">+${more}</span>` : ''}</p>
     <div class="ex-acts"><button class="primary" data-ui="consult" data-id="${esc(e.id)}">Nhận tư vấn</button></div>
   </article>`;
@@ -81,35 +82,41 @@ export function expertDialog(id) {
   const e = expertById(id); return e ? expertDetail(e) : '';
 }
 // Nội dung hồ sơ chi tiết (dùng cả cho bản xem trước trong JEGA Pro). Hồ sơ đối tác tự tạo có thêm ảnh bìa, điểm mạnh, năm thành lập, quy mô, bảo hành.
-function workGallery(p) {
+function workGallery(p, interactive) {
   const photos = [...new Set([p.cover, ...(p.images || [])].filter(Boolean))];
-  if (photos.length < 2) return photos.length ? img(photos[0], p.title) : '';
-  return `<div class="exp-gallery" data-photos="${attr(photos)}">${img(photos[0], p.title)}
+  if (!photos.length) return '';
+  const cover = interactive ? `<button type="button" class="zoomable exp-open" aria-label="Xem ảnh toàn màn hình: ${esc(p.title)}">${img(photos[0], p.title)}</button>` : img(photos[0], p.title);
+  if (photos.length < 2) return cover;
+  return `<div class="exp-gallery" data-photos="${attr(photos)}">${cover}
     <button type="button" data-step="-1" aria-label="Ảnh trước">‹</button>
     <button type="button" data-step="1" aria-label="Ảnh sau">›</button></div>`;
 }
 
 export function expertDetail(e) {
+  const flexfit = e.id === 'ex-3373';
+  if (flexfit) e = { ...e, projects: (e.projects || []).filter(residentialProject),
+    roles: ['Thiết kế & thi công nội thất trọn gói'], location: '', views: 0, posts: 0,
+    homeTypes: (e.homeTypes || []).filter(t => t !== 'Shophouse') };
   const x = e.profile || {};
   const strengths = String(x.strengths || '').split(/\n/).map((s) => s.trim()).filter(Boolean);
   const ini = esc((e.name || '?').trim().charAt(0).toUpperCase());
   const chips = (xs) => xs?.length ? `<p class="ex-tags">${xs.map((f) => `<span>${esc(f)}</span>`).join('')}</p>` : '';
   const stat = (n, l) => n ? `<div><b>${n.toLocaleString('vi-VN')}</b><small>${l}</small></div>` : '';
   return `<div class="exp-head">
-      <span class="ex-ava lg">${e.avatar ? img(e.avatar, e.name) : `<span class="ex-ini" aria-hidden="true">${ini}</span>`}${e.verified ? '<i>Pro</i>' : ''}</span>
+      <span class="ex-ava lg">${e.avatar ? img(e.avatar, e.name) : `<span class="ex-ini" aria-hidden="true">${ini}</span>`}${e.verified && !flexfit ? '<i>Pro</i>' : ''}</span>
       <div class="ex-id"><h2>${esc(nameOf(e.name))}</h2>
         <small>${esc(e.roles.join(' · '))}${e.location ? ` · ${esc(e.location)}` : ''}</small>
         ${e.verified ? '<span class="ex-ok">✓ Đã xác minh</span>' : ''}</div>
       <button class="ghost small" data-ui="close" aria-label="Đóng">✕</button>
     </div>
-    <div class="exp-stats">${stat(e.projectsDone, 'công trình')}${stat(e.views, 'lượt xem')}${stat(e.posts, 'bài viết')}${x.founded ? `<div><b>${esc(x.founded)}</b><small>năm thành lập</small></div>` : ''}${x.team ? `<div><b>${esc(x.team)}</b><small>quy mô</small></div>` : ''}</div>
+    <div class="exp-stats">${stat(flexfit ? projectCount : e.projectsDone, 'công trình')}${stat(e.views, 'lượt xem')}${stat(e.posts, 'bài viết')}${x.founded ? `<div><b>${esc(x.founded)}</b><small>năm thành lập</small></div>` : ''}${x.team ? `<div><b>${esc(x.team)}</b><small>quy mô</small></div>` : ''}</div>
     ${x.cover ? `<div class="exp-cover">${img(x.cover, '')}</div>` : ''}
     ${e.bio ? `<p class="exp-bio">${esc(tidy(e.bio))}</p>` : ''}
     ${strengths.length ? `<ul class="exp-str">${strengths.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
     ${x.warranty ? `<p class="fine">Bảo hành: ${esc(x.warranty)}</p>` : ''}
     <div class="exp-chips">${chips(e.fields)}${chips(e.homeTypes)}${chips(e.styles)}</div>
     ${e.projects?.length ? `<div class="exp-works">${e.projects.map((p) =>
-      `<figure>${workGallery(p)}<figcaption>${esc(tidy(p.title))}${vrUrl(p.vr_url) ? ` <a class="exp-vr" href="${esc(vrUrl(p.vr_url))}" target="_blank" rel="noopener noreferrer" aria-label="Xem VR công trình ${esc(p.title)} (mở tab mới)">🥽 Xem VR ↗</a>` : ''}${p.area || p.year ? `<small>${[p.area && `${p.area} m²`, p.year].filter(Boolean).join(' · ')}</small>` : ''}</figcaption></figure>`).join('')}</div>` : ''}
+      `<figure>${workGallery(p, flexfit)}<figcaption>${esc(flexfit ? p.title : tidy(p.title))}${vrUrl(p.vr_url) ? ` <a class="exp-vr" href="${esc(vrUrl(p.vr_url))}" target="_blank" rel="noopener noreferrer" aria-label="Xem VR công trình ${esc(p.title)} (mở tab mới)">🥽 Xem VR ↗</a>` : ''}${p.area || p.year ? `<small>${[p.area && `${p.area} m²`, p.year].filter(Boolean).join(' · ')}</small>` : ''}</figcaption></figure>`).join('')}</div>` : ''}
     <button class="primary big exp-cta" data-ui="consult" data-id="${esc(e.id)}">Nhận tư vấn</button>`;
 }
 // Bộ lọc giống phần Sản phẩm: nút xổ xuống Vai trò / Lĩnh vực / Khu vực, mỗi lựa chọn kèm số đơn vị khớp.
@@ -243,7 +250,7 @@ function productResults() {
 export function renderMaterials() {
   const f = F.materials;
   setTimeout(() => { if (C.key !== qs() || C.err) loadProducts(); });
-  return `<section class="dir" id="catalog-products" aria-label="Catalog sản phẩm JEGA">
+  return `<section class="dir" id="catalog-products" aria-label="Sản phẩm nội thất Flexfit">
     <h2 class="dir-title">Sản phẩm</h2>
     <form class="dir-filter wide" data-dir-form="products">
       <input type="search" data-dir="materials.q" value="${esc(f.q)}" placeholder="Tìm tên, mã sản phẩm hoặc thương hiệu" aria-label="Tìm sản phẩm">

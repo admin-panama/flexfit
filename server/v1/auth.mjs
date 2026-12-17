@@ -243,8 +243,8 @@ export async function startLogin(ctx, body) {
     return out(id, { sent: true, channel: 'zalo', smsFallbackAvailable: speedSmsConfigured(), smsSends: 0 });
   }
   try {
-    await sendMail({ to: id.val, subject: `Mã đăng nhập JEGA Living: ${code}`,
-      text: `Mã xác thực của bạn là ${code}\n\nMã có hiệu lực ${CODE_MINUTES} phút. Nhập mã vào JEGA Living rồi chọn mật khẩu cho lần sau. Nếu bạn không yêu cầu, hãy bỏ qua email này.\n\nJEGA Living` });
+    await sendMail({ to: id.val, subject: `Mã đăng nhập Flexfit: ${code}`,
+      text: `Mã xác thực của bạn là ${code}\n\nMã có hiệu lực ${CODE_MINUTES} phút. Nhập mã vào Flexfit rồi chọn mật khẩu cho lần sau. Nếu bạn không yêu cầu, hãy bỏ qua email này.\n\nFlexfit` });
   } catch (e) {
     if (e.code === 'mail_not_configured') fail(503, 'mail_not_configured', 'Đăng nhập email chưa được bật.');
     fail(502, 'mail_failed', 'Chưa gửi được email, bạn thử lại nhé.');

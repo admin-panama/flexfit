@@ -1,3 +1,4 @@
+import { projectLabel } from '../flexfit-stats.js';
 // Màn chọn nhu cầu, gợi ý điểm bắt đầu, hồ sơ "JEGA đã biết", thư viện kết quả, tài khoản và gợi ý đối tác.
 import { partner, framed as P_FRAMED, on as isOn, next as nextModule, refreshModules } from '../partner.js';
 import { FLEXFIT_PROJECTS } from '../data.js';
@@ -47,7 +48,7 @@ function flexfitShowcase() {
       </label>`).join('')}
     </div>
     </ff-project-gallery>
-    <div class="ff-contact"><h2>Chúng tôi đã thực hiện hơn 5.000 dự án</h2>
+    <div class="ff-contact"><h2>Chúng tôi đã thực hiện ${projectLabel}</h2>
       <p>Flexfit là thương hiệu nội thất bán lẻ trọn gói, chuyên thiết kế và thi công theo tư duy module hóa – linh hoạt, chính xác, dễ cá nhân hóa cho từng căn hộ. Với hệ thống sản xuất quy mô lớn và tiêu chuẩn đồng bộ, Flexfit mang đến giải pháp nội thất hiện đại – tối ưu không gian sống thực tế và bền vững theo thời gian.</p>
       <a href="tel:1900633588">Hotline 1900 633 588</a>
       <a href="https://zalo.me/1873248033629737093" target="_blank" rel="noopener noreferrer">Chat qua Zalo ↗</a>
@@ -171,7 +172,7 @@ export function renderEntry() {
 // ---------- Gợi ý điểm bắt đầu: 3 câu ngắn ----------
 const TRI = [
   { id: 'have', q: 'Bạn đang có gì?', opts: [['none', 'Chưa có gì'], ['plan', 'Mặt bằng chủ đầu tư'], ['photo', 'Ảnh hiện trạng'], ['design', 'Bản thiết kế']] },
-  { id: 'worry', q: 'Bạn lo nhất điều gì?', opts: [['layout', 'Bố trí có ổn không'], ['taste', 'Không biết mình thích gì'], ['money', 'Cần bao nhiêu tiền'], ['pick', 'Chọn đồ, vật liệu'], ['who', 'Tìm chuyên gia']] },
+  { id: 'worry', q: 'Bạn lo nhất điều gì?', opts: [['layout', 'Bố trí có ổn không'], ['taste', 'Không biết mình thích gì'], ['money', 'Cần bao nhiêu tiền'], ['pick', 'Chọn đồ, vật liệu'], ['who', 'Liên hệ Flexfit']] },
   { id: 'when', q: 'Khi nào bạn bắt đầu làm?', opts: [['soon', 'Trong 1–3 tháng'], ['later', 'Sau 3 tháng'], ['unknown', 'Chưa biết']] },
 ];
 A.triage = ({ q, v }) => { S.ui.tri = { ...(S.ui.tri || {}), [q]: v }; S.touch(); return {}; };
@@ -190,10 +191,10 @@ function recommend(t) {
     return f ? { f, why: to === id ? why : f.value } : null;
   };
   if (t.worry === 'money') return pick('budget', 'Vài lựa chọn là biết khoảng chi phí.');
-  if (t.worry === 'who') return pick('experts', 'JEGA gợi ý 3 KTS/nhà thầu hợp với nhà bạn.');
-  if (t.have === 'design') return pick('boq', 'Gửi bản vẽ, JEGA bóc tách và hỏi giá giúp bạn.');
+  if (t.worry === 'who') return pick('experts', 'Flexfit tư vấn theo nhu cầu của bạn.');
+  if (t.have === 'design') return pick('boq', 'Gửi bản vẽ, Flexfit bóc tách và hỏi giá giúp bạn.');
   if (t.worry === 'pick' || t.have === 'photo') return pick('tryon', 'Thử đồ ngay trên ảnh phòng bạn.');
-  if (t.worry === 'taste') return pick('style', 'Chọn vài ảnh, JEGA cho biết gu của bạn.');
+  if (t.worry === 'taste') return pick('style', 'Chọn vài ảnh, Flexfit cho biết gu của bạn.');
   return pick('space', 'Bắt đầu từ mặt bằng để các bước sau chính xác hơn.');
 }
 
@@ -240,7 +241,7 @@ export function renderKnown() {
     <section>
       ${reqBox(h)}
       ${(h.recoveredResults || []).length?`<section class="card"><h3>Kết quả từ đầu vào trước</h3>${h.recoveredResults.map(r=>`<p>${r.kind==='space'?'Phân tích mặt bằng':'Bóc tách hồ sơ'} <button class="ghost small" data-ui="viewRecovered" data-id="${esc(r.jobId)}">Xem kết quả</button></p>`).join('')}</section>`:''}
-      <section class="card"><h3>Sở thích cá nhân</h3><p class="fine">Các sở thích bạn chọn lưu được dùng cho những ngôi nhà sau.</p>${(S.db.personalPreferences || []).map(p=>`<div class="lib-row"><span>${esc(p.text)}</span><button class="ghost small" data-ui="preferenceEdit" data-id="${esc(p.id)}">Sửa</button><button class="ghost small" data-ui="preferenceRemove" data-id="${esc(p.id)}">Xóa</button></div>`).join('') || `<p class="fine">Bạn có thể nhờ ${partner?.slug === 'flexfit' ? 'Flexfit' : 'JEGA'} lưu sở thích chung trong trò chuyện.</p>`}</section>
+      <section class="card"><h3>Sở thích cá nhân</h3><p class="fine">Các sở thích bạn chọn lưu được dùng cho những ngôi nhà sau.</p>${(S.db.personalPreferences || []).map(p=>`<div class="lib-row"><span>${esc(p.text)}</span><button class="ghost small" data-ui="preferenceEdit" data-id="${esc(p.id)}">Sửa</button><button class="ghost small" data-ui="preferenceRemove" data-id="${esc(p.id)}">Xóa</button></div>`).join('') || `<p class="fine">Bạn có thể nhờ ${partner?.name || 'Flexfit'} lưu sở thích chung trong trò chuyện.</p>`}</section>
       <div class="card"><h3>Đã lưu</h3>${Object.entries(kinds).map(([k, l]) => {
         const vs = h.results[k] || []; if (!vs.length) return `<div class="lib-row"><b>${l}</b><small>Chưa có</small>${btn('Bắt đầu', 'openFlow', { flow: flowOf[k] }, 'tiny primary')}</div>`;
         const stale = S.isStale(k);
@@ -254,7 +255,7 @@ export function renderKnown() {
 }
 
 // Box “Yêu cầu của bạn” — mục quan trọng nhất của hồ sơ, mỗi yêu cầu một dòng, trạng thái nói bằng lời khách hiểu:
-// Đã gửi → [Đơn vị] đã nhận → [Đơn vị] đã liên hệ. Quá hạn 4 giờ làm việc mà chưa ai nhận → JEGA đang tìm đơn vị khác.
+// Đã gửi → [Đơn vị] đã nhận → [Đơn vị] đã liên hệ. Quá hạn 4 giờ làm việc mà chưa ai nhận → Đang xử lý yêu cầu.
 const firstWord = (s) => String(s || '').split(' ').slice(0, 3).join(' ');
 export function reqState(recipients = [], { quote = false } = {}) {
   const live = recipients.filter((p) => !['declined', 'withdrawn'].includes(p.rawStatus || p.status));
@@ -263,7 +264,7 @@ export function reqState(recipients = [], { quote = false } = {}) {
   const best = live.slice().sort((x, y) => rank(y.stage) - rank(x.stage))[0];
   if (best && rank(best.stage) >= rank('contacted') && best.stage !== 'lost') return ['ok', `${firstWord(best.name)} đã liên hệ`];
   if (best && best.stage === 'seen') return ['ok', `${firstWord(best.name)} đã nhận`];
-  if (recipients.length && recipients.every((p) => ['expired', 'declined'].includes(p.rawStatus || p.status) || (p.deadlineAt && new Date(p.deadlineAt) < new Date() && (p.stage || 'sent') === 'sent'))) return ['warn', 'JEGA đang tìm đơn vị khác'];
+  if (recipients.length && recipients.every((p) => ['expired', 'declined'].includes(p.rawStatus || p.status) || (p.deadlineAt && new Date(p.deadlineAt) < new Date() && (p.stage || 'sent') === 'sent'))) return ['warn', 'Đang xử lý yêu cầu'];
   return ['', 'Đã gửi · chờ gọi'];
 }
 export function leadRequestState(lead) {
@@ -279,7 +280,7 @@ function reqBox(h) {
     const title = r.kind === 'consult' ? `Tư vấn${n ? ' · ' + short(r.recipients[0].name) : ''}`
       : (r.items.slice(0, 2).map((i) => i.desc).join(', ') || 'Báo giá') + (r.items.length > 2 ? ` +${r.items.length - 2}` : '');
     const st = r.status === 'cancelled' ? ['', 'Đã hủy'] : r.status === 'local' ? ['warn', 'Chưa gửi'] : reqState(r.recipients, { quote: r.kind !== 'consult' });
-    const sub = [r.kind === 'consult' ? null : `${r.items.length} mục`, n ? `${n} nơi` : 'JEGA xử lý', when(r.at)].filter(Boolean).join(' · ');
+    const sub = [r.kind === 'consult' ? null : `${r.items.length} mục`, n ? `${n} nơi` : 'Flexfit xử lý', when(r.at)].filter(Boolean).join(' · ');
     return `<a class="req-row ${r.status}" href="#/requests"><div><b>${esc(title)}</b><small>${esc(sub)}</small></div><span class="tag ${st[0]}">${st[1]}</span></a>`;
   };
   const lead = h.flows.experts;
@@ -310,7 +311,7 @@ export function renderMetrics() {
 export function homesDialog() {
   return `<h2>Ngôi nhà của bạn</h2>
   <div class="hint homes-guide">
-    <p><b>Mẹo tạo nhiều hồ sơ nhà:</b> Bạn có thể tạo riêng từng hồ sơ cho mỗi ngôi nhà (ví dụ: <i>Nhà A cho thuê</i>, <i>Nhà B để ở</i>, ...) để lưu tách biệt mặt bằng, phong cách và ngân sách. Nhờ đó, bạn dễ dàng đăng nhu cầu tìm KTS phù hợp theo từng hồ sơ nhà.</p>
+    <p><b>Mẹo tạo nhiều hồ sơ nhà:</b> Bạn có thể tạo riêng từng hồ sơ cho mỗi ngôi nhà (ví dụ: <i>Nhà A cho thuê</i>, <i>Nhà B để ở</i>, ...) để lưu tách biệt mặt bằng, phong cách và ngân sách. Nhờ đó, bạn dễ dàng gửi nhu cầu riêng cho từng ngôi nhà đến Flexfit.</p>
   </div>
   <div class="list">${S.homes().filter(h=>!h.cloud?.owner || (loggedIn() && h.cloud.owner===net.me?.id)).map((h) => `<button class="list-row ${h.id === S.db.activeHomeId ? 'on' : ''}" data-a="switchHome" data-args="${attr({ id: h.id })}"><b>${esc(h.facts.name?.value || 'Ngôi nhà')}</b><small>Cập nhật ${when(h.updatedAt)}</small></button>`).join('')}</div>
   <label>Đổi tên nhà đang mở ${factInput('name')}</label>
@@ -339,8 +340,8 @@ function loginBox(mode = 'phone') {
     </form>`;
   }
   if (signedIn) return `<div class="acct-in"><p>Đã đăng nhập <b>${esc(mode === 'email' ? me.email : me.phone || me.email)}</b></p><div class="row">
-      ${me.roles?.includes('admin') || me.roles?.includes('ops') ? '<a class="button small" href="#/admin" data-ui="close">Quản trị JEGA</a>' : ''}
-      ${me.roles?.includes('pro') ? '<a class="button small ghost" href="#/pro" data-ui="close">JEGA Pro</a>' : ''}${btn('Đăng xuất', 'logout', {}, 'small ghost')}</div></div>`;
+      ${me.roles?.includes('admin') || me.roles?.includes('ops') ? '<a class="button small" href="#/admin" data-ui="close">Quản trị Flexfit</a>' : ''}
+      ${me.roles?.includes('pro') ? '<a class="button small ghost" href="#/pro" data-ui="close">Flexfit Pro</a>' : ''}${btn('Đăng xuất', 'logout', {}, 'small ghost')}</div></div>`;
   const m = L.mode && L[L.mode] ? L.mode : mode, T = ID[m], val = L[m] || '';
   // Ô ẩn username + ô mật khẩu: trình duyệt/điện thoại tự đề nghị lưu mật khẩu, lần sau tự điền.
   const user = `<input name="${m}" value="${esc(val)}" autocomplete="username" hidden readonly>`;
@@ -393,8 +394,8 @@ const privacy = () => (partner ? `<details class="privacy-note"><summary>🔒 S�
   <p class="agree-note">Bấm Tiếp tục là bạn đồng ý chia sẻ hồ sơ nhà với ${esc(partner.name)} để được tư vấn, cùng <a href="/chinh-sach.html#dieu-khoan" target="_blank" rel="noopener">Điều khoản</a> và <a href="/chinh-sach.html#bao-mat" target="_blank" rel="noopener">Chính sách bảo mật</a>.</p>` : PRIVACY);
 // Cuối trang đối tác: “Powered by JEGA Living” (bấm mở bản chung ở tab mới, phiên đăng nhập dùng chung).
 export const POWERED = '<a class="powered-jega" href="/" target="_blank" rel="noopener">Powered by <b>JEGA Living</b></a>';
-const PRIVACY = `<details class="privacy-note"><summary>🔒 Số của bạn chỉ dùng để gửi mã và để chuyên gia gọi khi bạn yêu cầu.</summary>
-  <p>JEGA không gửi số cho đơn vị nào khi bạn chưa bấm đồng ý. Muốn xóa dữ liệu, email <a href="mailto:info@jega.asia">info@jega.asia</a>.</p></details>
+const PRIVACY = `<details class="privacy-note"><summary>🔒 Số của bạn chỉ dùng để gửi mã và để Flexfit gọi khi bạn yêu cầu.</summary>
+  <p>Hệ thống không gửi số cho đơn vị nào khi bạn chưa bấm đồng ý. Muốn xóa dữ liệu, email <a href="mailto:info@jega.asia">info@jega.asia</a>.</p></details>
   <p class="agree-note">Bấm Tiếp tục là bạn đồng ý <a href="/chinh-sach.html#dieu-khoan" target="_blank" rel="noopener">Điều khoản</a> và <a href="/chinh-sach.html#bao-mat" target="_blank" rel="noopener">Chính sách bảo mật</a>.</p>`;
 const idOf = (o) => (o.phone ? { phone: o.phone } : { email: o.email });
 const modeOf = (o) => (o.phone ? 'phone' : 'email');
@@ -490,7 +491,7 @@ export function gateDialog() {
   const isFlexfit = partner?.slug === 'flexfit';
   const title = isFlexfit && k === 'unlock' ? 'Đăng nhập để sử dụng tính năng' : Gate.GATE_TEXT[k] || 'Lưu hồ sơ công trình của bạn';
   return `<div class="gate"><h2>${esc(title)}</h2>
-  ${Gate.contactLogin ? '' : '<p class="fine">JEGA gửi mã 6 số qua Zalo.</p>'}
+  ${Gate.contactLogin ? '' : '<p class="fine">Flexfit gửi mã 6 số qua Zalo.</p>'}
   ${loginBox()}
   <div class="row end"><button class="ghost" data-ui="close">Để sau</button></div></div>`;
 }
@@ -513,8 +514,8 @@ export function partnersDialog({ type, cats = [], style, title }) {
   const h = S.home();
   const list = matchPartners(realPartners(), { type, cats, facts: h.facts, style: style || h.facts.stylePrimary?.value });
   return `<h2>${esc(title || 'Đối tác phù hợp')}</h2>
-  <div class="plist">${list.map((p) => partnerCard(p)).join('') || `<p class="jega-take"><b>JEGA tìm giúp bạn</b>Gửi danh sách đồ cần mua, JEGA tìm nơi báo giá và gọi lại trong 4 giờ làm việc.</p>
-    <div class="row">${btn('Gửi danh sách cho JEGA →', 'openFlow', { flow: 'boq' }, 'primary')}</div>`}</div>
+  <div class="plist">${list.map((p) => partnerCard(p)).join('') || `<p class="jega-take"><b>Flexfit hỗ trợ bạn</b>Gửi danh sách đồ cần mua, Flexfit tìm nơi báo giá và gọi lại trong 4 giờ làm việc.</p>
+    <div class="row">${btn('Gửi danh sách cho Flexfit →', 'openFlow', { flow: 'boq' }, 'primary')}</div>`}</div>
   <div class="row end"><button class="ghost" data-ui="close">Đóng</button></div>`;
 }
 // Mốc 5 — "Để JEGA chọn": top 3 KTS hoặc nhà thầu xếp theo khu vực, loại nhà, phong cách và ngân sách đã lưu, mỗi đơn vị kèm lý do.
@@ -524,7 +525,7 @@ export function top3Dialog(type = 'architect') {
   const brief = briefFor(h);
   const tab = (t, l) => `<button class="${t === type ? 'primary' : 'ghost'} small" data-ui="top3" data-type="${t}">${l}</button>`;
   return `<h2>3 đơn vị hợp với nhà bạn</h2>
-  <div class="row">${tab('architect', 'Kiến trúc sư')}${tab('contractor', 'Nhà thầu thi công')}</div>
+  <div class="row">${tab('architect', 'Kiến trúc sư')}${tab('contractor', 'Thi công nội thất')}</div>
   
   <div class="plist">${list.map((p) => partnerCard(p)).join('') || '<p>Chưa có đơn vị ở khu vực của bạn.</p>'}</div>
   <div class="row end"><button class="ghost" data-ui="close">Đóng</button></div>`;
@@ -534,8 +535,8 @@ export function leadCtas() {
   return `<div class="lead-ctas">
     <div class="lead-cta"><span class="lead-ic" aria-hidden="true">⌂</span><div><h3>Cần kiến trúc sư?</h3><p>Thiết kế hoàn chỉnh cho nhà bạn.</p>
       <button class="primary" data-ui="partners" data-q="${attr({ type: 'architect', title: 'Kiến trúc sư phù hợp' })}">Tìm kiến trúc sư</button></div></div>
-    <div class="lead-cta warm"><span class="lead-ic" aria-hidden="true">▥</span><div><h3>Cần người thi công?</h3><p>Nhà thầu làm trọn gói cho nhà bạn.</p>
-      <button class="primary" data-ui="partners" data-q="${attr({ type: 'contractor', title: 'Nhà thầu thi công phù hợp' })}">Tìm nhà thầu</button></div></div>
+    <div class="lead-cta warm"><span class="lead-ic" aria-hidden="true">▥</span><div><h3>Cần người thi công?</h3><p>Flexfit tư vấn thi công trọn gói cho nhà bạn.</p>
+      <button class="primary" data-ui="partners" data-q="${attr({ type: 'contractor', title: 'Tư vấn thi công' })}">Liên hệ Flexfit</button></div></div>
   </div>`;
 }
 export function partnerCard(p, selectable) {
@@ -569,7 +570,7 @@ A.consult = async ({ id, note, consent, location, address, ...form }) => {
   if (!consent) return { msg: 'Cần bạn đồng ý trước khi gửi.' };
   // Đã gõ SĐT trong form → không hỏi lại, hộp đăng nhập mở thẳng ở bước nhập mã 6 số (gửi qua Zalo).
   { const g = await Gate.needLoginWithPhone('connect', () => run('consult', { id, note, consent, location, address, ...form }, 'button'), form.phone || knownPhone()); if (g) return g; }
-  const p = partnerOrExpert(id); if (!p) return { msg: 'Không tìm thấy chuyên gia này.' };
+  const p = partnerOrExpert(id); if (!p) return { msg: 'Không tìm thấy hồ sơ này.' };
   if (location || address) S.mutate('Cập nhật khu vực', { target: 'Hồ sơ nhà' }, (hh) => {
     if (location && LOCATIONS.includes(location)) S.setFact('location', location, 'user', {}, hh);
     if (address) S.setFact('address', String(address).trim().slice(0, 200), 'user', {}, hh);

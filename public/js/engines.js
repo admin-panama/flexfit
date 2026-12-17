@@ -189,7 +189,7 @@ export function spaceAnalysis(facts, extra = {}) {
   const questions = [];
   if (!members) questions.push({ key: 'members', q: 'Nhà mình có bao nhiêu người ở?', why: 'Để tính chỗ ngủ và lưu trữ.' });
   if (!ori) questions.push({ key: 'orientation', q: 'Ban công/cửa sổ chính quay hướng nào?', why: 'Để đánh giá nắng, gió.' });
-  if (!facts.bedrooms?.confirmed) questions.push({ key: 'bedrooms', q: `Căn có ${beds} phòng ngủ đúng không?`, why: 'JEGA đang giả định theo diện tích hoặc tên mặt bằng.' });
+  if (!facts.bedrooms?.confirmed) questions.push({ key: 'bedrooms', q: `Căn có ${beds} phòng ngủ đúng không?`, why: 'Hệ thống đang ước tính theo diện tích hoặc tên mặt bằng.' });
   return { issues, questions, beds, area };
 }
 

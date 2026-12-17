@@ -191,12 +191,12 @@ function fork(h, opt) {
   const c = (mode, title, sub) => `<button class="fork ${m === mode ? 'on' : ''}" data-a="spaceMode" data-args="${attr({ mode })}" aria-pressed="${m === mode}"><b>${title}</b><small>${sub}</small></button>`;
   return `<section class="card space-fork"><h3>Bạn định làm gì với mặt bằng này?</h3>
     <div class="grid2">${c('keep', 'Giữ nguyên mặt bằng', `Chỉ kê lại nội thất theo phương án ${esc(opt.id)}`)}${c('renovate', 'Cải tạo mặt bằng', 'Đập, dời tường · đổi chỗ WC, bếp')}</div>
-    ${m === 'renovate' ? `<div class="why-pro"><b>Cải tạo cần chuyên gia, không nên dựa vào AI</b><ul>
+    ${m === 'renovate' ? `<div class="why-pro"><b>Cải tạo cần khảo sát thực tế, không nên chỉ dựa vào AI</b><ul>
       <li>Tường có thể chịu lực — đục sai ảnh hưởng cả tòa nhà.</li>
       <li>Dời WC, bếp phải làm lại ống thoát, độ dốc, chống thấm, điện nước.</li>
       <li>Căn hộ cần ban quản lý duyệt; có thể mất bảo hành chủ đầu tư.</li>
       <li>Làm sai có thể ảnh hưởng lối thoát hiểm, PCCC.</li></ul>
-      <p>KTS sẽ khảo sát tại nhà và vẽ mặt bằng mới cho bạn.</p></div>` : ''}
+      <p>Đội ngũ Flexfit sẽ khảo sát tại nhà và vẽ mặt bằng mới cho bạn.</p></div>` : ''}
   </section>`;
 }
 

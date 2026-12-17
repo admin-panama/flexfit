@@ -51,7 +51,7 @@ export function homeMap(x, fs) {
       ${dirTile}
       <div class="hm-tile hm-years"><h4>Năm làm nhà</h4>${x.years.map(yearRow).join('')}
         <p class="fine">${y0.ok ? 'Năm nay hợp để sửa sang, làm nội thất.' : 'Phạm tuổi: có thể mượn tuổi người thân.'}</p>
-        <button class="hm-cta" data-a="ctaPro" data-args="${attr({ type: 'architect', from: 'homemap' })}">Nhờ chuyên gia chọn ngày đẹp →</button></div>
+        <button class="hm-cta" data-a="ctaPro" data-args="${attr({ type: 'architect', from: 'homemap' })}">Nhờ Flexfit tư vấn chọn ngày đẹp →</button></div>
       <div class="hm-tile hm-mat"><h4>Hợp mệnh ${esc(x.element)}</h4>
         ${fs ? `<span class="sw">${fs.colors.map((c) => `<i style="background:${c}"></i>`).join('')}</span>` : ''}
         <dl><div><dt>Vật liệu</dt><dd>${esc(h.materials.join(', '))}</dd></div><div><dt>Hình khối</dt><dd>${esc(h.shape)}</dd></div>

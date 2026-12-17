@@ -115,7 +115,7 @@ export async function pull(h = S.home()) {
 // Lỗi mạng/máy chủ → giữ lại, thử lại lần sau. Lỗi dữ liệu (4xx) → ghi pushError, không thử lại vô hạn.
 const flushing = new Map();
 // Mã lỗi kỹ thuật (vd invalid_lead) không hiện cho khách; câu tiếng Việt từ server thì giữ nguyên.
-const friendly = (m) => (!m || /^[a-z_]+$/.test(m) ? 'Chưa gửi được. Bạn bấm “Gửi lại”, hoặc JEGA sẽ thử lại sau.' : m);
+const friendly = (m) => (!m || /^[a-z_]+$/.test(m) ? 'Chưa gửi được. Bạn bấm “Gửi lại”, hoặc hệ thống sẽ thử lại sau.' : m);
 const permanent = (out) => out.status >= 400 && out.status < 500 && ![401, 408, 429].includes(out.status);
 export function flush(h = S.home(), { quiet = false } = {}) {
   if (flushing.has(h.id)) return flushing.get(h.id);
@@ -128,9 +128,9 @@ export function flush(h = S.home(), { quiet = false } = {}) {
     const e = h.flows.experts;
     if (e?.confirmed && !e.serverId && !e.pushError && e.payload) {
       const out = await pushLead(h, e.payload, e.contact || null);
-      if (out.ok) sent++; else { failed++; last = out.msg; if (permanent(out)) e.pushError = friendly(out.msg); }
+      if (out.ok) sent++; else { failed++; last = out.msg; if (permanent(out) || out.status === 429) e.pushError = friendly(out.msg); }
     }
-    if (!quiet && (sent || failed)) S.ui.toast = failed ? (last && !/^[a-z_]+$/.test(last) ? last : 'Chưa gửi được — JEGA sẽ thử lại khi có mạng.') : 'Đã gửi.';
+    if (!quiet && (sent || failed)) S.ui.toast = failed ? (last && !/^[a-z_]+$/.test(last) ? last : 'Chưa gửi được — hệ thống sẽ thử lại khi có mạng.') : 'Đã gửi.';
     if (sent || failed) S.touch('state', h);
     return { sent, failed };
   })().finally(() => { flushing.delete(h.id); });

@@ -1,7 +1,7 @@
 // Trang đối tác white-label (/flexfit…): phải nạp ĐẦU TIÊN (gắn ?p= vào mọi lời gọi /api, bỏ tính năng tắt khỏi FLOWS) — xem partner.js.
 import * as P from './partner.js';
 // Trang đối tác: trợ lý mang tên đối tác ("Trợ lý Flexfit", "Hỏi Flexfit…").
-const ASK = P.partner?.name || 'JEGA', BOT = 'Trợ lý ' + ASK;
+const ASK = P.partner?.name || 'Flexfit', BOT = 'Trợ lý ' + ASK;
 import * as S from './store.js';
 import { run, A, tryRoom, allPartners, spaceResult, hasPlan, addFiles } from './actions.js';
 import { interpret, quickFor } from './copilot.js?v=20261214-no-stars';
@@ -9,16 +9,16 @@ import * as AI from './copilot-ai.js';
 import { esc, btn, attr, when, hydrateFiles, tag, icon, img, brandLogo } from './ui.js?v=20261214-flexfit-logo';
 import { FLOWS, MILESTONES, px, NEED_TAGS, NEED_PHOTOS } from './data.js';
 import { appliedArea, budgetCompute, spaceAnalysis, stylePortrait, hashOf } from './engines.js';
-import * as Home from './flows/home.js?v=20261216-guide1';
+import * as Home from './flows/home.js?v=20261217-stats1';
 import * as Space from './flows/space.js?v=20261215-space-library-no-description1';
-import * as Style from './flows/style.js?v=20261215-style-dark-compass1';
+import * as Style from './flows/style.js?v=20261217-back1';
 import * as Budget from './flows/budget.js';
 import * as Tryon from './flows/tryon.js?v=20261215-mobile-search-focus-v1';
 import * as Render from './flows/render.js?v=20261216-output1';
 import * as Rooms from './flows/rooms.js';
-import * as Experts from './flows/experts.js';
+import * as Experts from './flows/experts.js?v=20261217-inquiry3';
 import * as Boq from './flows/boq.js';
-import * as Combo from './flows/combo.js?v=20261215-flexfit-tryon-brand-logo-asset1';
+import * as Combo from './flows/combo.js?v=20261217-logo1';
 import * as Brief from './flows/brief.js';
 import * as Pro from './pro.js';
   import * as Portal from './pro-portal.js?v=20261215-portal-otp-verification1';
@@ -35,7 +35,7 @@ import { enterThroughDoor } from './entry-door.js';
 import * as Welcome from './welcome.js';
 import * as Share from './share.js';
 import * as Help from './help.js';
-import './zoom.js';
+import { open as openGallery } from './zoom.js?v=20261217-photos1';
 import * as Cloud from './cloud-sync.js';
 import { resumeJobs, retryJob } from './remote-jobs.js';
 import './analysis-jobs.js';
@@ -58,16 +58,17 @@ function mountFlexfitWorks(ws) {
     workTimer = null;
     return;
   }
-  const works = Dir.expertById(card.dataset.id)?.projects?.filter(p => p.cover);
-  if (!works?.length) return;
+  const works = Experts.flexfitPhotos;
   const show = (el) => {
-    const work = works[workIndex % works.length];
+    const work = Experts.flexfitWork(workIndex);
     const img = el.querySelector('.brief-cover');
     if (img.getAttribute('src') !== work.cover) img.src = work.cover;
     const title = work.title || 'Công trình tiêu biểu';
     el.querySelector('small').textContent = title;
     el.setAttribute('aria-label', title);
     el.dataset.work = work.cover;
+    el.dataset.index = workIndex;
+    el.dataset.photos = JSON.stringify(works);
   };
   show(card);
   if (workTimer || works.length < 2) return;
@@ -96,11 +97,11 @@ function renderTop() {
     if (areas.includes('supplier')) links.push(['pro/requests', 'NCC', 'Nhà cung cấp']);
     // Quản trị trang đối tác white-label (gán ở Admin → Đối tác white-label); admin JEGA đã có lối vào qua Admin.
     if (Net.net.me.partners?.length && !Net.isStaff()) links.push([Portal.adminUrl(Net.net.me.partners[0]), 'Đối tác', 'Trang quản trị đối tác']);
-    if (Net.isStaff()) links.push(['admin', Net.isAdmin() ? 'Admin' : 'Vận hành', 'Quản trị JEGA']);
+    if (Net.isStaff()) links.push(['admin', Net.isAdmin() ? 'Admin' : 'Vận hành', 'Quản trị Flexfit']);
   }
   $('#top').innerHTML = `
     ${brandLogo()}
-    ${pro ? `<span class="crumb">${r.startsWith('admin') ? 'Quản trị JEGA' : 'JEGA Pro'}</span>` : `
+    ${pro ? `<span class="crumb">${r.startsWith('admin') ? 'Quản trị Flexfit' : 'Flexfit Pro'}</span>` : `
     <div class="homepick">
       <button class="ghost homename" data-ui="homes" data-tip="Đổi tên, chuyển hoặc tạo ngôi nhà khác"><span class="hn-text">${esc(homeLabel(h))} ▾</span></button>
       <span data-tip="${save}" aria-label="${save}" class="save ${S.ui.saveState}" ${S.ui.saveState === 'error' ? 'data-ui="retrysave" role="button"' : ''}>${S.ui.saveState === 'saved' ? icon('check') : S.ui.saveState === 'saving' ? '◌' : save}</span>
@@ -109,7 +110,7 @@ function renderTop() {
     <div class="grow"></div>
     ${links.length ? `<nav class="role-nav" aria-label="Khu vực theo quyền tài khoản">${links.map(([path, label, title]) =>
       `<a href="${path.startsWith('/') ? path : '#/' + path}" aria-label="${title}" title="${title}" ${r === path || r.startsWith(path + '/') ? 'aria-current="location"' : ''}>${label}</a>`).join('')}</nav>` : ''}
-    ${pro ? `<a class="ghost small" href="#/">← Về JEGA Living</a>` : `
+    ${pro ? `<a class="ghost small" href="#/">← Về Flexfit</a>` : `
     <button class="journey-btn" aria-label="Hồ sơ nhà${have.length ? ` — đã có ${have.length} kết quả` : ''}" data-tip="Hồ sơ nhà: những gì đã làm và còn có thể làm" data-tip-end data-ui="journey" aria-expanded="${S.ui.journeyOpen}">
       ${have.length ? `<span class="jthumbs" aria-hidden="true">${have.slice(-3).map((m) => img(px(flowOf(m).photo), '')).join('')}</span>` : ''}
       <span class="jlabel">Hồ sơ nhà</span>${have.length ? `<b>${have.length}</b>` : ''}${stale ? `<em title="Có kết quả cần cập nhật">!</em>` : ''}
@@ -184,9 +185,9 @@ function renderChat(force) {
     if (node._html !== html) { node.innerHTML = html; node._html = html; }
   }
   const progress = S.ui.agentProgress;
-  for(const pending of (h.queuedChat || []).filter(q=>q.conversationId===conversation.id))auxiliary('queued-'+pending.id,'chat-card',`<b>Tin nhắn đã xếp hàng</b><p>${esc(pending.text)}</p><small>JEGA sẽ xử lý sau tác vụ hiện tại.</small><button class="ghost small" data-ui="cancelQueuedChat" data-id="${esc(pending.id)}">Bỏ tin đang chờ</button>`);
+  for(const pending of (h.queuedChat || []).filter(q=>q.conversationId===conversation.id))auxiliary('queued-'+pending.id,'chat-card',`<b>Tin nhắn đã xếp hàng</b><p>${esc(pending.text)}</p><small>Trợ lý sẽ xử lý sau tác vụ hiện tại.</small><button class="ghost small" data-ui="cancelQueuedChat" data-id="${esc(pending.id)}">Bỏ tin đang chờ</button>`);
   for(const job of h.jobs.filter(j=>j.application?.conversationId===conversation.id && j.remoteId && ['running','error','interrupted'].includes(j.state)).slice(-3)) {
-    auxiliary('job-'+job.id,'chat-card',`<div role="status"><b>${esc(job.state==='running'?job.label:'Tác vụ chưa hoàn tất')}</b><p>${esc(job.message || 'Bạn có thể tiếp tục chỉnh sửa trong khi JEGA xử lý.')}</p></div>${job.state!=='running'?`<button class="small" data-ui="retryRemoteJob" data-id="${esc(job.id)}">Thử lại bước này</button>`:''}`);
+    auxiliary('job-'+job.id,'chat-card',`<div role="status"><b>${esc(job.state==='running'?job.label:'Tác vụ chưa hoàn tất')}</b><p>${esc(job.message || 'Bạn có thể tiếp tục chỉnh sửa trong khi hệ thống xử lý.')}</p></div>${job.state!=='running'?`<button class="small" data-ui="retryRemoteJob" data-id="${esc(job.id)}">Thử lại bước này</button>`:''}`);
   }
   if (typing && progress?.homeId === h.id && progress?.conversationId===conversation.id) {
     auxiliary('progress','msg ai',`<div class="bubble" role="status" aria-live="${progress.text?'off':'polite'}">${progress.text ? md(progress.text) : esc(progress.label || `${ASK} đang xử lý yêu cầu…`)}</div>`);
@@ -196,7 +197,7 @@ function renderChat(force) {
     const node=auxiliary('conflict','cloud-conflict',null);
     const label=field=>({'facts.areaApartment':'Diện tích căn hộ','facts.budgetHint':'Mức đầu tư','facts.stylePrimary':'Phong cách','facts.location':'Khu vực','facts.needs':'Nhu cầu','flows.budget':'Bảng dự trù','flows.boq.items':'Danh mục hạng mục','rooms':'Thông tin phòng','variants':'Phương án phòng','project':'Dự án'}[field] || (field.startsWith('facts.')?'Thông tin nhà':'Nội dung công cụ'));
     const value=(source,field)=>{const v=field==='project'?{name:source.facts.name?.value,messages:source.chat.length}:readPath(source,field.split('.'));return esc(String(typeof v==='object'?JSON.stringify(v?.value ?? v):v ?? 'Chưa có').slice(0,240));};
-    auxiliary('conflict','cloud-conflict',`<p>Dự án thay đổi trên thiết bị khác. Chọn giá trị cần giữ. JEGA sẽ lưu bản sao để khôi phục.</p>${conflict.fields.map(field=>`<fieldset><legend>${esc(label(field))}</legend><button class="ghost small" data-ui="cloudField" data-field="${esc(field)}" data-remote="false" aria-pressed="${conflict.choices?.[field]===false}">Trên máy này · ${value(conflict.local,field)}</button><button class="ghost small" data-ui="cloudField" data-field="${esc(field)}" data-remote="true" aria-pressed="${conflict.choices?.[field]===true}">Đã đồng bộ · ${value(conflict.remote,field)}</button></fieldset>`).join('')}<button data-ui="cloudApply" ${conflict.fields.some(f=>!(f in (conflict.choices || {})))?'disabled':''}>Áp dụng lựa chọn</button><p><button class="ghost small" data-ui="cloudLocal">Giữ toàn bộ giá trị trên máy</button> <button class="ghost small" data-ui="cloudRemote">Dùng toàn bộ giá trị đã đồng bộ</button></p>`);
+    auxiliary('conflict','cloud-conflict',`<p>Dự án thay đổi trên thiết bị khác. Chọn giá trị cần giữ. Hệ thống sẽ lưu bản sao để khôi phục.</p>${conflict.fields.map(field=>`<fieldset><legend>${esc(label(field))}</legend><button class="ghost small" data-ui="cloudField" data-field="${esc(field)}" data-remote="false" aria-pressed="${conflict.choices?.[field]===false}">Trên máy này · ${value(conflict.local,field)}</button><button class="ghost small" data-ui="cloudField" data-field="${esc(field)}" data-remote="true" aria-pressed="${conflict.choices?.[field]===true}">Đã đồng bộ · ${value(conflict.remote,field)}</button></fieldset>`).join('')}<button data-ui="cloudApply" ${conflict.fields.some(f=>!(f in (conflict.choices || {})))?'disabled':''}>Áp dụng lựa chọn</button><p><button class="ghost small" data-ui="cloudLocal">Giữ toàn bộ giá trị trên máy</button> <button class="ghost small" data-ui="cloudRemote">Dùng toàn bộ giá trị đã đồng bộ</button></p>`);
     list.append(node);
   }
   const preview=S.ui.sendPreview;
@@ -307,7 +308,7 @@ function briefBar() {
   const ns = h.facts.needs?.value || [];
   const parts = [];
   // Tỉnh/thành đã khai → chỉ một dòng nhỏ, không bọc khối màu. Đã chọn cách kết nối → các câu hỏi phụ (ngân sách, diện tích…) cũng thôi hiện.
-  const place = e.confirmed ? '' : Experts.placeBox(h);
+  const place = e.confirmed || P.partner?.slug === 'flexfit' ? '' : Experts.placeBox(h);
   if (Experts.expertsPicked(e) || e.confirmed) return Experts.placeDone(h) ? place : place && `<div class="space-banner brief-fix ask-box${placeNeutral}">${place}</div>`;
   const mini = Experts.placeDone(h) && !place.includes('place-box');
   if (place && !mini) parts.push(place);
@@ -364,7 +365,7 @@ function renderTabs() {
     ${item('Đang làm', 'space', S.ui.mobileTab === 'ws' && work, 'mobileWork', S.ui.unseen ? `<b>${S.ui.unseen}</b>` : '')}
     ${item('Hồ sơ', 'user', S.ui.mobileTab === 'ws' && r === 'home', 'mobileProfile')}`;
   const flexfitCta = $('#flexfit-mobile-cta');
-  if (flexfitCta) flexfitCta.hidden = P.partner?.slug !== 'flexfit' || /^(pro|admin|claim|portal)(\/|$)/.test(r);
+  if (flexfitCta) flexfitCta.hidden = P.partner?.slug !== 'flexfit' || /^(pro|admin|claim|portal|experts|brief)(\/|$)/.test(r);
   document.body.dataset.tab = S.ui.mobileTab;
   document.body.classList.toggle('chat-collapsed', S.ui.chatCollapsed);
 }
@@ -489,7 +490,7 @@ async function performSay(text, documents) {
     S.pushChat({role:'ai',text:'Mình đã lưu tệp vào hồ sơ nhà. Bạn muốn dùng tệp này để làm gì?'});
     return;
   }
-  typing = true; const conversationId=S.conversation().id;S.ui.agentProgress = { homeId: S.home().id,conversationId, label: 'Đã nhận yêu cầu. JEGA đang kiểm tra dữ liệu…' }; renderChat(true);
+  typing = true; const conversationId=S.conversation().id;S.ui.agentProgress = { homeId: S.home().id,conversationId, label: 'Đã nhận yêu cầu. Trợ lý đang kiểm tra dữ liệu…' }; renderChat(true);
   const h = S.home(), r = route();
   const originFocus = hashOf(h.workspace);
   const stillHere = () => S.home().id===h.id && S.conversation(h).id===conversationId && hashOf(h.workspace)===originFocus;
@@ -544,11 +545,11 @@ function changesText() {
 function explainText(r) {
   const h = S.home();
   if (r === 'budget') { const b = budgetCompute(h.facts, h.flows.budget); return `Đây là ước tính sơ bộ theo giá tham khảo (${b.source.asOf}), chưa phải báo giá.\nChưa gồm: ${b.excluded.join(', ')}.`; }
-  if (r === 'space') { const a = spaceResult(h); return (a.ai ? 'AI đọc mặt bằng và nhu cầu của bạn:\n' : 'Gợi ý theo nhu cầu bạn chọn:\n') + a.issues.slice(0, 3).map((i) => `• ${i.title}: ${i.detail}`).join('\n') + '\nJEGA không đề xuất phá tường.'; }
+  if (r === 'space') { const a = spaceResult(h); return (a.ai ? 'AI đọc mặt bằng và nhu cầu của bạn:\n' : 'Gợi ý theo nhu cầu bạn chọn:\n') + a.issues.slice(0, 3).map((i) => `• ${i.title}: ${i.detail}`).join('\n') + '\nTrợ lý không đề xuất phá tường.'; }
   if (r === 'style') { const p = stylePortrait(h.flows.style.answers, h.facts, h.flows.style.overrides); return p ? `Bạn hợp ${p.primary} vì: ${p.reasons.join('; ')}.` : 'Bạn trả lời thêm 1–2 câu nhé.'; }
-  if (r === 'render') return 'JEGA dựng ảnh phối cảnh từ phong cách và bố trí bạn đã chọn. Ảnh để hình dung, không dùng để đo đạc hay tính giá.';
+  if (r === 'render') return 'Flexfit dựng ảnh phối cảnh từ phong cách và bố trí bạn đã chọn. Ảnh để hình dung, không dùng để đo đạc hay tính giá.';
   if (r === 'tryon') return 'Bấm “Thử vào không gian” ở sản phẩm, chọn ảnh phòng, khoanh vùng rồi bấm “Tạo ảnh”. Ảnh chỉ để hình dung. Ưng mẫu nào thì bấm “Nhận báo giá”.';
-  if (r === 'boq') return 'JEGA đọc bản vẽ và liệt kê những thứ cần làm. Số lượng có thể sai — bạn sửa lại nhé. Giá chỉ hiện khi nhà cung cấp gửi báo giá.';
+  if (r === 'boq') return 'Trợ lý đọc bản vẽ và liệt kê những thứ cần làm. Số lượng có thể sai — bạn sửa lại nhé. Giá chỉ hiện khi nhà cung cấp gửi báo giá.';
   return 'Bạn muốn hỏi phần nào: bố trí, phong cách, chi phí hay báo giá?';
 }
 
@@ -591,7 +592,7 @@ const UI = {
   preferenceRemove(el) { S.db.personalPreferences=(S.db.personalPreferences || []).filter(p=>p.id!==el.dataset.id);S.touch(); },
   preferenceEdit(el) { const p=S.db.personalPreferences?.find(p=>p.id===el.dataset.id);if(p)dialog(`<h2>Sở thích cá nhân</h2><form data-form="preferenceSave"><input type="hidden" name="id" value="${esc(p.id)}"><textarea name="text" required maxlength="1500">${esc(p.text)}</textarea><button class="primary">Lưu</button></form>`); },
   chatLatest() { const list = $('#chatlist'); followChat=true; list.scrollTop = list.scrollHeight; $('#chatnew').hidden = true; },
-  undoChatTurn(el) { const out = S.undoTurn(el.dataset.id); S.ui.toast = out.skipped ? 'Đã hoàn tác phần phù hợp, giữ các chỉnh sửa mới hơn.' : 'Đã hoàn tác lượt JEGA.'; renderAll('all'); },
+  undoChatTurn(el) { const out = S.undoTurn(el.dataset.id); S.ui.toast = out.skipped ? 'Đã hoàn tác phần phù hợp, giữ các chỉnh sửa mới hơn.' : 'Đã hoàn tác thao tác của trợ lý.'; renderAll('all'); },
   mobileHome() { S.ui.mobileTab = 'ws'; S.ui.unseen = 0; if (route()) location.hash = '/'; renderTabs(); },
   mobileWork() { S.ui.mobileTab = 'ws'; S.ui.unseen = 0; const target = !['','entry','home'].includes(route())?route():S.home().lastFlow || 'start'; if (route() !== target) location.hash = '/' + target; renderTabs(); },
   mobileProfile() { S.ui.mobileTab = 'ws'; S.ui.unseen = 0; if (route() !== 'home') location.hash = '/home'; renderTabs(); },
@@ -621,13 +622,10 @@ const UI = {
   partners(el) { dialog(Home.partnersDialog(JSON.parse(el.dataset.q || '{}'))); },
   top3(el) { dialog(Home.top3Dialog(el.dataset.type)); },
   browse() { document.querySelector('.canvas .dir')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+
   async expert(el) {
     const id = el.dataset.id;
-    if (el.dataset.work) {
-      const profile = Dir.expertById(id);
-      const project = profile?.projects?.find(p => p.cover === el.dataset.work);
-      if (project) return dialog(Dir.expertDetail({ ...profile, projects: [project] }));
-    }
+    if (el.dataset.work) return openGallery(el.dataset.work, 'Công trình thực tế Flexfit', el);
     if (!Dir.expertById(id)?.cardOnly) return dialog(Dir.expertDialog(id));
     dialog('<p role="status">Đang tải công trình…</p>');
     const pending = $('#dlg').firstElementChild;
@@ -683,6 +681,39 @@ const UI = {
 };
 
 // ---------- Ủy quyền sự kiện: mọi nút/biểu mẫu đi qua run() ----------
+// Hold to preview. A short tap still selects the feeling.
+document.addEventListener('pointerdown', (e) => {
+  const image = e.target.closest?.('.feeling-option img');
+  if (!image || !e.isPrimary || e.button !== 0) return;
+  const controller = new AbortController();
+  const options = { signal: controller.signal, capture: true };
+  const hold = setTimeout(() => {
+    cancel();
+    if (!image.isConnected) return;
+    const card = image.closest('button');
+    const guard = new AbortController();
+    card.addEventListener('click', click => {
+      click.preventDefault();
+      click.stopPropagation();
+      guard.abort();
+    }, {capture:true, signal:guard.signal});
+    window.addEventListener('pointerdown', () => guard.abort(), {capture:true, once:true, signal:guard.signal});
+    window.addEventListener('keydown', () => guard.abort(), {capture:true, once:true, signal:guard.signal});
+    openGallery(image.src, card.innerText);
+  }, 550);
+  function cancel() {
+    clearTimeout(hold);
+    controller.abort();
+  }
+  document.addEventListener('pointermove', p => {
+    if (Math.hypot(p.clientX - e.clientX, p.clientY - e.clientY) > 10) cancel();
+  }, options);
+  for (const event of ['pointerup', 'pointercancel', 'pointerdown', 'scroll', 'blur'])
+    window.addEventListener(event, cancel, options);
+});
+document.addEventListener('contextmenu', e => {
+  if (e.target.closest?.('.feeling-option img')) e.preventDefault();
+});
 document.addEventListener('click', async (e) => {
   const u = e.target.closest('[data-ui]');
   if (u && UI[u.dataset.ui]) { e.preventDefault(); UI[u.dataset.ui](u); return; }
@@ -747,6 +778,17 @@ document.addEventListener('jega-home-send', async e => {
   try { await sendHomeQuestion(form,e.detail); }
   finally { form.inert = false; sendingHomeQuestion = false; }
 });
+function checkFollowUp(event) {
+  const f = event.target.form;
+  if (event.type === 'change' && event.target.matches?.('.ff-file input[type=file]')) {
+    f.querySelector('.ff-filename').textContent = event.target.files[0]?.name || 'Chưa chọn tệp';
+  }
+  if (f?.dataset.form !== 'expertsConfirm' || !f.elements.followUp) return;
+  const { note, attachment, consent } = f.elements;
+  f.querySelector('button[type="submit"]').disabled = !consent.checked || !(note.value.trim() || attachment.files[0]?.size);
+}
+document.addEventListener('input', checkFollowUp);
+document.addEventListener('change', checkFollowUp);
 document.addEventListener('submit', async (e) => {
   const f = e.target.closest('form[data-form]');
   if (!f) return;
@@ -755,6 +797,7 @@ document.addEventListener('submit', async (e) => {
   // Ô chọn nhiều tệp (multiple) → mảng tệp; mọi ô khác giữ như Object.fromEntries (giá trị cuối).
   for (const [k, v] of new FormData(f)) data[k] = v instanceof File && data[k] instanceof File && v.size ? [data[k], v] : v instanceof File && Array.isArray(data[k]) ? (v.size ? [...data[k], v] : data[k]) : v;
   for (const k of Object.keys(data)) if (data[k] === '') delete data[k];
+  if (f.dataset.form === 'expertsConfirm' && f.elements.location) data.location = f.elements.location.value;
   if (Portal.cfg && f.dataset.form === 'portalAdminLogin') {
     const r = await Net.adminLogin(data.username, data.password);
     if (!r.ok) { Portal.PO.loginError = Net.msgOf(r, 'Đăng nhập chưa thành công.'); portalDraw?.(); }
@@ -765,7 +808,12 @@ document.addEventListener('submit', async (e) => {
   if(f.dataset.form === 'conversationRename'){if(S.renameConversation(data.id,data.title))showConversationHistory();return;}
   S.ui.fromDialog = !!f.closest('dialog');
   if (S.ui.fromDialog) closeDialog();
-  await run(f.dataset.form, data, 'button');
+  if (f.dataset.form === 'expertsConfirm') {
+    if (f.dataset.sending) return;
+    f.dataset.sending = '1';
+    try { await run(f.dataset.form, data, 'button'); }
+    finally { delete f.dataset.sending; }
+  } else await run(f.dataset.form, data, 'button');
   reopen();
 });
 
@@ -789,7 +837,7 @@ async function chatAttach(el) {
   else for(const doc of added.ok.filter(d=>d.type.startsWith('image/')))h.references.push({id:S.uid('ref'),docId:doc.id,roomId:h.workspace.roomId,like:'',dislike:'',at:Date.now()});
   S.touch('state',h);
   if(added.ok.length) S.pushChat({role:'user',conversationId,text:'Đã đính kèm tệp',cards:documentCards(added.ok),resultRoute:'home'},h);
-  S.pushChat({role:'ai',conversationId,text:`Đã lưu ${added.ok.length} tệp vào dự án. ${added.errs.join(' ')} Bạn muốn JEGA thực hiện điều gì với các tệp này?`,resultRoute:'home'},h);
+  S.pushChat({role:'ai',conversationId,text:`Đã lưu ${added.ok.length} tệp vào dự án. ${added.errs.join(' ')} Bạn muốn trợ lý thực hiện điều gì với các tệp này?`,resultRoute:'home'},h);
 
 }
 
@@ -848,7 +896,7 @@ function boot() {
       </form>
     </aside>
   </div>
-  <button class="chat-launcher" data-ui="expand" aria-label="Mở trò chuyện với JEGA" aria-controls="chatpanel" title="Trò chuyện với JEGA">${icon('chat')}</button>
+  <button class="chat-launcher" data-ui="expand" aria-label="Mở trò chuyện với Flexfit" aria-controls="chatpanel" title="Trò chuyện với Flexfit">${icon('chat')}</button>
   <nav id="mtabs" class="mtabs"></nav>
   <div id="flexfit-mobile-cta" class="flexfit-mobile-cta" hidden>
     <button type="button" data-ui="flexfitNeeds" aria-label="Gửi nhu cầu cho Flexfit">
@@ -934,7 +982,7 @@ function boot() {
   setInterval(() => { if (Net.net.me && LIVE.includes(route())) Sync.pull(); }, 60e3);
 }
 // Quay về từ Google (?glogin=ok|fail|expired|cancel|disabled|off): báo kết quả rồi bỏ tham số khỏi địa chỉ.
-const G_MSG = { ok: 'Đã đăng nhập bằng Google.', fail: 'Chưa đăng nhập được bằng Google, bạn thử lại nhé.', expired: 'Phiên đăng nhập Google đã hết hạn, bạn bấm lại nhé.', disabled: 'Tài khoản này đang bị khóa. Liên hệ info@jega.asia.', off: 'Đăng nhập Google chưa được bật.' };
+const G_MSG = { ok: 'Đã đăng nhập bằng Google.', fail: 'Chưa đăng nhập được bằng Google, bạn thử lại nhé.', expired: 'Phiên đăng nhập Google đã hết hạn, bạn bấm lại nhé.', disabled: 'Tài khoản này đang bị khóa. Vui lòng liên hệ Flexfit để được hỗ trợ.', off: 'Đăng nhập Google chưa được bật.' };
 function googleReturn() {
   const u = new URL(location.href), g = u.searchParams.get('glogin');
   if (!g) return;

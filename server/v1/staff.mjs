@@ -6,7 +6,7 @@ import { fail } from './util.mjs';
 export const isAdmin = (a) => !!a?.roles?.includes('admin');
 export const isOps = (a) => !isAdmin(a) && !!a?.roles?.includes('ops');
 export const isStaff = (a) => isAdmin(a) || isOps(a);
-export const needStaff = (ctx) => { if (!isStaff(ctx.account)) fail(403, 'staff_only', 'Chỉ dành cho đội JEGA.'); return ctx.account; };
+export const needStaff = (ctx) => { if (!isStaff(ctx.account)) fail(403, 'staff_only', 'Chỉ dành cho đội Flexfit.'); return ctx.account; };
 
 export const maskPhone = (v) => {
   const d = String(v ?? '').replace(/\D/g, '');

@@ -98,6 +98,23 @@ try {
     ids.add(account.id);
   }
   assert.equal(ids.size, 2);
+  const sendLead = (client, code, note, file = null, phone = '0912345678') => client('/api/v1/requests', {
+    kind: 'lead', code, note, contact: { phone }, consent: true, consentText: 'Test',
+    home: { key: 'standalone-test', name: 'Test', profile: { media: file ? [file] : [] } },
+    lead: { mode: 'self', partnerType: 'any', followUp: true, hasAttachment: !!file }
+  });
+  assert.equal((await sendLead(guest, 'EMPTY', '   ')).status, 409);
+  assert.equal((await sendLead(guest, 'EMPTY2', '', null, '0912345679')).status, 400);
+  const fresh = await sendLead(guest, 'LD-NEXT', 'New kitchen');
+  assert.equal(fresh.status, 200, JSON.stringify(fresh.body));
+  assert.equal(fresh.body.request.code, 'LD-NEXT');
+  assert.equal((await sendLead(guest, 'LD-NEXT', 'New kitchen')).body.request.id, fresh.body.request.id);
+  const other = browser();
+  await other('/api/v1/auth/guest', {});
+  assert.equal((await sendLead(other, 'LD-DUP', ' NEW   kitchen ', null, '+84912345678')).status, 409);
+  const image = { src: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', kind: 'plan', leadAttachment: true };
+  assert.equal((await sendLead(guest, 'LD-FILE', '', image)).status, 200);
+  assert.equal((await sendLead(other, 'LD-RENAME', '', { ...image, label: 'renamed.png' })).status, 409);
   assert.equal((await admin('/api/v1/me')).body.account.id, customer.id);
   assert.equal((await admin('/api/v1/auth/admin/me')).body.account.adminLogin, true);
   await admin('/api/v1/auth/logout', {});

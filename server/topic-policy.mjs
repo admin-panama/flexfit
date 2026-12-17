@@ -1,5 +1,5 @@
 const normalize=text=>String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase();
-export const SCOPE_REPLY='JEGA hỗ trợ việc làm nhà và nội thất. Mình không tư vấn hay tranh luận về chính trị, tôn giáo hoặc nội dung nhạy cảm. Bạn muốn tiếp tục phần bố trí, phong cách hay dự trù cho ngôi nhà?';
+export const SCOPE_REPLY='Flexfit hỗ trợ việc làm nhà và nội thất. Mình không tư vấn hay tranh luận về chính trị, tôn giáo hoặc nội dung nhạy cảm. Bạn muốn tiếp tục phần bố trí, phong cách hay dự trù cho ngôi nhà?';
 export function explicitTopicRefusal(messages) {
   const latest=[...messages].reverse().find(m=>m.role==='user' && (typeof m.content==='string' || m.content?.some(b=>b.type==='text')));
   if(!latest)return null;

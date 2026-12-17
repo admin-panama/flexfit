@@ -515,7 +515,7 @@ export const A = {
     });
     if (backToRender()) return { msg: `Đã nhận “${d.name}”. Giờ bấm “Tạo ảnh 3D” nhé.${pdfNote}` };
     const atExperts = location.hash === '#/experts';
-    return { msg: `Đã nhận “${d.name}”${errs.length ? ` (bỏ qua: ${errs.join(' ')})` : ''}. ${atExperts ? 'Mặt bằng sẽ gửi kèm cho KTS.' : 'Giờ chọn nhu cầu của nhà bạn.'}${pdfNote}` };
+    return { msg: `Đã nhận “${d.name}”${errs.length ? ` (bỏ qua: ${errs.join(' ')})` : ''}. ${atExperts ? 'Mặt bằng sẽ được gửi kèm yêu cầu cho Flexfit.' : 'Giờ chọn nhu cầu của nhà bạn.'}${pdfNote}` };
   },
   spaceConfirm({ area, beds, baths }, via) {
     S.mutate('Xác nhận thông tin mặt bằng', { via, target: fl('space').source?.name }, (h) => {
@@ -584,7 +584,7 @@ export const A = {
     if (!['keep', 'renovate'].includes(mode)) return {};
     S.mutate(mode === 'keep' ? 'Giữ nguyên mặt bằng' : 'Muốn cải tạo mặt bằng', { via, target: 'Mặt bằng' }, (h) => { h.flows.space.mode = mode; });
     S.track('space_mode', mode);
-    return { msg: mode === 'keep' ? 'Giữ nguyên mặt bằng — bạn có thể xem ảnh 3D theo phương án này.' : 'Cải tạo cần KTS khảo sát và vẽ lại. Mình kết nối KTS cho bạn nhé.' };
+    return { msg: mode === 'keep' ? 'Giữ nguyên mặt bằng — bạn có thể xem ảnh 3D theo phương án này.' : 'Cải tạo cần khảo sát và vẽ lại mặt bằng. Bạn muốn Flexfit tư vấn thêm không?' };
   },
   // Bộ lọc thư viện mặt bằng (trạng thái giao diện, không lưu vào hồ sơ).
   planFilter({ k, value }) {
@@ -926,7 +926,7 @@ export const A = {
         if (ai) { warnings.push(...(ai.warnings || [])); skipped.push(...(ai.skipped || [])); }
       }
       // Máy chủ báo hết phiên đăng nhập → dừng hẳn (tắt màn chờ), mời đăng nhập; xong tự đọc lại.
-      if (login) { setTimeout(() => sessionLost('boq', () => run('boqGenerate', {}, via)), 0); return { msg: 'Bạn đăng nhập lại để JEGA đọc bản vẽ nhé.' }; }
+      if (login) { setTimeout(() => sessionLost('boq', () => run('boqGenerate', {}, via)), 0); return { msg: 'Bạn đăng nhập lại để Flexfit đọc bản vẽ nhé.' }; }
       rows = rows.filter(inScope(sc));
       if (sc.rooms.length) rows = rows.filter((r) => sc.rooms.includes(r.room) || r.room === 'Toàn nhà' || r.via !== 'detect');
       const byAi = rows.length > 0;
@@ -959,7 +959,7 @@ export const A = {
     if (!imgs.length) return { msg: `Chưa có ảnh nào của ${room}. Tải ảnh vào phòng ở bước “Phòng & bản vẽ”.` };
     taskAsync('boq', `AI đang đọc lại ${room}…`, async () => {
       const det = await detectImages(imgs, { ...sc, docRoom: Object.fromEntries(imgs.map((d) => [d.id, room])) });
-      if (det.login) { setTimeout(() => sessionLost('boq', () => run('boqRerunRoom', { room }, via)), 0); return { msg: 'Bạn đăng nhập lại để JEGA đọc tiếp nhé.' }; }
+      if (det.login) { setTimeout(() => sessionLost('boq', () => run('boqRerunRoom', { room }, via)), 0); return { msg: 'Bạn đăng nhập lại để Flexfit đọc tiếp nhé.' }; }
       if (!det.config) return { msg: 'AI đọc ảnh chưa được cấu hình trên máy chủ.' };
       const kept = b.items.filter((i) => i.room === room && touchedRow(i));
       const rows = await addCrops(dropDupOfKept(det.rows.filter(inScope(sc)), kept));
@@ -1056,7 +1056,7 @@ export const A = {
     const acc = S.db.account, contactPhone = usePhone || acc.phone;
     // Chưa có đối tác thật nhận các mục này → JEGA nhận yêu cầu, tìm nơi báo giá và gọi lại cho khách. Cần SĐT để gọi.
     const jega = items.filter((i) => !Object.values(route).some((ids) => ids.includes(i.id)));
-    if (jega.length && !contactPhone) return { msg: 'Bạn nhập số điện thoại để JEGA gọi lại báo giá nhé.' };
+    if (jega.length && !contactPhone) return { msg: 'Bạn nhập số điện thoại để Flexfit gọi lại báo giá nhé.' };
     const contact = b.share === 'contact' ? { name: acc.name, phone: contactPhone, email: acc.email } : null;
     if (b.share === 'contact' && !contactPhone && !acc.email) return { msg: 'Bạn chưa nhập số điện thoại — nhập ở Tài khoản (góc phải trên).' };
     const req = {
@@ -1064,7 +1064,7 @@ export const A = {
       itemIds: items.map((i) => i.id), items: items.map((i) => ({ ...structuredClone(i), supplierKeys: itemPartners(i, h).filter((id) => id.startsWith(NCC_PREFIX)).map((id) => id.slice(NCC_PREFIX.length)) })), itemsHash: hashOf(items),
       recipients: partners.map((p) => ({ id: p.id, name: p.name, key: p.key, status: 'local', itemIds: route[p.id] })),
       jegaItemIds: jega.map((i) => i.id),
-      scope: { facts: shareFacts(), plan: planShare(h), docs: h.docs.filter((d) => (b.docIds || []).includes(d.id)).map((d) => d.name), contact: contact ? 'Tên, SĐT, email' : 'Không — liên hệ qua JEGA' },
+      scope: { facts: shareFacts(), plan: planShare(h), docs: h.docs.filter((d) => (b.docIds || []).includes(d.id)).map((d) => d.name), contact: contact ? 'Tên, SĐT, email' : 'Không — liên hệ qua bộ phận tư vấn' },
       contact, deadline: b.deadline || null, consentAt: Date.now(), consentText: CONSENT_TEXT, responses: [],
     };
     // Gửi lẻ từng dòng thì ở lại danh sách để gửi tiếp; gửi cả danh sách thì sang so sánh.
@@ -1074,7 +1074,7 @@ export const A = {
     S.track('send', 'boq', { n: partners.length, jega: jega.length });
     if (!Sync.canSend()) return { msg: `Đã lưu yêu cầu ${items.length} mục trên máy. Có mạng là gửi ngay.` };
     Sync.flush(h);
-    return { msg: partners.length ? `Đã gửi ${items.length} mục.` : 'Đã gửi cho JEGA. JEGA gọi lại cho bạn trong 4 giờ làm việc.' };
+    return { msg: partners.length ? `Đã gửi ${items.length} mục.` : 'Đã gửi yêu cầu. Bộ phận tư vấn sẽ gọi lại cho bạn trong 4 giờ làm việc.' };
   },
   boqCancel({ id }, via) {
     const r = H().requests.find((x) => x.id === id); if (!r) return {};
@@ -1121,7 +1121,7 @@ export const A = {
   async proPublish() {
     const p = S.db.pro.profile;
     if (!p?.name || !p?.type || !(p.areas || []).length) return { msg: 'Cần tên, loại đối tác và khu vực phục vụ trước khi công bố.' };
-    if (['architect', 'contractor'].includes(p.type) && (!(p.styles || []).length || !(Number(p.budgetMin) || Number(p.budgetMax)))) { location.hash = '#/pro/profile'; S.ui.scrollTo = '#pf-match'; S.ui.scrollAny = true; return { msg: 'Tick ít nhất 1 phong cách thế mạnh và điền tầm ngân sách nhận làm để JEGA gửi đúng khách.' }; }
+    if (['architect', 'contractor'].includes(p.type) && (!(p.styles || []).length || !(Number(p.budgetMin) || Number(p.budgetMax)))) { location.hash = '#/pro/profile'; S.ui.scrollTo = '#pf-match'; S.ui.scrollAny = true; return { msg: 'Tick ít nhất 1 phong cách thế mạnh và điền tầm ngân sách nhận làm để Flexfit gửi đúng khách.' }; }
     if (API.net.available) {
       if (!API.net.me?.email) { S.ui.reopen = 'account'; return { msg: 'Đăng nhập email để xuất bản hồ sơ.' }; }
       const r = await API.api('pro/profile', { method: 'PUT', body: { profile: await withPhotos(p), publish: true, terms: p.termsAccepted || null } });
@@ -1130,9 +1130,9 @@ export const A = {
       S.db.pro.remote = { id: r.data.pro.id }; S.ui.proReload = true;
       await API.refreshMe();
       if (r.data?.reverify) { S.db.pro.published = publicView(p); S.db.pro.publishedAt = Date.now(); S.persist(); S.touch();
-        return { msg: 'Đã lưu thay đổi loại đối tác và gửi JEGA xác minh lại. Hồ sơ tạm ẩn khỏi danh bạ cho tới khi được duyệt lại.' }; }
+        return { msg: 'Đã lưu thay đổi loại đối tác và gửi Flexfit xác minh lại. Hồ sơ tạm ẩn khỏi danh bạ cho tới khi được duyệt lại.' }; }
       if (!r.data.pro.visible) { S.db.pro.published = publicView(p); S.db.pro.publishedAt = Date.now(); S.persist(); S.touch();
-        return { msg: 'Đã gửi JEGA xác minh. Khách thấy hồ sơ ngay khi JEGA xác minh xong.' }; }
+        return { msg: 'Đã gửi Flexfit xác minh. Khách thấy hồ sơ ngay khi Flexfit xác minh xong.' }; }
     }
     S.db.pro.published = publicView(p); S.db.pro.publishedAt = Date.now(); S.persist(); S.touch();
     return { msg: 'Đã cập nhật. Khách thấy hồ sơ này trong danh bạ và gợi ý đối tác phù hợp.' };
@@ -1153,7 +1153,7 @@ const toQty = (v) => { if (v == null || v === '') return null; const n = Number(
 // Danh sách những gì được gửi (hạng mục, thông tin nhà, tài liệu) lưu kèm ở req.scope.
 export const QUOTE_CONSENT = 'Tôi đồng ý gửi thông tin trên.';
 const CONSENT_TEXT = QUOTE_CONSENT;
-export const VERIFY = { ai: 'JEGA đoán', needs: 'Chưa có số lượng', confirmed: '✓ Đã kiểm tra', measured: '✓ Đo thực tế' };
+export const VERIFY = { ai: 'AI dự đoán', needs: 'Chưa có số lượng', confirmed: '✓ Đã kiểm tra', measured: '✓ Đo thực tế' };
 
 function shareFacts() {
   const h = H(), f = h.facts; const a = appliedArea(f), src = h.flows.space.source;

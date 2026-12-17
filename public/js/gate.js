@@ -13,7 +13,7 @@ export const GATE_TEXT = {
   tryon: 'Lưu đồ bạn thử vào hồ sơ nhà bạn',
   collection: 'Lưu ảnh thử combo vào hồ sơ nhà bạn',
   boq: 'Lưu bảng bóc tách vào hồ sơ nhà bạn',
-  connect: 'Để chuyên gia liên hệ đúng bạn',
+  connect: 'Để Flexfit liên hệ với bạn',
   unlock: 'Đăng nhập để mở tất cả tính năng',
 };
 

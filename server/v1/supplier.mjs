@@ -10,7 +10,7 @@
 import { q, one, tx } from '../db.mjs';
 import { fail, str, int, json, email as cleanEmail, sha, token, audit } from './util.mjs';
 import { ledger, balance, lockCredits, VISIBLE_SQL } from './core.mjs';
-import { sendMail, siteUrl } from '../mail.mjs';
+import { sendMail, mailSiteUrl } from '../mail.mjs';
 import { listSuppliers, supplierKeysForIds } from '../catalog.mjs';
 import { COMBO_VOUCHER_COST } from '../../public/js/lead-price.js';
 
@@ -160,11 +160,11 @@ export async function notifyUnclaimed(proIds = [], { code = null } = {}) {
       await q("insert into pro_claims (pro_id, email, token_hash, created_by, expires_at) values ($1,$2,$3,null, now() + interval '14 days')", [id, em, sha(tok)]);
       await q("update pro_private set contact_status = case when coalesce(contact_status, 'chua_lien_he') = 'chua_lien_he' then 'da_lien_he' else contact_status end where pro_id = $1", [id]);
       const n = (await one(`select count(*)::int as n from request_recipients where pro_id = $1 and status = 'pending'`, [id]))?.n || 1;
-      const link = `${siteUrl()}/#/claim/${tok}`;
-      await sendMail({ to: em, subject: `Có ${n} khách đang chờ báo giá sản phẩm ${p.name} trên JEGA Living`,
-        text: `Chào ${p.name},\n\nKhách trên JEGA Living vừa hỏi giá sản phẩm của bạn${code ? ` (yêu cầu ${code})` : ''}. Hiện có ${n} yêu cầu đang chờ.\n`
+      const link = `${mailSiteUrl()}/#/claim/${tok}`;
+      await sendMail({ to: em, subject: `Có ${n} khách đang chờ báo giá sản phẩm ${p.name} trên Flexfit`,
+        text: `Chào ${p.name},\n\nKhách trên Flexfit vừa hỏi giá sản phẩm của bạn${code ? ` (yêu cầu ${code})` : ''}. Hiện có ${n} yêu cầu đang chờ.\n`
           + `Bấm link dưới đây để nhận tài khoản NCC (miễn phí tạo tài khoản), xem yêu cầu và báo giá trực tiếp cho khách:\n\n${link}\n\n`
-          + `Link có hiệu lực 14 ngày. Trong lúc chờ, JEGA sẽ gọi lại khách thay bạn.\n\nJEGA Living` });
+          + `Link có hiệu lực 14 ngày. Trong lúc chờ, Flexfit sẽ gọi lại khách thay bạn.\n\nFlexfit` });
     } catch (e) { console.error('ncc notify:', e.message); }
   }
 }
@@ -187,7 +187,7 @@ export async function syncFromCatalog(ctx) {
           fields = case when exists (select 1 from pro_members m where m.pro_id = pros.id) then pros.fields else excluded.fields end,
           avatar = coalesce(pros.avatar, excluded.avatar), types = case when 'supplier' = any(pros.types) then pros.types else array_append(pros.types, 'supplier') end
         returning (xmax = 0) as inserted`, [id, s.name, s.cats || [], s.img || null,
-        `${s.name} — ${Number(s.count || 0).toLocaleString('vi-VN')} mẫu ${(s.cats || []).slice(0, 3).join(', ').toLowerCase()} trên JEGA Living.`, json(cat)]);
+        `${s.name} — ${Number(s.count || 0).toLocaleString('vi-VN')} mẫu ${(s.cats || []).slice(0, 3).join(', ').toLowerCase()} trên Flexfit.`, json(cat)]);
       await t.q("insert into pro_private (pro_id, website, contact_status) values ($1, $2, 'chua_lien_he') on conflict (pro_id) do update set website = coalesce(pro_private.website, excluded.website)", [id, s.url || null]);
       if (r?.inserted) created++; else updated++;
     }

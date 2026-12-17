@@ -134,7 +134,7 @@ async function alertFailure(err, fails) {
     }
     await sendMail({
       to: (process.env.NOTIFY_EMAIL || 'info@jega.asia').trim().toLowerCase(),
-      subject: '[JEGA] Zalo: gia hạn token thất bại — đăng nhập SĐT có thể ngừng',
+      subject: '[Flexfit] Zalo: gia hạn token thất bại — đăng nhập SĐT có thể ngừng',
       text: `Hệ thống không gia hạn được Zalo OA Access Token (lần lỗi liên tiếp: ${fails}).\nLỗi Zalo: ${err}\n\n`
         + 'Nếu lỗi do refresh token hết hạn/không hợp lệ: vào Zalo for Developers cấp quyền lại cho OA, '
         + 'dán ZALO_ACCESS_TOKEN và ZALO_REFRESH_TOKEN mới vào Vercel rồi deploy lại — hệ thống tự nạp token mới.',
@@ -274,7 +274,7 @@ async function alertSendFailure(code, message) {
     }
     await sendMail({
       to: (process.env.NOTIFY_EMAIL || 'info@jega.asia').trim().toLowerCase(),
-      subject: '[JEGA] Zalo: không gửi được mã đăng nhập cho khách',
+      subject: '[Flexfit] Zalo: không gửi được mã đăng nhập cho khách',
       text: `Zalo từ chối gửi tin mã đăng nhập (ZNS).\nMã lỗi Zalo: ${code}\nMô tả: ${message}\n\n`
         + 'Thường gặp: OA hết số dư ZNS / quá hạn mức gửi trong ngày, mẫu tin bị khóa hoặc đổi tên tham số, '
         + 'OA hết gói / bị hạn chế. Tra mã lỗi tại developers.zalo.me (ZNS → Mã lỗi). Khách sẽ thấy "Chưa gửi được mã qua Zalo".',

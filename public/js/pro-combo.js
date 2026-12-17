@@ -88,7 +88,7 @@ A.proComboSubmitDraft = async (f) => {
   if (!r.ok) return { msg: msgOf(r) };
   PC.drafts = PC.drafts.filter((x) => x.key !== f.draftKey);
   await load(true);
-  return { msg: 'Đã gửi duyệt bộ combo. JEGA sẽ duyệt và thông báo cho bạn.' };
+  return { msg: 'Đã gửi duyệt bộ combo. Flexfit sẽ duyệt và thông báo cho bạn.' };
 };
 
 A.proComboDropDraft = ({ key }) => { PC.drafts = PC.drafts.filter((x) => x.key !== key); S.touch('ui'); return {}; };
@@ -139,7 +139,7 @@ A.proComboSuggestSubmit = async ({ unitType, name }) => {
   if (!r.ok) return { msg: msgOf(r) };
   PC.suggestOpen = false; PC.suggestPick = [];
   await load(true);
-  return { msg: 'Đã gửi gợi ý combo căn cho JEGA duyệt.' };
+  return { msg: 'Đã gửi gợi ý combo căn cho Flexfit duyệt.' };
 };
 
 const ST = { pending: ['Chờ duyệt', 'warn'], live: ['Đang hiện', 'ok'], rejected: ['Bị trả lại', 'bad'], hidden: ['Đã ẩn', ''] };
@@ -163,7 +163,7 @@ export function renderProCombos() {
       ${PC.voucherErr ? `<p class="warnline" style="margin-top:8px">${esc(PC.voucherErr)}</p>` : ''}
       ${vh ? `<div class="known" style="margin-top:10px">
         <div class="row between">
-          <b>${esc(vh.code)} · ${esc(vh.snapshot?.label || 'Ưu đãi JEGA')}</b>
+          <b>${esc(vh.code)} · ${esc(vh.snapshot?.label || 'Ưu đãi Flexfit')}</b>
           <span class="tag ${vh.status === 'valid' ? 'ok' : vh.status === 'redeemed' ? '' : 'bad'}">${vh.status === 'valid' ? 'Còn hiệu lực' : vh.status === 'redeemed' ? 'Đã dùng' : 'Hết hạn'}</span>
         </div>
         <p style="margin:4px 0">Khách: <b>${esc(vh.customerName)}</b>${vh.customerPhone ? ` · ${esc(vh.customerPhone)}` : ''}${vh.province ? ` · ${esc(vh.province)}` : ''}</p>
@@ -196,7 +196,7 @@ export function renderProCombos() {
                   <label>Phòng <select name="room">${ROOMS.map((r) => `<option value="${r.id}" ${dr.room === r.id ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}</select></label>
                   <label>Giá bán (VNĐ) <input name="priceVnd" type="number" required value="${esc(dr.priceVnd || '')}"></label>
                   <label>Thời gian giao <select name="deliveryDays">${DELIVERY_OPTIONS.map((n) => `<option value="${n}" ${dr.deliveryDays === n ? 'selected' : ''}>${n} ngày</option>`).join('')}</select></label>
-                  <label>Ưu đãi khách JEGA
+                  <label>Ưu đãi khách Flexfit
                     <div class="row"><select name="voucherKind" style="width:110px"><option value="amount">Giảm đ</option><option value="percent">Giảm %</option></select>
                     <input name="voucherValue" type="number" min="0" placeholder="VD: 500000 hoặc 5"></div>
                   </label>
@@ -215,7 +215,7 @@ export function renderProCombos() {
           <label>Giá bán (VNĐ) <input name="priceVnd" type="number" required placeholder="12500000"></label>
           <label>Giá gốc (VNĐ) <input name="listPriceVnd" type="number" placeholder="Không bắt buộc"></label>
           <label>Thời gian giao <select name="deliveryDays">${DELIVERY_OPTIONS.map((n) => `<option value="${n}" ${n === 7 ? 'selected' : ''}>${n} ngày</option>`).join('')}</select></label>
-          <label>Ưu đãi khách JEGA <div class="row"><select name="voucherKind" style="width:105px"><option value="amount">Giảm đ</option><option value="percent">Giảm %</option></select><input name="voucherValue" type="number" min="0" placeholder="VD: 500000"></div></label>
+          <label>Ưu đãi khách Flexfit <div class="row"><select name="voucherKind" style="width:105px"><option value="amount">Giảm đ</option><option value="percent">Giảm %</option></select><input name="voucherValue" type="number" min="0" placeholder="VD: 500000"></div></label>
         </div>
         <div class="row">
           <label class="button small">Tải ảnh đại diện<input type="file" hidden accept="image/jpeg,image/png,image/webp" data-a="proComboManualImg"></label>

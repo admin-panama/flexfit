@@ -22,7 +22,7 @@ export const DEFAULT_MODE = 'jega';
 // Câu chữ cho chủ nhà: nói rõ AI sẽ gọi và bao nhiêu đơn vị, không giải thích luật.
 export const LEAD_MODES = {
   self: { n: 1, label: 'Tôi tự chọn', ask: 'Chỉ đơn vị bạn chọn mới gọi.', pro: 'Khách tự chỉ định đơn vị' },
-  jega: { n: 2, label: 'JEGA gợi ý 3 đơn vị', ask: '3 đơn vị hợp nhất gọi bạn. Không ưng thì đổi.', pro: 'JEGA chỉ định 3 đơn vị', recommended: true },
+  jega: { n: 2, label: 'Flexfit gợi ý 3 đơn vị', ask: '3 đơn vị hợp nhất gọi bạn. Không ưng thì đổi.', pro: 'Flexfit chỉ định 3 đơn vị', recommended: true },
   open: { n: 3, label: 'Để đơn vị tự đăng ký', ask: 'Tối đa 3 đơn vị phù hợp gọi bạn.', pro: 'Mở đăng ký — tối đa 3 đơn vị phù hợp' },
 };
 export const modeOf = (m) => (LEAD_MODES[m] ? m : DEFAULT_MODE);
@@ -117,7 +117,7 @@ export function canUnlock(lead, state = {}, pro, partners = []) {
   if (s.declined.includes(pro.id)) return { ok: false, code: 'declined', reason: 'Khách đã chọn đơn vị khác cho lead này.', s };
   if (s.active.includes(pro.id)) return { ok: true, code: 'opened', reason: 'Bạn đã mở lead này.', s };
   if (s.mode === 'self') return s.eligible.includes(pro.id) ? { ok: true, code: 'chosen', reason: 'Khách chỉ định bạn.', s } : { ok: false, code: 'not_chosen', reason: 'Khách tự chọn đơn vị — chỉ đơn vị được khách chỉ định mới mở được.', s };
-  if (s.mode === 'jega') return s.eligible.includes(pro.id) ? { ok: true, code: 'picked', reason: 'JEGA chỉ định bạn trong 3 đơn vị phù hợp nhất.', s } : { ok: false, code: 'not_picked', reason: 'JEGA đã chỉ định 3 đơn vị khác phù hợp hơn với lead này.', s };
+  if (s.mode === 'jega') return s.eligible.includes(pro.id) ? { ok: true, code: 'picked', reason: 'Flexfit chỉ định bạn trong 3 đơn vị phù hợp nhất.', s } : { ok: false, code: 'not_picked', reason: 'Flexfit đã chỉ định 3 đơn vị khác phù hợp hơn với lead này.', s };
   // PA3 không loại ai theo tiêu chí: mọi đối tác đều đăng ký được khi còn slot; mức khớp chỉ để đối tác tự cân nhắc.
   // Ngoại lệ: khách cần đơn vị thi công (hạng mục đóng tại chỗ) → đơn vị chỉ thiết kế / chỉ bán hàng không đăng ký được.
   if (lead.partnerType === 'build' && !(pro.build ?? canBuild(pro))) return { ok: false, code: 'not_build', reason: 'Khách cần đơn vị có thi công / cải tạo.', s };

@@ -54,12 +54,12 @@ export const anyLocked = () => !!OPEN[S.db.path] && net.available && !loggedIn()
 
 export function portalHero() {
   const list = shown(), feature = list[0];
-  return `<section class="portal-hero" aria-label="Bắt đầu cùng ${esc(partner?.name || 'JEGA')}">
+  return `<section class="portal-hero" aria-label="Bắt đầu cùng ${esc(partner?.name || 'Flexfit')}">
     <div class="portal-scene-images" aria-hidden="true">${list.map((item, index) => `<img class="portal-photo${index === 0 ? ' is-active' : ''}" src="${item.image}" alt="" ${index === 0 ? 'fetchpriority="high"' : 'loading="lazy"'}>`).join('')}<img class="portal-mobile-scene" src="assets/mobile/style.webp" alt="" width="900" height="900"></div>
     <div class="portal-hero-content">
       <header class="portal-headline">
         <h1 id="wk-h">Từ một lời kể,<em>đến ngôi nhà của bạn.</em></h1>
-        <p class="portal-lead">Kể điều bạn muốn làm, gửi ảnh hoặc mặt bằng — ${esc(partner?.name || 'JEGA')} sẽ giúp bạn tìm đúng bước tiếp theo.</p>
+        <p class="portal-lead">Kể điều bạn muốn làm, gửi ảnh hoặc mặt bằng — ${esc(partner?.name || 'Flexfit')} sẽ giúp bạn tìm đúng bước tiếp theo.</p>
       </header>
       <jega-home-question data-home="${esc(S.home().id)}" data-label="wk-h" data-off="${esc(['space', 'style', 'budget'].filter((id) => !moduleOn(id)).join(','))}"></jega-home-question>
     </div>

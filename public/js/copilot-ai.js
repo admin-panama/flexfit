@@ -241,7 +241,7 @@ export async function turn(text, route, onProgress = () => {}) {
   try {
     for (let step = 0; step < MAX_STEPS; step++) {
       let streamed='';
-      const r = await requestStep(compact(hist),text=>{streamed+=text;onProgress({label:`${partner?.name || 'JEGA'} đang trả lời…`,text:streamed});});
+      const r = await requestStep(compact(hist),text=>{streamed+=text;onProgress({label:`${partner?.name || 'Flexfit'} đang trả lời…`,text:streamed});});
       const j = r.body;
       checkContext();
       if (!r.ok) throw Object.assign(new Error(j.message || `HTTP ${r.status}`), { code: j.error || r.status });

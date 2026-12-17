@@ -69,11 +69,11 @@ export async function page(id, origin) {
   const body = cleanHtml(s.html).replace(/__SHARE_IMG_(\d)__/g, (_, i) => imgUrl(i));
   // Ảnh xem trước khi dán link: ảnh riêng của khách (3D, mặt bằng) nếu có, không thì ảnh đầu tiên trên màn, cuối cùng là ảnh chung.
   const firstAsset = /<img[^>]+src="(assets\/[^"]+)"/.exec(s.html)?.[1];
-  const og = s.n > 0 ? imgUrl(0) : firstAsset ? `${origin}/${firstAsset}` : `${origin}/assets/brand/jega-living-social-202612.jpg`;
+  const og = s.n > 0 ? imgUrl(0) : firstAsset ? `${origin}/${firstAsset}` : `${origin}/assets/brand/flexfit.webp`;
   const partner = await partnerOf(s.partner);
-  const brand = partner?.name || 'JEGA Living';
+  const brand = partner?.name || 'Flexfit';
   const title = s.title ? `${s.title} — ${brand}` : brand;
-  const desc = s.description || 'Xem kết quả làm nhà trên JEGA Living — bạn cũng làm được, miễn phí.';
+  const desc = s.description || 'Xem kết quả làm nhà trên Flexfit — bạn cũng làm được, miễn phí.';
   const cta = `${origin}/${partner?.slug || ''}?utm_source=share&utm_medium=${s.kind}#/${ROUTE[s.kind]}`;
   const doc = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${FRAME_CSP}"><base href="${origin}/">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
@@ -98,7 +98,7 @@ h1{font-size:22px;margin:4px 0 12px}iframe{width:100%;border:0;border-radius:16p
 .cta{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;z-index:2}
 .cta a{display:block;width:100%;max-width:520px;text-align:center;background:var(--brand);color:#fff;text-decoration:none;font-weight:800;font-size:17px;padding:15px 20px;border-radius:999px}
 </style></head><body>
-<header><a href="${esc(cta)}">${partner ? esc(brand) : '<img src="/assets/brand/jega-logo.png" alt="JEGA Living">'}</a><span class="tag">${esc(KINDS[s.kind])}</span></header>
+<header><a href="${esc(cta)}">${partner ? esc(brand) : '<img src="/assets/brand/flexfit.webp" alt="Flexfit">'}</a><span class="tag">${esc(KINDS[s.kind])}</span></header>
 <main><h1>${esc(s.title || KINDS[s.kind])}</h1>
 <iframe id="f" sandbox="allow-same-origin" title="${esc(s.title || 'Kết quả')}" srcdoc="${esc(doc)}"></iframe></main>
 <div class="cta"><a href="${esc(cta)}">Làm cho nhà bạn — miễn phí →</a></div>
@@ -107,6 +107,6 @@ h1{font-size:22px;margin:4px 0 12px}iframe{width:100%;border:0;border-radius:16p
 }
 
 function notFound(origin) {
-  return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JEGA Living</title></head>
-<body style="font-family:system-ui;text-align:center;padding:60px 16px"><p>Link này không còn nữa.</p><p><a href="${esc(origin)}/">Mở JEGA Living →</a></p></body></html>`;
+  return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Flexfit</title></head>
+<body style="font-family:system-ui;text-align:center;padding:60px 16px"><p>Link này không còn nữa.</p><p><a href="${esc(origin)}/">Mở Flexfit →</a></p></body></html>`;
 }
