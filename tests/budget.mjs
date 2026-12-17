@@ -41,6 +41,7 @@ test('Ngân sách căn hộ: 3 dòng Lite/Standard/Premium, không cộng dự p
   assert.equal(rPrem.items.find((i) => i.id === 'f-wardrobe').rateK, 6.7);
   assert.equal(rPrem.items.find((i) => i.id === 'f-entry').rateK, 34.1);
   assert.equal(rPrem.items.find((i) => i.id === 'f-beds').rateK, 14.3);
+  assert.equal(rPrem.items.find((i) => i.id === 'f-sofa').rateK, 21.12, 'đồ rời ngoài PDF dùng hệ số Premium gốc 1,6×');
 });
 
 test('Ngân sách nhà tầng: tính theo diện tích cần làm, cầu thang tách ốp bậc + lan can, điện nước và sơn/trần đã cộng 8% VAT', () => {
