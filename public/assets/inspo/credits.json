@@ -1,0 +1,357 @@
+{
+  "reviewedAt": "2026-11-10",
+  "note": "Ảnh minh họa cảm hứng, không phải công trình JEGA. Tải từ CDN Pexels cỡ 800px.",
+  "license": "https://www.pexels.com/license/",
+  "photos": [
+    {
+      "id": 8251251,
+      "page": "https://www.pexels.com/photo/8251251/",
+      "file": "assets/inspo/pexels-8251251.jpg"
+    },
+    {
+      "id": 30349784,
+      "page": "https://www.pexels.com/photo/30349784/",
+      "file": "assets/inspo/pexels-30349784.jpg"
+    },
+    {
+      "id": 6585598,
+      "page": "https://www.pexels.com/photo/6585598/",
+      "file": "assets/inspo/pexels-6585598.jpg"
+    },
+    {
+      "id": 19866414,
+      "page": "https://www.pexels.com/photo/19866414/",
+      "file": "assets/inspo/pexels-19866414.jpg"
+    },
+    {
+      "id": 33529500,
+      "page": "https://www.pexels.com/photo/33529500/",
+      "file": "assets/inspo/pexels-33529500.jpg"
+    },
+    {
+      "id": 6070190,
+      "page": "https://www.pexels.com/photo/6070190/",
+      "file": "assets/inspo/pexels-6070190.jpg"
+    },
+    {
+      "id": 8251544,
+      "page": "https://www.pexels.com/photo/8251544/",
+      "file": "assets/inspo/pexels-8251544.jpg"
+    },
+    {
+      "id": 12158913,
+      "page": "https://www.pexels.com/photo/12158913/",
+      "file": "assets/inspo/pexels-12158913.jpg"
+    },
+    {
+      "id": 7174113,
+      "page": "https://www.pexels.com/photo/7174113/",
+      "file": "assets/inspo/pexels-7174113.jpg"
+    },
+    {
+      "id": 3705536,
+      "page": "https://www.pexels.com/photo/3705536/",
+      "file": "assets/inspo/pexels-3705536.jpg"
+    },
+    {
+      "id": 8089172,
+      "page": "https://www.pexels.com/photo/8089172/",
+      "file": "assets/inspo/pexels-8089172.jpg"
+    },
+    {
+      "id": 12277197,
+      "page": "https://www.pexels.com/photo/12277197/",
+      "file": "assets/inspo/pexels-12277197.jpg"
+    },
+    {
+      "id": 6962851,
+      "page": "https://www.pexels.com/photo/6962851/",
+      "file": "assets/inspo/pexels-6962851.jpg"
+    },
+    {
+      "id": 19866404,
+      "page": "https://www.pexels.com/photo/19866404/",
+      "file": "assets/inspo/pexels-19866404.jpg"
+    },
+    {
+      "id": 19966782,
+      "page": "https://www.pexels.com/photo/19966782/",
+      "file": "assets/inspo/pexels-19966782.jpg"
+    },
+    {
+      "id": 19239905,
+      "page": "https://www.pexels.com/photo/19239905/",
+      "file": "assets/inspo/pexels-19239905.jpg"
+    },
+    {
+      "id": 33537442,
+      "page": "https://www.pexels.com/photo/33537442/",
+      "file": "assets/inspo/pexels-33537442.jpg"
+    },
+    {
+      "id": 6615908,
+      "page": "https://www.pexels.com/photo/6615908/",
+      "file": "assets/inspo/pexels-6615908.jpg"
+    },
+    {
+      "id": 28853343,
+      "page": "https://www.pexels.com/photo/28853343/",
+      "file": "assets/inspo/pexels-28853343.jpg"
+    },
+    {
+      "id": 34688219,
+      "page": "https://www.pexels.com/photo/34688219/",
+      "file": "assets/inspo/pexels-34688219.jpg"
+    },
+    {
+      "id": 20418771,
+      "page": "https://www.pexels.com/photo/20418771/",
+      "file": "assets/inspo/pexels-20418771.jpg"
+    },
+    {
+      "id": 32225876,
+      "page": "https://www.pexels.com/photo/32225876/",
+      "file": "assets/inspo/pexels-32225876.jpg"
+    },
+    {
+      "id": 8680682,
+      "page": "https://www.pexels.com/photo/8680682/",
+      "file": "assets/inspo/pexels-8680682.jpg"
+    },
+    {
+      "id": 8251914,
+      "page": "https://www.pexels.com/photo/8251914/",
+      "file": "assets/inspo/pexels-8251914.jpg"
+    },
+    {
+      "id": 26546549,
+      "page": "https://www.pexels.com/photo/26546549/",
+      "file": "assets/inspo/pexels-26546549.jpg"
+    },
+    {
+      "id": 29012619,
+      "page": "https://www.pexels.com/photo/29012619/",
+      "file": "assets/inspo/pexels-29012619.jpg"
+    },
+    {
+      "id": 8135492,
+      "page": "https://www.pexels.com/photo/8135492/",
+      "file": "assets/inspo/pexels-8135492.jpg"
+    },
+    {
+      "id": 15124841,
+      "page": "https://www.pexels.com/photo/15124841/",
+      "file": "assets/inspo/pexels-15124841.jpg"
+    },
+    {
+      "id": 35373121,
+      "page": "https://www.pexels.com/photo/35373121/",
+      "file": "assets/inspo/pexels-35373121.jpg"
+    },
+    {
+      "id": 6970049,
+      "page": "https://www.pexels.com/photo/6970049/",
+      "file": "assets/inspo/pexels-6970049.jpg"
+    },
+    {
+      "id": 9566052,
+      "page": "https://www.pexels.com/photo/9566052/",
+      "file": "assets/inspo/pexels-9566052.jpg"
+    },
+    {
+      "id": 13722861,
+      "page": "https://www.pexels.com/photo/13722861/",
+      "file": "assets/inspo/pexels-13722861.jpg"
+    },
+    {
+      "id": 8082242,
+      "page": "https://www.pexels.com/photo/8082242/",
+      "file": "assets/inspo/pexels-8082242.jpg"
+    },
+    {
+      "id": 9052461,
+      "page": "https://www.pexels.com/photo/9052461/",
+      "file": "assets/inspo/pexels-9052461.jpg"
+    },
+    {
+      "id": 4622214,
+      "page": "https://www.pexels.com/photo/4622214/",
+      "file": "assets/inspo/pexels-4622214.jpg"
+    },
+    {
+      "id": 7509740,
+      "page": "https://www.pexels.com/photo/7509740/",
+      "file": "assets/inspo/pexels-7509740.jpg"
+    },
+    {
+      "id": 7190868,
+      "page": "https://www.pexels.com/photo/7190868/",
+      "file": "assets/inspo/pexels-7190868.jpg"
+    },
+    {
+      "id": 9617381,
+      "page": "https://www.pexels.com/photo/9617381/",
+      "file": "assets/inspo/pexels-9617381.jpg"
+    },
+    {
+      "id": 5486158,
+      "page": "https://www.pexels.com/photo/5486158/",
+      "file": "assets/inspo/pexels-5486158.jpg"
+    },
+    {
+      "id": 9616959,
+      "page": "https://www.pexels.com/photo/9616959/",
+      "file": "assets/inspo/pexels-9616959.jpg"
+    },
+    {
+      "id": 7061419,
+      "page": "https://www.pexels.com/photo/7061419/",
+      "file": "assets/inspo/pexels-7061419.jpg"
+    },
+    {
+      "id": 18293811,
+      "page": "https://www.pexels.com/photo/18293811/",
+      "file": "assets/inspo/pexels-18293811.jpg"
+    },
+    {
+      "id": 13965153,
+      "page": "https://www.pexels.com/photo/13965153/",
+      "file": "assets/inspo/pexels-13965153.jpg"
+    },
+    {
+      "id": 7489081,
+      "page": "https://www.pexels.com/photo/7489081/",
+      "file": "assets/inspo/pexels-7489081.jpg"
+    },
+    {
+      "id": 5942760,
+      "page": "https://www.pexels.com/photo/5942760/",
+      "file": "assets/inspo/pexels-5942760.jpg"
+    },
+    {
+      "id": 4686816,
+      "page": "https://www.pexels.com/photo/4686816/",
+      "file": "assets/inspo/pexels-4686816.jpg"
+    },
+    {
+      "id": 14043671,
+      "page": "https://www.pexels.com/photo/14043671/",
+      "file": "assets/inspo/pexels-14043671.jpg"
+    },
+    {
+      "id": 37546804,
+      "page": "https://www.pexels.com/photo/37546804/",
+      "file": "assets/inspo/pexels-37546804.jpg"
+    },
+    {
+      "id": 29350088,
+      "page": "https://www.pexels.com/photo/29350088/",
+      "file": "assets/inspo/pexels-29350088.jpg"
+    },
+    {
+      "id": 33012598,
+      "page": "https://www.pexels.com/photo/33012598/",
+      "file": "assets/inspo/pexels-33012598.jpg"
+    },
+    {
+      "id": 9396399,
+      "page": "https://www.pexels.com/photo/9396399/",
+      "file": "assets/inspo/pexels-9396399.jpg"
+    },
+    {
+      "id": 10793658,
+      "page": "https://www.pexels.com/photo/10793658/",
+      "file": "assets/inspo/pexels-10793658.jpg"
+    },
+    {
+      "id": 34644538,
+      "page": "https://www.pexels.com/photo/34644538/",
+      "file": "assets/inspo/pexels-34644538.jpg"
+    },
+    {
+      "id": 32485385,
+      "page": "https://www.pexels.com/photo/32485385/",
+      "file": "assets/inspo/pexels-32485385.jpg"
+    },
+    {
+      "id": 16849891,
+      "page": "https://www.pexels.com/photo/16849891/",
+      "file": "assets/inspo/pexels-16849891.jpg"
+    },
+    {
+      "id": 6920454,
+      "page": "https://www.pexels.com/photo/6920454/",
+      "file": "assets/inspo/pexels-6920454.jpg"
+    },
+    {
+      "id": 36777544,
+      "page": "https://www.pexels.com/photo/36777544/",
+      "file": "assets/inspo/pexels-36777544.jpg"
+    },
+    {
+      "id": 7168069,
+      "page": "https://www.pexels.com/photo/7168069/",
+      "file": "assets/inspo/pexels-7168069.jpg"
+    },
+    {
+      "id": 19836836,
+      "page": "https://www.pexels.com/photo/19836836/",
+      "file": "assets/inspo/pexels-19836836.jpg"
+    },
+    {
+      "id": 33452539,
+      "page": "https://www.pexels.com/photo/33452539/",
+      "file": "assets/inspo/pexels-33452539.jpg"
+    },
+    {
+      "id": 36887747,
+      "page": "https://www.pexels.com/photo/36887747/",
+      "file": "assets/inspo/pexels-36887747.jpg"
+    },
+    {
+      "id": 5461586,
+      "page": "https://www.pexels.com/photo/5461586/",
+      "file": "assets/inspo/pexels-5461586.jpg"
+    },
+    {
+      "id": 8135497,
+      "page": "https://www.pexels.com/photo/8135497/",
+      "file": "assets/inspo/pexels-8135497.jpg"
+    },
+    {
+      "id": 34969603,
+      "page": "https://www.pexels.com/photo/34969603/",
+      "file": "assets/inspo/pexels-34969603.jpg"
+    },
+    {
+      "id": 29216637,
+      "page": "https://www.pexels.com/photo/29216637/",
+      "file": "assets/inspo/pexels-29216637.jpg"
+    },
+    {
+      "id": 1520620,
+      "page": "https://www.pexels.com/photo/1520620/",
+      "file": "assets/inspo/pexels-1520620.jpg"
+    },
+    {
+      "id": 35486762,
+      "page": "https://www.pexels.com/photo/35486762/",
+      "file": "assets/inspo/pexels-35486762.jpg"
+    },
+    {
+      "id": 10011988,
+      "page": "https://www.pexels.com/photo/10011988/",
+      "file": "assets/inspo/pexels-10011988.jpg"
+    },
+    {
+      "id": 8566434,
+      "page": "https://www.pexels.com/photo/8566434/",
+      "file": "assets/inspo/pexels-8566434.jpg"
+    },
+    {
+      "id": 36873560,
+      "page": "https://www.pexels.com/photo/36873560/",
+      "file": "assets/inspo/pexels-36873560.jpg"
+    }
+  ]
+}

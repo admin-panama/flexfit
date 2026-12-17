@@ -1,0 +1,13 @@
+.env*
+.vercel
+.source
+.git
+node_modules
+data
+logs
+tests
+config
+docs
+scripts/*
+!server/flexfit.seed.json
+!scripts/check.mjs

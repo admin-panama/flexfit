@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import net from 'node:net';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+
+const root = path.resolve(import.meta.dirname, '..');
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'flexfit-test-'));
+const portProbe = net.createServer().listen(0, '127.0.0.1');
+await once(portProbe, 'listening');
+const port = portProbe.address().port;
+await new Promise(resolve => portProbe.close(resolve));
+const base = `http://127.0.0.1:${port}`;
+let child, output = '';
+async function start() {
+  output = '';
+  child = spawn(process.execPath, ['scripts/start-local.mjs'], { cwd: root, windowsHide: true,
+    env: { ...process.env, PORT: String(port), PGLITE_DIR: path.join(dataDir, 'nested', 'pglite'), MAIL_SILENT: '1', NODE_ENV: 'test' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  child.stdout.on('data', chunk => { output += chunk; });
+  child.stderr.on('data', chunk => { output += chunk; });
+  for (let i = 0; i < 200; i++) {
+    if (child.exitCode !== null) throw new Error(output);
+    try { if ((await fetch(base)).ok) return; } catch { /* startup */ }
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  throw new Error(`Startup timed out: ${output}`);
+}
+async function stop() {
+  if (child && child.exitCode === null) { const done = once(child, 'exit'); child.kill(); await done; }
+}
+function browser() {
+  const jar = new Map();
+  return async (url, body, method = body ? 'POST' : 'GET') => {
+    const r = await fetch(base + url, { method, headers: { 'Content-Type': 'application/json', Origin: base, Cookie: [...jar.values()].join('; ') }, body: body ? JSON.stringify(body) : undefined });
+    for (const c of r.headers.getSetCookie()) jar.set(c.split('=')[0], c.split(';')[0]);
+    return { status: r.status, body: await r.json() };
+  };
+}
+try {
+  await start();
+  for (const route of ['/', '/index.html', '/flexfit', '/flexfit/']) {
+    const html = await (await fetch(base + route)).text();
+    assert.match(html, /<title>Flexfit/);
+    assert.match(html, /id="partner-config"/);
+    assert.match(html, /"chat":false/);
+  }
+  const portal = await (await fetch(base + '/flexfit/admin')).text();
+  assert.match(portal, /id="portal-config"/);
+  for (const route of ['/mikado', '/api/v1/admin/partners', '/api/v1/portal/mikado']) assert.equal((await fetch(base + route)).status, 404);
+  const guest = browser();
+  const experts = await guest('/api/experts?p=mikado');
+  assert.equal(experts.status, 200);
+  assert.deepEqual(experts.body.experts.map(e => e.id), ['ex-3373']);
+  assert.equal(experts.body.experts[0].projects.length, 63);
+  const catalog = await guest('/api/catalog');
+  assert.equal(catalog.status, 200);
+  assert.ok(catalog.body.items.length);
+  assert.equal((await guest('/api/copilot?p=other', { message: 'test' })).status, 403);
+  assert.equal((await guest('/api/boq/extract', {})).status, 403);
+  assert.equal((await guest('/api/v1/portal/flexfit')).status, 401);
+  await guest('/api/v1/auth/guest', {});
+  const request = await guest('/api/v1/requests?p=other', { kind: 'lead', code: 'FF-LOCAL-TEST',
+    home: { key: 'standalone-test', name: 'Nhà thử local', facts: { location: { value: 'Hà Nội' } }, flows: {} },
+    contact: { phone: '0912345678' },
+    lead: { mode: 'jega', partnerType: 'any', city: 'Hà Nội' },
+    consent: true, consentText: 'Đồng ý kiểm thử local' });
+  assert.equal(request.status, 200, JSON.stringify(request.body));
+  assert.deepEqual(request.body.recipients.map(r => r.proId), ['ex-3373']);
+  const admin = browser();
+  const customer = (await admin('/api/v1/auth/guest', {})).body.account;
+  const login = await admin('/api/v1/auth/admin/login?p=flexfit', { username: 'admin', password: 'flexfit-local-only' });
+  assert.equal(login.status, 200, JSON.stringify(login.body));
+  assert.ok(!login.body.account.roles.includes('admin'));
+  const dashboard = await admin('/api/v1/portal/flexfit');
+  assert.equal(dashboard.status, 200, JSON.stringify(dashboard.body));
+  assert.ok(JSON.stringify(dashboard.body).includes('Nhà thử local'));
+  await stop();
+  await start();
+  const persisted = await admin('/api/v1/portal/flexfit');
+  assert.equal(persisted.status, 200);
+  assert.ok(JSON.stringify(persisted.body).includes('Nhà thử local'));
+  assert.ok(!/catalog load:|api v1:|db_error/.test(output), output);
+  const ids = new Set();
+  for (const client of [browser(), browser()]) {
+    const { id } = (await client('/api/v1/auth/guest', {})).body.account;
+    const data = { expectedAccountId: id, contactLogin: true, name: 'Test', phone: '0912345678' };
+    assert.equal((await client('/api/v1/me', data, 'PATCH')).status, 400);
+    const result = await client('/api/v1/me', { ...data, contactEmail: 'contact@example.com' }, 'PATCH');
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    const { account } = (await client('/api/v1/me')).body;
+    assert.equal(account.id, id);
+    assert.equal(account.guest, false);
+    assert.equal(account.verified, false);
+    assert.equal(account.email, null);
+    assert.equal((await client('/api/v1/portal/flexfit')).status, 401);
+    ids.add(account.id);
+  }
+  assert.equal(ids.size, 2);
+  assert.equal((await admin('/api/v1/me')).body.account.id, customer.id);
+  assert.equal((await admin('/api/v1/auth/admin/me')).body.account.adminLogin, true);
+  await admin('/api/v1/auth/logout', {});
+  assert.equal((await admin('/api/v1/me')).body.account, null);
+  assert.equal((await admin('/api/v1/portal/flexfit')).status, 200);
+  const second = (await admin('/api/v1/auth/guest', {})).body.account;
+  await admin('/api/v1/auth/admin/logout', {});
+  assert.equal((await admin('/api/v1/portal/flexfit')).status, 401);
+  assert.equal((await admin('/api/v1/me')).body.account.id, second.id);
+  console.log('Standalone HTTP checks passed: branding, Flexfit scoping, disabled features, catalog, local login, lead routing, portal and restart persistence.');
+} finally {
+  await stop();
+  if (path.dirname(dataDir) === os.tmpdir() && path.basename(dataDir).startsWith('flexfit-test-')) fs.rmSync(dataDir, { recursive: true, force: true });
+}

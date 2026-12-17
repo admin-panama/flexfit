@@ -1,0 +1,1330 @@
+// Nhánh "Trọn gói, dọn vào ngay" — khách chọn loại căn → mức tiền → xem combo → thử AI → nhận voucher.
+import * as S from '../store.js';
+import { on as moduleOn, partner } from '../partner.js';
+import { A } from '../actions.js';
+import { api, net, loggedIn, ensureSession, msgOf } from '../api.js';
+import { sessionLost } from '../gate.js';
+import { LOCATIONS } from '../data.js';
+import { CONSENT_TEXT, knownPhone, okPhone } from '../contact-form.js';
+import { putFile, fileUrl } from '../files.js';
+import { esc, attr } from '../ui.js';
+import {
+  UNIT_TYPES, UNIT_MAP, ROOMS, ROOM_LABEL, TIERS, TIER_LABEL,
+  unitFromBedrooms, formatVnd, formatMillions, formatShortDate, calcComboRoi,
+  comboThumb, comboStageImg,
+} from '../combo-rules.js';
+
+const CUSTOMER_BRAND = partner?.slug === 'flexfit' ? 'Flexfit' : 'JEGA';
+const CUSTOMER_BRAND_LIVING = partner?.slug === 'flexfit' ? 'Flexfit' : 'JEGA Living';
+const partnerCopy = (value) => partner?.slug === 'flexfit'
+  ? String(value ?? '').replace(/JEGA\s+Living/gi, 'Flexfit').replace(/JEGA/gi, 'Flexfit')
+  : String(value ?? '');
+
+// Bộ phòng trống mẫu đa dạng (phòng khách, phòng ngủ, phòng ăn, WC trống bàn giao) để khách tìm thấy góc gần giống nhà mình
+const COMBO_EMPTY_ROOMS = [
+  { id: 'khach-go', room: 'khach', roomLabel: 'Phòng khách', name: 'Phòng khách chung cư sàn gỗ', file: '/assets/combo-rooms/khach-san-go.jpg' },
+  { id: 'khach-gach', room: 'khach', roomLabel: 'Phòng khách', name: 'Phòng khách căn hộ sàn gạch', file: '/assets/combo-rooms/khach-san-gach.jpg' },
+  { id: 'khach-studio', room: 'khach', roomLabel: 'Phòng khách', name: 'Căn hộ Studio trống thoáng sáng', file: '/assets/combo-rooms/khach-studio.jpg' },
+  { id: 'ngu-master', room: 'ngu', roomLabel: 'Phòng ngủ', name: 'Phòng ngủ Master sàn gỗ sáng', file: '/assets/combo-rooms/ngu-master.jpg' },
+  { id: 'ngu-nho', room: 'ngu', roomLabel: 'Phòng ngủ', name: 'Phòng ngủ nhỏ sàn gạch gọn', file: '/assets/combo-rooms/ngu-nho.jpg' },
+  { id: 'an-bep', room: 'an', roomLabel: 'Phòng ăn', name: 'Góc bàn ăn trống liền bếp', file: '/assets/combo-rooms/an-lien-bep.jpg' },
+  { id: 'wc-xam', room: 'tam', roomLabel: 'Nhà tắm', name: 'Phòng WC trống gạch xám hiện đại', file: '/assets/combo-rooms/wc-hien-dai.jpg' },
+  { id: 'wc-kem', room: 'tam', roomLabel: 'Nhà tắm', name: 'Phòng WC nhỏ gạch kem sáng', file: '/assets/combo-rooms/wc-nho-sang.jpg' },
+];
+
+// Icon tia sáng 4 cánh kiểu logo Gemini AI
+const AI_SPARK_SVG = `<svg class="cb-ai-ico" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M11 2C11.6 6.8 15.2 10.4 20 11C15.2 11.6 11.6 15.2 11 20C10.4 15.2 6.8 11.6 2 11C6.8 10.4 10.4 6.8 11 2Z"/><path d="M19.5 14.5C19.8 16.5 21 17.7 23 18C21 18.3 19.8 19.5 19.5 21.5C19.2 19.5 18 18.3 16 18C18 17.7 19.2 16.5 19.5 14.5Z" opacity=".82"/></svg>`;
+
+const MODE_KEY = 'jega.combo.mode';
+function readStoredMode() {
+  try {
+    const v = localStorage.getItem(MODE_KEY);
+    return v === 'live' || v === 'rent' ? v : null;
+  } catch { return null; }
+}
+function writeMode(m) {
+  try { localStorage.setItem(MODE_KEY, m); } catch {}
+}
+// Mặc định ban đầu là "Cho thuê"; nếu khách đã khai "Để ở" ở hồ sơ nhà thì theo "Để ở".
+// Khi khách tự bấm nút chuyển Để ở / Cho thuê thì nhớ lựa chọn đó.
+function currentMode() {
+  if (CB.mode === 'live' || CB.mode === 'rent') return CB.mode;
+  const purpose = String(S.F('purpose') || '').toLowerCase();
+  if (purpose.includes('để ở') && !purpose.includes('thuê')) return 'live';
+  return 'rent';
+}
+
+// Đánh số phòng khi combo có nhiều phòng cùng loại (VD 2PN/3PN → "Phòng ngủ 1", "Phòng ngủ 2")
+function labelRooms(list = []) {
+  const totals = {};
+  for (const s of list) { const k = s.room || s.roomLabel || ''; totals[k] = (totals[k] || 0) + 1; }
+  const seen = {};
+  return list.map((s) => {
+    const k = s.room || s.roomLabel || '';
+    seen[k] = (seen[k] || 0) + 1;
+    const base = s.roomLabel || ROOM_LABEL[s.room] || '';
+    return { ...s, displayRoomLabel: totals[k] > 1 && base ? `${base} ${seen[k]}` : base };
+  });
+}
+
+export const CB = {
+  loaded: false, loading: false, err: null,
+  bundles: [], sets: [], rentReference: [], settings: { showOnHome: false },
+  mode: readStoredMode(),  // null (tự suy: mặc định 'rent', hoặc 'live' nếu hồ sơ ghi Để ở) | 'live' | 'rent'
+  unit: null,              // 'studio' | '1pn' | '2pn' | '3pn'
+  tier: '',                // '' (tất cả) | 'tiet_kiem' | 'tieu_chuan' | 'thoai_mai'
+  view: 'unit',            // 'unit' | 'rooms'
+  roomFilter: '',          // '' | 'khach' | 'ngu' | 'an' | 'tam'
+  detailId: null, detail: null, detailLoading: false,
+  slideIdx: 0,
+  addonId: '',
+  addonsExpanded: false,
+  // Thử combo AI (popup kiểu Thử đồ lẻ tối giản)
+  tryIntent: false, pendingTryOpen: false,
+  tryOpen: false, tryComboId: '', trySetId: '', trySampleFilter: '',
+  tryRoom: null, tryPreviewUrl: '', tryHomeRooms: [],
+  tryBusy: false, tryStatus: '', tryResult: null, tryCompare: false, tryComparePos: 50, tryShowBefore: false,
+  // Tính lợi nhuận cho thuê
+  roi: { province: '', emptyRent: '', furnishedRent: '', vacantMonths: 1, chartTab: 'yearly', touchedEmpty: false, touchedFurn: false },
+  // Voucher & B2B
+  voucherResult: null,
+  voucherResults: [],
+};
+
+const dlg = (html) => {
+  const d = document.querySelector('#dlg');
+  if (!d) return;
+  d.innerHTML = `<div class="dlg-in">${html}</div>`;
+  if (!d.open) d.showModal();
+};
+
+const withoutMohoText = (value) => {
+  if (typeof value === 'string') return value.replace(/\bMOHO\b/gi, '').replace(/\s{2,}/g, ' ').trim();
+  if (Array.isArray(value)) return value.map(withoutMohoText);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, /url|image|src/i.test(key) ? child : withoutMohoText(child)]));
+  return value;
+};
+
+export async function loadList(force = false) {
+  if (CB.loading || (CB.loaded && !force)) return;
+  CB.loading = true; CB.err = null;
+  const r = await api('combos');
+  CB.loading = false;
+  if (r.ok) {
+    CB.bundles = r.data.bundles || [];
+    CB.sets = r.data.sets || [];
+    CB.rentReference = r.data.rentReference || [];
+    CB.settings = r.data.settings || { showOnHome: false };
+    CB.loaded = true;
+  } else {
+    // Dự phòng khi chưa có CSDL (chạy tĩnh): đọc collections.json để không trắng trang
+    try {
+      const raw = await fetch('/collections.json').then((x) => (x.ok ? x.json() : []));
+      CB.sets = raw.map((c) => ({
+        id: c.id, kind: 'set', supplierKey: String(c.brand || '').toLowerCase(), supplierName: String(c.brand || '').toLowerCase() === 'moho' ? 'Flexfit' : (c.brand || ''),
+        room: c.room === 'Phòng khách' ? 'khach' : c.room === 'Phòng ngủ' ? 'ngu' : c.room === 'Phòng ăn' ? 'an' : 'tam',
+        roomLabel: c.room, name: withoutMohoText(c.name), image: c.image, images: c.images || [c.image], items: withoutMohoText(c.items || []),
+        itemCount: (c.items || []).length || 1, priceVnd: c.priceVnd || null, listPriceVnd: c.listPriceVnd || null,
+        priceCheckedAt: c.priceCheckedAt || c.collectedAt, tier: c.tier || 'tieu_chuan', tierLabel: TIER_LABEL[c.tier || 'tieu_chuan'],
+        deliveryDays: 7, voucher: { kind: 'pending', label: `Ưu đãi riêng cho khách ${CUSTOMER_BRAND}`, conditions: 'Chuyên viên báo mức ưu đãi trong 4 giờ làm việc', validDays: 30, pending: true },
+      }));
+      CB.loaded = true;
+    } catch { CB.err = msgOf(r); }
+  }
+  S.touch('ui');
+}
+
+export async function loadDetail(id) {
+  if (!id) return;
+  if (CB.detailId === id && (CB.detail || CB.detailLoading)) return;
+  const openTryNow = CB.pendingTryOpen;
+  CB.pendingTryOpen = false;
+  CB.detailId = id; CB.detailLoading = true; CB.detail = null; CB.slideIdx = 0; CB.addonId = ''; CB.addonsExpanded = false;
+  CB.tryOpen = !!openTryNow; CB.tryResult = null; CB.tryStatus = ''; CB.tryShowBefore = false;
+  S.touch('ui');
+  const r = await api(`combos/${encodeURIComponent(id)}`);
+  if (CB.detailId !== id) return;
+  CB.detailLoading = false;
+  if (r.ok) {
+    CB.detail = r.data;
+    const item = r.data.item;
+    CB.trySetId = item.kind === 'bundle' ? (item.sets?.[0]?.id || '') : item.id;
+    prefillRoi(item, r.data.rentReference || CB.rentReference);
+    if (CB.tryOpen) {
+      loadHomeRoomPhotos();
+      S.ui.scrollTo = '#combo-try-box';
+      S.ui.scrollAny = true;
+    }
+  } else {
+    CB.err = msgOf(r);
+  }
+  S.touch('ui');
+}
+
+function prefillRoi(item, refs) {
+  const prov = CB.roi.province || S.F('location') || '';
+  CB.roi.province = prov;
+  const unit = item?.unitType || CB.unit;
+  // Đổi loại căn → giá thuê tham khảo đổi theo, bỏ số khách đã sửa cho loại căn cũ.
+  if (CB.roi.unit !== unit) {
+    CB.roi.touchedEmpty = false;
+    CB.roi.touchedFurn = false;
+    CB.roi.unit = unit;
+  }
+  const hit = (refs || []).find((x) => x.province === prov && x.unitType === unit);
+  const baseline = { studio: [5, 6], '1pn': [6, 7.5], '2pn': [7, 9], '3pn': [10, 13] }[unit];
+  if (!CB.roi.touchedEmpty) CB.roi.emptyRent = hit?.emptyRentVnd ? String(hit.emptyRentVnd) : baseline ? String(baseline[0] * 1e6) : '';
+  if (!CB.roi.touchedFurn) CB.roi.furnishedRent = hit?.furnishedRentVnd ? String(hit.furnishedRentVnd) : baseline ? String(baseline[1] * 1e6) : '';
+}
+
+function defaultUnit() {
+  if (CB.unit) return CB.unit;
+  const fromHome = unitFromBedrooms(S.F('bedrooms'));
+  return fromHome || '1pn';
+}
+
+// ---------- Hành động ----------
+A.comboMode = ({ mode }) => {
+  CB.mode = mode === 'rent' ? 'rent' : 'live';
+  writeMode(CB.mode);
+  S.touch('ui');
+  return {};
+};
+A.comboUnit = ({ unit }) => {
+  CB.unit = unit;
+  CB.view = 'unit';
+  S.touch('ui');
+  return {};
+};
+A.comboTier = ({ tier }) => {
+  CB.tier = CB.tier === tier ? '' : tier;
+  S.touch('ui');
+  return {};
+};
+A.comboView = ({ view }) => {
+  CB.view = view === 'rooms' ? 'rooms' : 'unit';
+  S.touch('ui');
+  return {};
+};
+A.comboRoomFilter = ({ room }) => {
+  CB.roomFilter = room || '';
+  S.touch('ui');
+  return {};
+};
+A.comboSlide = ({ i, delta }) => {
+  const imgs = detailGallery();
+  if (!imgs.length) return {};
+  CB.slideIdx = i != null ? Number(i) : (CB.slideIdx + Number(delta || 0) + imgs.length) % imgs.length;
+  S.touch('ui');
+  return {};
+};
+A.comboAddon = ({ id }) => {
+  CB.addonId = CB.addonId === id ? '' : id;
+  S.touch('ui');
+  return {};
+};
+A.comboAddonsToggle = () => {
+  CB.addonsExpanded = !CB.addonsExpanded;
+  S.touch('ui');
+  return {};
+};
+A.comboTrySampleFilter = ({ room }) => {
+  CB.trySampleFilter = room || '';
+  S.touch('ui');
+  return {};
+};
+A.comboRoiField = ({ field, value, unit }) => {
+  if (field === 'province') {
+    CB.roi.province = value || '';
+    CB.roi.touchedEmpty = false;
+    CB.roi.touchedFurn = false;
+    prefillRoi(CB.detail?.item, CB.detail?.rentReference || CB.rentReference);
+  } else if (field === 'emptyRent' || field === 'furnishedRent') {
+    const isEmpty = field === 'emptyRent';
+    if (value === '' || value == null) {
+      CB.roi[field] = '';
+    } else {
+      const numVal = Number(String(value).replace(',', '.'));
+      if (Number.isFinite(numVal) && numVal >= 0) {
+        const vnd = unit === 'm' ? Math.round(numVal * 1_000_000) : Math.round(numVal);
+        CB.roi[field] = String(vnd);
+      }
+    }
+    if (isEmpty) CB.roi.touchedEmpty = true;
+    else CB.roi.touchedFurn = true;
+  } else if (field === 'vacantMonths') {
+    CB.roi.vacantMonths = Math.max(0, Math.min(6, Number(value) || 0));
+  } else if (field === 'chartTab') {
+    CB.roi.chartTab = value === 'total3y' ? 'total3y' : 'yearly';
+  }
+  S.touch('ui');
+  return {};
+};
+A.comboRoiStep = ({ field, delta }) => {
+  if (field !== 'emptyRent' && field !== 'furnishedRent') return {};
+  const cur = Number(CB.roi[field]) || 0;
+  const max = field === 'emptyRent' ? 30_000_000 : 40_000_000;
+  const next = Math.max(0, Math.min(max, Math.round((cur + Number(delta || 0)) / 500_000) * 500_000));
+  CB.roi[field] = String(next);
+  if (field === 'emptyRent') CB.roi.touchedEmpty = true;
+  else CB.roi.touchedFurn = true;
+  S.touch('ui');
+  return {};
+};
+A.comboTryIntent = ({ on } = {}) => {
+  CB.tryIntent = !!on;
+  S.touch('ui');
+  return {};
+};
+A.comboOpenTry = ({ id, setId }) => A.comboTryOpen({ comboId: id, setId });
+
+// ---------- Thử combo vào ảnh phòng (AI) ----------
+async function loadHomeRoomPhotos() {
+  const h = S.home();
+  const docs = (h.docs || []).filter((d) => String(d.type || '').startsWith('image/') && !['plan', 'schedule', 'detail'].includes(d.kind)).slice(-8).reverse();
+  const out = [];
+  for (const d of docs) {
+    const url = await fileUrl(d.id).catch(() => null);
+    if (url) out.push({ id: d.id, name: d.name, url });
+  }
+  CB.tryHomeRooms = out;
+  S.touch('ui');
+}
+
+function tryTargetCombo() {
+  if (CB.tryComboId) {
+    if (CB.detail?.item?.id === CB.tryComboId) return CB.detail.item;
+    const b = CB.bundles.find((x) => x.id === CB.tryComboId);
+    if (b) return b;
+    const s = CB.sets.find((x) => x.id === CB.tryComboId);
+    if (s) return s;
+  }
+  return CB.detail?.item || null;
+}
+
+function tryTargetOptions() {
+  const item = tryTargetCombo();
+  if (!item) return [];
+  const base = item.kind === 'bundle' ? (item.sets || []) : [item];
+  const addon = (CB.detail?.item?.id === item.id && CB.addonId)
+    ? (CB.detail?.bathAddons || []).find((x) => x.id === CB.addonId)
+    : null;
+  // Loại trùng setId (VD căn 2PN/3PN dùng cùng 1 bộ phòng ngủ lặp lại), đồng thời đánh số PN 1 / PN 2 nếu có 2 bộ phòng ngủ khác nhau
+  const seen = new Set();
+  const dedup = [];
+  for (const s of [...base, ...(addon ? [addon] : [])]) {
+    if (!s?.id || seen.has(s.id)) continue;
+    seen.add(s.id);
+    dedup.push(s);
+  }
+  return labelRooms(dedup);
+}
+
+A.comboTryOpen = ({ comboId, setId } = {}) => {
+  const targetId = comboId || CB.detail?.item?.id || '';
+  CB.tryComboId = targetId;
+  CB.tryOpen = true;
+  CB.tryIntent = false;
+  const opts = tryTargetOptions();
+  CB.trySetId = (setId && opts.some((x) => x.id === setId)) ? setId : (opts[0]?.id || setId || '');
+  CB.tryStatus = '';
+  CB.tryResult = null;
+  CB.tryCompare = false;
+  CB.tryShowBefore = false;
+  loadHomeRoomPhotos();
+  S.touch('ui');
+  return {};
+};
+A.comboTryClose = () => {
+  CB.tryOpen = false;
+  CB.tryBusy = false;
+  S.touch('ui');
+  return {};
+};
+A.comboTryResetRoom = () => {
+  CB.tryRoom = null;
+  CB.tryPreviewUrl = '';
+  CB.tryResult = null;
+  CB.tryStatus = '';
+  CB.tryCompare = false;
+  CB.tryShowBefore = false;
+  S.touch('ui');
+  return {};
+};
+A.comboTrySet = ({ setId }) => {
+  if (!setId || CB.trySetId === setId) return {};
+  CB.trySetId = setId;
+  CB.tryResult = null;
+  CB.tryStatus = '';
+  CB.tryCompare = false;
+  CB.tryShowBefore = false;
+  S.touch('ui');
+  if (CB.tryRoom && !CB.tryBusy) void A.comboTryRun();
+  return {};
+};
+A.comboTryCompareToggle = () => {
+  CB.tryCompare = !CB.tryCompare;
+  if (CB.tryCompare) CB.tryShowBefore = false;
+  S.touch('ui');
+  return {};
+};
+A.comboTryToVoucher = () => {
+  const comboId = CB.tryComboId;
+  CB.tryOpen = false;
+  if (comboId && CB.detail?.item?.id === comboId) {
+    S.touch('ui');
+    return A.comboVoucherOpen();
+  }
+  if (comboId) location.hash = '/combo/' + encodeURIComponent(comboId);
+  S.touch('ui');
+  return {};
+};
+
+async function imageUrlToRoomPayload(url) {
+  const resp = await fetch(url);
+  const blob = await resp.blob();
+  return blobToRoomPayload(blob);
+}
+async function blobToRoomPayload(blob) {
+  const bmp = await createImageBitmap(blob);
+  const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * scale);
+  c.height = Math.round(bmp.height * scale);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close();
+  const dataUrl = c.toDataURL('image/jpeg', 0.9);
+  return { payload: { mime: 'image/jpeg', data: dataUrl.split(',')[1], w: c.width, h: c.height }, previewUrl: dataUrl };
+}
+
+A.comboTryFile = async ({ files }) => {
+  const f = files?.[0];
+  if (!f) return {};
+  if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size > 20e6) {
+    CB.tryStatus = 'Chọn ảnh JPG, PNG hoặc WebP dưới 20 MB nhé.'; S.touch('ui'); return {};
+  }
+  try {
+    const { payload, previewUrl } = await blobToRoomPayload(f);
+    CB.tryRoom = payload; CB.tryPreviewUrl = previewUrl; CB.tryStatus = ''; CB.tryResult = null; CB.tryCompare = false; CB.tryShowBefore = false;
+    S.touch('ui');
+    return A.comboTryRun();
+  } catch {
+    CB.tryStatus = 'Không đọc được ảnh này, bạn chọn ảnh khác nhé.';
+    S.touch('ui');
+    return {};
+  }
+};
+A.comboTryPickPhoto = async ({ url }) => {
+  if (!url) return {};
+  try {
+    const { payload, previewUrl } = await imageUrlToRoomPayload(url);
+    CB.tryRoom = payload; CB.tryPreviewUrl = previewUrl; CB.tryStatus = ''; CB.tryResult = null; CB.tryCompare = false; CB.tryShowBefore = false;
+    S.touch('ui');
+    return A.comboTryRun();
+  } catch {
+    CB.tryStatus = 'Không nạp được ảnh này.';
+    S.touch('ui');
+    return {};
+  }
+};
+A.comboTryToggleBefore = () => { CB.tryShowBefore = !CB.tryShowBefore; CB.tryCompare = false; S.touch('ui'); return {}; };
+
+A.comboTryRun = async () => {
+  if (CB.tryBusy || !CB.tryRoom || !CB.trySetId) return {};
+  CB.tryBusy = true; CB.tryStatus = 'AI đang kiểm tra ảnh phòng và ghép bộ nội thất…'; S.touch('ui');
+  try {
+    // Tạo phiên khách để hưởng 1 lượt AI dùng thử miễn phí (dùng chung với mặt bằng / 3D / thử đồ)
+    if (net.available && !loggedIn()) await ensureSession().catch(() => null);
+    const resp = await fetch('/api/collection?src=combo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ collection: CB.trySetId, room: CB.tryRoom }),
+      signal: AbortSignal.timeout(180_000),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (resp.status === 401) {
+      CB.tryBusy = false; CB.tryStatus = ''; S.touch('ui');
+      return sessionLost('collection', () => A.comboTryRun());
+    }
+    if (!resp.ok || !data.image) {
+      CB.tryStatus = data.message || 'Chưa tạo được ảnh. Bạn thử lại nhé.';
+    } else {
+      const setObj = findSetById(CB.trySetId);
+      const before = CB.tryPreviewUrl;
+      CB.tryResult = { image: data.image, before, setName: setObj?.name || 'Combo nội thất' };
+      CB.tryShowBefore = false;
+      CB.tryStatus = '';
+      // Lưu kết quả vào hồ sơ nhà (results.tryon) giống luồng thử đồ
+      try {
+        const blob = await (await fetch(data.image)).blob();
+        const fileId = S.uid('file');
+        await putFile(fileId, blob);
+        S.mutate('Thử combo nội thất', { via: 'button', target: CB.tryResult.setName }, (hh) => {
+          hh.docs.push({ id: fileId, name: `Thử combo · ${CB.tryResult.setName}.png`, type: blob.type || 'image/png', size: blob.size, kind: 'tryon', at: Date.now() });
+          S.saveResult('tryon', { docId: fileId, comboSetId: CB.trySetId, products: setObj ? [{ id: setObj.id, name: setObj.name, supplier: setObj.supplierName, supplierKey: setObj.supplierKey, img: setObj.image }] : [], at: Date.now() },
+            `Combo · ${CB.tryResult.setName}`, { home: hh });
+        });
+        S.track('value', 'combo');
+      } catch { /* bỏ qua nếu IndexedDB đầy */ }
+    }
+  } catch (e) {
+    CB.tryStatus = e.name === 'TimeoutError' ? 'Tạo ảnh mất hơi lâu. Bạn bấm thử lại nhé.' : 'Chưa kết nối được AI.';
+  } finally {
+    CB.tryBusy = false; S.touch('ui');
+  }
+  return {};
+};
+
+// ---------- Nhận voucher & B2B ----------
+A.comboVoucherOpen = () => {
+  const item = CB.detail?.item;
+  if (!item) return {};
+  const acc = S.db.account || {};
+  const phone = knownPhone();
+  const name = acc.name || net.me?.name || '';
+  const email = acc.email || net.me?.email || '';
+  const loc = S.F('location') || CB.roi.province || '';
+  const adr = String(S.F('address') || '').trim();
+  if (phone && loc && adr) return A.comboVoucherSubmit({
+    comboId: item.id, addonSetId: CB.addonId, phone, province: loc, address: adr, name, email, consent: true
+  });
+  const addon = CB.addonId ? (CB.detail.bathAddons || []).find((x) => x.id === CB.addonId) : null;
+  const totalVnd = (Number(item.priceVnd) || 0) + (Number(addon?.priceVnd) || 0);
+  const splitNcc = !!(addon && String(addon.supplierKey || '').toLowerCase() !== String(item.supplierKey || '').toLowerCase());
+
+  dlg(`<div class="cb-dlg">
+    <h2>Nhận ngay voucher ưu đãi</h2>
+    <div class="cb-dlg-summary">
+      <b>${esc(item.name)}</b>
+      <small>${esc(item.supplierName)} · ${formatVnd(totalVnd)}${addon ? ` (đã cộng ${esc(addon.name)} · ${esc(addon.supplierName)})` : ''}</small>
+      <span class="cb-vpill">${esc(partnerCopy(item.voucher?.label || `Ưu đãi riêng cho khách ${CUSTOMER_BRAND}`))}</span>
+      ${splitNcc ? `<small class="cb-split-note">Bạn chọn kèm Nhà tắm từ <b>${esc(addon.supplierName)}</b> — ${CUSTOMER_BRAND} sẽ cấp 2 mã voucher riêng và chuyển đúng phần sản phẩm tới từng nhà cung cấp (${esc(item.supplierName)} &amp; ${esc(addon.supplierName)}).</small>` : ''}
+    </div>
+    <form data-form="comboVoucherSubmit" class="lead-consent">
+      <input type="hidden" name="comboId" value="${esc(item.id)}">
+      <input type="hidden" name="addonSetId" value="${esc(CB.addonId || '')}">
+      <div class="contact-fields">
+        ${phone ? `<input type="hidden" name="phone" value="${esc(phone)}">` : `<label>Số điện thoại <b class="req">*</b>
+          <input name="phone" type="tel" inputmode="tel" required value="${esc(phone)}" placeholder="VD: 0912 345 678" data-msg="Bạn nhập số điện thoại nhận mã voucher nhé.">
+        </label>`}
+        ${loc ? `<input type="hidden" name="province" value="${esc(loc)}"><div class="cb-known"><span>Tỉnh/thành:</span> <b>${esc(loc)}</b></div>`
+          : `<label>Tỉnh/thành <b class="req">*</b><select name="province" required data-msg="Bạn chọn tỉnh/thành nhé."><option value="">Chọn tỉnh/thành</option>${LOCATIONS.map((o) => `<option>${esc(o)}</option>`).join('')}</select></label>`}
+        ${adr ? `<input type="hidden" name="address" value="${esc(adr)}"><div class="cb-known"><span>Dự án / địa chỉ:</span> <b>${esc(adr)}</b></div>`
+          : `<label>Tên dự án / địa chỉ <b class="req">*</b><input name="address" required maxlength="200" placeholder="VD: Vinhomes Smart City" data-msg="Bạn nhập tên dự án hoặc địa chỉ nhé."></label>`}
+        ${name ? `<input type="hidden" name="name" value="${esc(name)}">` : `<label>Tên của bạn <input name="name" maxlength="80" placeholder="Anh/chị …"></label>`}
+        ${email ? `<input type="hidden" name="email" value="${esc(email)}">` : `<label>Email (nhận bản sao mã) <input name="email" type="email" placeholder="Không bắt buộc"></label>`}
+      </div>
+      <label class="check"><input type="checkbox" name="consent" required data-msg="Bạn tick ô đồng ý để nhận mã nhé."> ${esc(CONSENT_TEXT)}</label>
+      <div class="row end"><button type="button" class="ghost" data-ui="close">Để sau</button><button class="primary">Nhận mã voucher ngay</button></div>
+    </form>
+  </div>`);
+  return {};
+};
+
+A.comboVoucherSubmit = async ({ comboId, addonSetId, phone, province, address, name, email, consent }) => {
+  if (!consent) return { msg: 'Bạn tick ô đồng ý để nhận mã nhé.' };
+  if (!okPhone(phone)) return { msg: 'Số điện thoại chưa đúng định dạng.' };
+  // Lưu thông tin vào hồ sơ để lần sau không phải hỏi lại (không ghi đè SĐT/email đã xác thực của tài khoản).
+  if (phone && !(net.me && !net.me.guest && net.me.phoneVerified)) S.db.account.phone = String(phone).trim();
+  if (name) S.db.account.name = String(name).trim();
+  if (email && !(net.me && !net.me.guest && net.me.email)) S.db.account.email = String(email).trim();
+  S.mutate('Cập nhật địa chỉ', { target: 'Hồ sơ nhà' }, (hh) => {
+    if (province && LOCATIONS.includes(province)) S.setFact('location', province, 'user', {}, hh);
+    if (address) S.setFact('address', String(address).trim().slice(0, 200), 'user', {}, hh);
+  });
+  if (net.available && !net.me) await ensureSession().catch(() => null);
+  const r = await api('combos/voucher', {
+    method: 'POST',
+    body: {
+      comboId, addonSetId: addonSetId || null, phone, province, address, name: name || null, email: email || null,
+      mode: currentMode(), homeKey: S.home().id, homeName: S.F('name') || null, consent: true, consentText: CONSENT_TEXT,
+    },
+  });
+  if (!r.ok) return { msg: msgOf(r) };
+  const list = Array.isArray(r.data.vouchers) && r.data.vouchers.length ? r.data.vouchers : [r.data.voucher];
+  CB.voucherResult = r.data.voucher;
+  CB.voucherResults = list;
+  S.track('send', 'combo');
+  showVoucherModal(list, r.data.duplicate);
+  const codes = list.map((x) => x.code).join(' & ');
+  return { msg: r.data.duplicate ? 'Bạn đã nhận mã cho combo này trước đó — dùng lại mã này nhé.' : `Đã cấp mã voucher ${codes}.` };
+};
+
+function showVoucherModal(listOrOne, isDup = false) {
+  const list = Array.isArray(listOrOne) ? listOrOne : [listOrOne];
+  const multi = list.length > 1;
+  const head = list[0];
+  const cards = list.map((v) => {
+    const exp = v.expiresAt ? new Date(v.expiresAt).toLocaleDateString('vi-VN') : '';
+    return `<div class="cb-vcode-box">
+      <small>MÃ VOUCHER · ${esc(v.supplierName || 'NHÀ CUNG CẤP')}</small>
+      <strong class="cb-vcode">${esc(v.code)}</strong>
+      <small>${esc(v.comboName)}</small>
+      <div class="cb-vsub-meta">${esc(partnerCopy(v.label || `Ưu đãi riêng cho khách ${CUSTOMER_BRAND}`))}${exp ? ` · Hạn dùng ${esc(exp)}` : ''}</div>
+      <div class="row cb-vacts">
+        ${v.masked ? '<small>Mã đã gửi qua SMS tới số điện thoại này.</small>' : `<button type="button" class="small primary" data-a="comboCopyCode" data-keep="1" data-args="${attr({ code: v.code })}">Sao chép ${esc(v.code)}</button>`}
+      </div>
+    </div>`;
+  }).join('');
+
+  dlg(`<div class="cb-voucher-screen">
+    <div class="cb-vhead">
+      <span class="tag ok">${isDup ? 'Mã voucher đã cấp trước đó' : multi ? `Đã cấp ${list.length} mã voucher riêng` : 'Nhận voucher thành công'}</span>
+      <h2>${multi ? 'Mỗi nhà cung cấp đã nhận đúng phần của mình' : esc(partnerCopy(head.label || `Ưu đãi riêng cho khách ${CUSTOMER_BRAND}`))}</h2>
+      ${list.some((v) => v.pending) ? '<p class="fine">Chuyên viên báo mức ưu đãi trong 4 giờ làm việc.</p>' : ''}
+    </div>
+    ${cards}
+    ${!multi ? `<dl class="cb-vmeta">
+      <div><dt>Combo</dt><dd>${esc(head.comboName)}</dd></div>
+      <div><dt>Nhà cung cấp</dt><dd>${esc(head.supplierName || CUSTOMER_BRAND)}</dd></div>
+      <div><dt>Điều kiện</dt><dd>${esc(partnerCopy(head.conditions || `Áp dụng khi đặt mua combo qua ${CUSTOMER_BRAND_LIVING}`))}</dd></div>
+      ${head.expiresAt ? `<div><dt>Hạn dùng</dt><dd>${esc(new Date(head.expiresAt).toLocaleDateString('vi-VN'))}</dd></div>` : ''}
+    </dl>` : `<p class="fine" style="text-align:center">Đưa mã tương ứng cho từng nhà cung cấp khi đặt mua để nhận ưu đãi.</p>`}
+    <div class="row cb-vacts">
+      <button type="button" class="ghost" data-a="comboSaveVoucherImg" data-keep="1">Lưu ảnh voucher</button>
+      <button type="button" class="ghost" data-ui="close">Đóng</button>
+    </div>
+  </div>`);
+}
+
+A.comboCopyCode = async ({ code }) => {
+  try { await navigator.clipboard.writeText(code); return { msg: `Đã sao chép mã ${code}.` }; }
+  catch { return { msg: `Mã của bạn: ${code}` }; }
+};
+
+A.comboSaveVoucherImg = () => {
+  const list = CB.voucherResults?.length ? CB.voucherResults : (CB.voucherResult ? [CB.voucherResult] : []);
+  if (!list.length) return {};
+  const c = document.createElement('canvas');
+  c.width = 900; c.height = list.length > 1 ? 760 : 520;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fffdf9'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#ce244c'; g.fillRect(0, 0, c.width, 90);
+  g.fillStyle = '#ffffff'; g.font = 'bold 28px sans-serif'; g.fillText(`${CUSTOMER_BRAND_LIVING.toUpperCase()} · VOUCHER ƯU ĐÃI COMBO`, 40, 56);
+  let y = 120;
+  for (const v of list) {
+    g.strokeStyle = '#ce244c'; g.lineWidth = 3; g.setLineDash([10, 8]);
+    g.strokeRect(40, y, 820, 150); g.setLineDash([]);
+    g.fillStyle = '#ce244c'; g.font = 'bold 58px monospace'; g.textAlign = 'center'; g.fillText(v.code, 450, y + 78);
+    g.fillStyle = '#242a28'; g.font = 'bold 22px sans-serif'; g.fillText(`${v.supplierName || ''} · ${partnerCopy(v.label || `Ưu đãi riêng cho khách ${CUSTOMER_BRAND}`)}`, 450, y + 122);
+    g.textAlign = 'left'; g.font = '19px sans-serif';
+    g.fillText(`Combo: ${String(v.comboName || '').slice(0, 62)}`, 40, y + 190);
+    const exp = v.expiresAt ? new Date(v.expiresAt).toLocaleDateString('vi-VN') : '';
+    g.fillText(`Điều kiện: ${partnerCopy(v.conditions || '').slice(0, 52)}${exp ? ` · Hạn ${exp}` : ''}`, 40, y + 224);
+    y += 290;
+  }
+  const a = document.createElement('a');
+  a.href = c.toDataURL('image/png');
+  a.download = `voucher-${list.map((x) => x.code).join('-')}.png`;
+  a.click();
+  return { msg: 'Đã lưu ảnh voucher.' };
+};
+
+A.comboB2bOpen = () => {
+  const phone = knownPhone();
+  const loc = S.F('location') || '';
+  dlg(`<div class="cb-dlg">
+    <h2>Tư vấn combo số lượng lớn</h2>
+    <p class="fine">Chuyên viên ${CUSTOMER_BRAND} liên hệ trực tiếp trong 4 giờ làm việc.</p>
+    <form data-form="comboB2bSubmit" class="lead-consent">
+      <div class="contact-fields">
+        ${phone ? `<input type="hidden" name="phone" value="${esc(phone)}">` : `<label>Số điện thoại <b class="req">*</b><input name="phone" type="tel" inputmode="tel" required value="${esc(phone)}" placeholder="0912 345 678"></label>`}
+        <label>Số lượng căn <b class="req">*</b><input name="units" type="number" min="2" max="5000" required placeholder="VD: 10"></label>
+        <label>Tỉnh/thành <b class="req">*</b><select name="province" required><option value="">Chọn tỉnh/thành</option>${LOCATIONS.map((o) => `<option ${o === loc ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>
+      </div>
+      <div class="row end"><button type="button" class="ghost" data-ui="close">Đóng</button><button class="primary">Gửi chuyên viên</button></div>
+    </form>
+  </div>`);
+  return {};
+};
+
+A.comboB2bSubmit = async ({ phone, units, province }) => {
+  if (net.available && !net.me) await ensureSession().catch(() => null);
+  const r = await api('combos/b2b', { method: 'POST', body: { phone, units: Number(units), province } });
+  if (!r.ok) return { msg: msgOf(r) };
+  return { msg: `Đã gửi. Chuyên viên ${CUSTOMER_BRAND} sẽ gọi lại cho bạn trong 4 giờ làm việc.` };
+};
+
+// ---------- Tiện ích hiển thị ----------
+function findSetById(id) {
+  return CB.detail?.item?.sets?.find((s) => s.id === id)
+    || CB.detail?.bathAddons?.find((s) => s.id === id)
+    || (CB.detail?.item?.id === id ? CB.detail.item : null)
+    || CB.sets.find((s) => s.id === id);
+}
+
+function detailGallery() {
+  const item = CB.detail?.item;
+  if (!item) return [];
+  const list = item.kind === 'bundle'
+    ? labelRooms(item.images || []).map((im) => ({ ...im, roomLabel: im.displayRoomLabel || im.roomLabel }))
+    : (item.images || [item.image]).filter(Boolean).map((src) => ({ src, roomLabel: item.roomLabel, setId: item.id, setName: item.name }));
+  if (CB.addonId) {
+    const ad = (CB.detail?.bathAddons || []).find((x) => x.id === CB.addonId);
+    if (ad?.image) list.push({ src: ad.image, roomLabel: 'Nhà tắm (cộng thêm)', setId: ad.id, setName: ad.name });
+  }
+  return list;
+}
+
+// ---------- Phân tích đầu tư chuyên sâu cho CHÍNH combo đang xem (Phương án B) ----------
+function fmtTrSigned(v) {
+  if (v == null || !Number.isFinite(v)) return '—';
+  const m = Math.round((v / 1e6) * 10) / 10;
+  const s = Math.abs(m) >= 100 ? String(Math.round(m)) : String(m).replace('.', ',');
+  return `${m > 0 ? '+' : m < 0 ? '−' : ''}${s.replace('-', '')}tr`;
+}
+function fmtTr(v) {
+  if (v == null || !Number.isFinite(v)) return '—';
+  const m = Math.round((v / 1e6) * 10) / 10;
+  const s = Math.abs(m) >= 100 ? String(Math.round(m)) : String(m).replace('.', ',');
+  return `${s}tr`;
+}
+
+// Biểu đồ vùng dòng tiền 36 tháng cho chính combo đang xem: đỏ (thu hồi vốn) → xanh lục (sinh lời thuần) + mốc hòa vốn & Năm 1-2-3
+function roiSingleAreaSvg(roi) {
+  if (!roi.cost || roi.extraPerMonth <= 0) return '';
+  const W = 640, H = 250, pad = { l: 54, r: 22, t: 30, b: 34 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  const minY = Math.min(-roi.cost * 1.15, 0);
+  const maxY = Math.max(roi.cost * 0.6, roi.profit3y * 1.18, 10_000_000);
+  const spanY = Math.max(1_000_000, maxY - minY);
+  const sx = (m) => pad.l + (m / 36) * pw;
+  const sy = (v) => pad.t + ph - ((v - minY) / spanY) * ph;
+  const y0 = sy(0);
+  const be = roi.breakEvenExact;
+  const beClamped = be != null ? Math.min(36, Math.max(0, be)) : 36;
+  const xBe = sx(beClamped);
+
+  const x0 = sx(0), yStart = sy(-roi.cost);
+  const xEnd = sx(36), yEnd = sy(roi.profit3y);
+
+  // Vùng đỏ (giai đoạn hoàn vốn từ tháng 0 → hòa vốn)
+  const negPoly = `${x0.toFixed(1)},${y0.toFixed(1)} ${x0.toFixed(1)},${yStart.toFixed(1)} ${xBe.toFixed(1)},${(be != null && be <= 36 ? y0 : yEnd).toFixed(1)} ${xBe.toFixed(1)},${y0.toFixed(1)}`;
+  // Vùng xanh (giai đoạn sinh lời ròng từ hòa vốn → tháng 36)
+  const posPoly = be != null && be < 36
+    ? `${xBe.toFixed(1)},${y0.toFixed(1)} ${xEnd.toFixed(1)},${yEnd.toFixed(1)} ${xEnd.toFixed(1)},${y0.toFixed(1)}`
+    : '';
+
+  const milestones = [
+    { m: 12, label: 'Năm 1', val: roi.profit1y },
+    { m: 24, label: 'Năm 2', val: roi.profit2y },
+    { m: 36, label: 'Năm 3', val: roi.profit3y },
+  ];
+  const milestoneDots = milestones.map((ms) => {
+    const cx = sx(ms.m), cy = sy(ms.val);
+    const positive = ms.val >= 0;
+    const lblY = positive ? Math.max(pad.t - 8, cy - 11) : Math.min(H - pad.b - 6, cy + 16);
+    const anchor = ms.m === 36 ? 'end' : 'middle';
+    const tx = ms.m === 36 ? cx - 2 : cx;
+    return `<line x1="${cx.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${positive ? '#286447' : '#ce244c'}" stroke-dasharray="2 3" opacity="0.35"/>
+      <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="${positive ? '#286447' : '#ce244c'}" stroke="#fff" stroke-width="2"/>
+      <text x="${tx.toFixed(1)}" y="${lblY.toFixed(1)}" text-anchor="${anchor}" font-size="11.5" font-weight="700" fill="${positive ? '#1d5439' : '#9d2142'}">${fmtTrSigned(ms.val)}</text>`;
+  }).join('');
+
+  const bePin = be != null && be <= 36 ? `
+    <line x1="${xBe.toFixed(1)}" y1="${pad.t}" x2="${xBe.toFixed(1)}" y2="${H - pad.b}" stroke="#ce244c" stroke-dasharray="3 3" stroke-width="1.2" opacity="0.7"/>
+    <circle cx="${xBe.toFixed(1)}" cy="${y0.toFixed(1)}" r="6" fill="#ce244c" stroke="#fff" stroke-width="2.5"/>
+    <g transform="translate(${Math.min(W - pad.r - 58, Math.max(pad.l + 56, xBe)).toFixed(1)}, ${(y0 + 18).toFixed(1)})">
+      <rect x="-52" y="-11" width="104" height="20" rx="10" fill="#ce244c"/>
+      <text x="0" y="3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">Hòa vốn · th ${roi.paybackMonths}</text>
+    </g>` : '';
+
+  const xTicks = [0, 6, 12, 18, 24, 30, 36].map((m) =>
+    `<text x="${sx(m).toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#66716b">${m === 0 ? 'Vốn' : m % 12 === 0 ? `Năm ${m / 12}` : `${m}th`}</text>`
+  ).join('');
+  const yTicks = [-roi.cost, 0, Math.max(roi.profit3y, 0)].map((v) =>
+    `<text x="${pad.l - 8}" y="${(sy(v) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#66716b">${fmtTrSigned(v)}</text>`
+  ).join('');
+
+  return `<div class="cb-chart-wrap">
+    <div class="row between cb-chart-head">
+      <b>Hành trình dòng tiền 36 tháng của combo này</b>
+      <small class="fine">Đỏ: thu hồi vốn · Xanh: sinh lời thuần</small>
+    </div>
+    <svg viewBox="0 0 ${W} ${H}" class="cb-chart" role="img" aria-label="Biểu đồ dòng tiền tích lũy 36 tháng của combo đang xem">
+      <defs>
+        <linearGradient id="cbPosGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#286447" stop-opacity="0.34"/>
+          <stop offset="100%" stop-color="#286447" stop-opacity="0.04"/>
+        </linearGradient>
+        <linearGradient id="cbNegGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ce244c" stop-opacity="0.06"/>
+          <stop offset="100%" stop-color="#ce244c" stop-opacity="0.24"/>
+        </linearGradient>
+      </defs>
+      <polygon points="${negPoly}" fill="url(#cbNegGrad)"/>
+      ${posPoly ? `<polygon points="${posPoly}" fill="url(#cbPosGrad)"/>` : ''}
+      <line x1="${pad.l}" y1="${y0.toFixed(1)}" x2="${W - pad.r}" y2="${y0.toFixed(1)}" stroke="#66716b" stroke-dasharray="4 3" stroke-width="1.1"/>
+      <line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H - pad.b}" stroke="#e1e5e2" stroke-width="1"/>
+      <line x1="${x0.toFixed(1)}" y1="${yStart.toFixed(1)}" x2="${xBe.toFixed(1)}" y2="${(be != null && be <= 36 ? y0 : yEnd).toFixed(1)}" stroke="#ce244c" stroke-width="2.8" stroke-linecap="round"/>
+      ${be != null && be < 36 ? `<line x1="${xBe.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${xEnd.toFixed(1)}" y2="${yEnd.toFixed(1)}" stroke="#286447" stroke-width="3" stroke-linecap="round"/>` : ''}
+      ${milestoneDots}${bePin}${xTicks}${yTicks}
+    </svg>
+  </div>`;
+}
+
+// So sánh tổng thu ròng 3 năm: Để căn trống vs Sắm chính combo này (đã trừ vốn nội thất)
+function roiWealthCompareHtml(roi) {
+  const maxVal = Math.max(1, roi.totalEmpty3y, roi.totalFurnishedNet3y);
+  const wEmpty = Math.round((Math.max(0, roi.totalEmpty3y) / maxVal) * 100);
+  const wBase = Math.round((Math.min(roi.totalFurnishedNet3y, roi.totalEmpty3y) / maxVal) * 100);
+  const wGain = roi.profit3y > 0 ? Math.max(4, Math.round((roi.profit3y / maxVal) * 100)) : 0;
+  return `<div class="cb-wealth-card">
+    <div class="row between cb-pb-head">
+      <b>Tổng tiền thực bỏ túi sau 3 năm (ước tính)</b>
+      <small class="fine">Đã trừ ${formatMillions(roi.cost)} tiền combo</small>
+    </div>
+    <div class="cb-tot3y">
+      <div class="cb-tot3y-row">
+        <div class="row between cb-tot3y-lbl">
+          <span><b>Để căn trống</b> <small class="fine">· ${formatMillions(roi.emptyRent)}/th</small></span>
+          <b>${fmtTr(roi.totalEmpty3y)}</b>
+        </div>
+        <div class="cb-tot3y-track"><div class="cb-tot3y-base" style="width:${wEmpty}%"></div></div>
+      </div>
+      <div class="cb-tot3y-row best">
+        <div class="row between cb-tot3y-lbl">
+          <span><b>Sắm combo này</b> <small class="fine">· ${formatMillions(roi.furnishedRent)}/th − vốn đồ</small></span>
+          <span><b>${fmtTr(roi.totalFurnishedNet3y)}</b> <small class="${roi.profit3y >= 0 ? 'ok-txt' : 'warn-txt'}">(${fmtTrSigned(roi.profit3y)})</small></span>
+        </div>
+        <div class="cb-tot3y-track">
+          <div class="cb-tot3y-base" style="width:${Math.min(100, wBase)}%"></div>
+          ${wGain ? `<div class="cb-tot3y-gain" style="width:${Math.min(100 - wBase, wGain)}%;background:var(--ok)"></div>` : ''}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// Ma trận kịch bản độ nhạy 3×3: giúp nhà đầu tư kiểm tra độ an toàn trước khi xuống tiền
+function roiSensitivityHtml(roi) {
+  if (!roi.matrix?.length) return '';
+  const wc = roi.worstCell;
+  return `<div class="cb-sens-card">
+    <div class="row between cb-pb-head">
+      <b>Kiểm tra độ an toàn · 9 kịch bản thực tế</b>
+      <small class="fine">Nếu giá thuê hoặc độ trống lệch dự kiến</small>
+    </div>
+    <div class="cb-sens-wrap">
+      <table class="cb-sens-tbl">
+        <thead>
+          <tr>
+            <th>Tăng giá thuê</th>
+            ${roi.vacCols.map((v) => `<th>Trống ${v} th/năm</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>
+          ${roi.matrix.map((row) => `<tr>
+            <th><b>${esc(row.label)}</b><small>+${formatMillions(row.extra)}/th</small></th>
+            ${row.cells.map((c) => `<td class="cb-sc ${c.grade} ${c.isCurrent ? 'cur' : ''}">
+              <strong>${c.paybackMonths ? `${c.paybackMonths} th` : '—'}</strong>
+              <small>${c.profit3y != null ? fmtTrSigned(c.profit3y) : '—'}</small>
+            </td>`).join('')}
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    ${wc && wc.paybackMonths ? `<p class="cb-sens-note">Ngay cả ở kịch bản <b>thận trọng nhất</b> (+${formatMillions(roi.matrix[0].extra)}/th, trống ${wc.vacant} tháng/năm), bạn vẫn hoàn vốn trong <b>${wc.paybackMonths} tháng</b> và lãi ròng <b>${fmtTrSigned(wc.profit3y)}</b> sau 3 năm (ước tính).</p>` : ''}
+  </div>`;
+}
+
+function renderRoiBlock(item, addon = null) {
+  if (currentMode() !== 'rent') return '';
+  const totalCost = (Number(item.priceVnd) || 0) + (Number(addon?.priceVnd) || 0);
+  const prov = CB.roi.province || S.F('location') || '';
+  const refs = CB.detail?.rentReference || CB.rentReference || [];
+  const hasRef = refs.some((x) => x.province === prov && x.unitType === item.unitType && (x.emptyRentVnd || x.furnishedRentVnd));
+  const emptyVal = Number(CB.roi.emptyRent) || 0;
+  const furnVal = Number(CB.roi.furnishedRent) || 0;
+  const emptyM = CB.roi.emptyRent === '' ? '' : String(Math.round((emptyVal / 1e6) * 10) / 10);
+  const furnM = CB.roi.furnishedRent === '' ? '' : String(Math.round((furnVal / 1e6) * 10) / 10);
+  const roi = calcComboRoi({ cost: totalCost, emptyRent: emptyVal, furnishedRent: furnVal, vacantMonths: CB.roi.vacantMonths });
+  const rentWarn = emptyVal > 0 && furnVal > 0 && furnVal <= emptyVal;
+
+  return `<section class="card cb-roi">
+    <div class="row between cb-roi-title">
+      <div>
+        <h3>Bài toán đầu tư cho combo này</h3>
+        <small class="fine">Vốn nội thất: <b>${formatVnd(totalCost)}</b>${addon ? ' (đã cộng Nhà tắm)' : ''}</small>
+      </div>
+      <span class="tag">${esc(item.unitLabel || item.roomLabel || 'Căn hộ')} · ước tính</span>
+    </div>
+
+    <div class="cb-roi-inputs">
+      <div class="cb-roi-field">
+        ${hasRef ? '' : '<small>Mốc tham khảo Ocean Park 1, Hà Nội. Bạn có thể sửa theo căn thực tế.</small>'}<label for="roi-prov">Tỉnh/thành</label>
+        <select id="roi-prov" data-a="comboRoiField" data-args="${attr({ field: 'province' })}">
+          <option value="">Chọn tỉnh/thành</option>
+          ${LOCATIONS.map((o) => `<option ${o === prov ? 'selected' : ''}>${esc(o)}</option>`).join('')}
+        </select>
+      </div>
+
+      <div class="cb-roi-field">
+        <div class="row between cb-roi-flbl">
+          <label for="roi-vac-0">Trống phòng mỗi năm</label>
+          <b class="cb-roi-val">${CB.roi.vacantMonths} tháng/năm</b>
+        </div>
+        <div class="cb-vac-pills" role="group" aria-label="Số tháng trống phòng mỗi năm">
+          ${[0, 1, 2, 3, 4].map((m) => `<button id="roi-vac-${m}" type="button" class="chip ${CB.roi.vacantMonths === m ? 'on' : ''}" data-a="comboRoiField" data-args="${attr({ field: 'vacantMonths', value: m })}">${m} th</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="cb-roi-field">
+        <div class="row between cb-roi-flbl">
+          <label for="roi-empty-m">Thuê căn trống / tháng ${hasRef ? '<small class="est-lbl">ước tính</small>' : ''}</label>
+          <b class="cb-roi-val">${emptyVal > 0 ? formatMillions(emptyVal) : 'Chưa nhập'}</b>
+        </div>
+        <div class="cb-stepper">
+          <button id="roi-empty-dec" type="button" class="cb-step-btn" aria-label="Giảm 0,5 triệu" data-a="comboRoiStep" data-args="${attr({ field: 'emptyRent', delta: -500000 })}">−</button>
+          <div class="cb-num-wrap">
+            <input id="roi-empty-m" type="number" min="0" max="30" step="0.5" inputmode="decimal" placeholder="VD: 8" value="${esc(emptyM)}" data-a="comboRoiField" data-live data-args="${attr({ field: 'emptyRent', unit: 'm' })}">
+            <span>triệu</span>
+          </div>
+          <button id="roi-empty-inc" type="button" class="cb-step-btn" aria-label="Tăng 0,5 triệu" data-a="comboRoiStep" data-args="${attr({ field: 'emptyRent', delta: 500000 })}">+</button>
+        </div>
+        <input id="roi-empty-range" type="range" min="0" max="30000000" step="500000" value="${Math.min(30000000, emptyVal)}" data-a="comboRoiField" data-live data-args="${attr({ field: 'emptyRent' })}" aria-label="Thanh trượt giá thuê trống">
+        <div class="row between cb-scale"><span>0tr</span><span>15tr</span><span>30tr</span></div>
+      </div>
+
+      <div class="cb-roi-field">
+        <div class="row between cb-roi-flbl">
+          <label for="roi-furn-m">Thuê có nội thất / tháng ${hasRef ? '<small class="est-lbl">ước tính</small>' : ''}</label>
+          <b class="cb-roi-val">${furnVal > 0 ? formatMillions(furnVal) : 'Chưa nhập'}${roi.extraPerMonth > 0 ? ` <small class="ok-txt">(+${formatMillions(roi.extraPerMonth)})</small>` : ''}</b>
+        </div>
+        <div class="cb-stepper">
+          <button id="roi-furn-dec" type="button" class="cb-step-btn" aria-label="Giảm 0,5 triệu" data-a="comboRoiStep" data-args="${attr({ field: 'furnishedRent', delta: -500000 })}">−</button>
+          <div class="cb-num-wrap">
+            <input id="roi-furn-m" type="number" min="0" max="40" step="0.5" inputmode="decimal" placeholder="VD: 12" value="${esc(furnM)}" data-a="comboRoiField" data-live data-args="${attr({ field: 'furnishedRent', unit: 'm' })}">
+            <span>triệu</span>
+          </div>
+          <button id="roi-furn-inc" type="button" class="cb-step-btn" aria-label="Tăng 0,5 triệu" data-a="comboRoiStep" data-args="${attr({ field: 'furnishedRent', delta: 500000 })}">+</button>
+        </div>
+        <input id="roi-furn-range" type="range" min="0" max="40000000" step="500000" value="${Math.min(40000000, furnVal)}" data-a="comboRoiField" data-live data-args="${attr({ field: 'furnishedRent' })}" aria-label="Thanh trượt giá thuê có nội thất">
+        <div class="row between cb-scale"><span>0tr</span><span>20tr</span><span>40tr</span></div>
+      </div>
+    </div>
+
+    ${roi.extraPerMonth > 0 && roi.cost > 0 ? `
+      <div class="cb-verdict ${roi.paybackMonths <= 12 ? 'ok' : ''}">
+        <div class="cb-verdict-top">
+          <span class="tag ${roi.paybackMonths <= 12 ? 'ok' : ''}">${roi.paybackMonths <= 9 ? 'Hoàn vốn rất nhanh' : roi.paybackMonths <= 14 ? 'Hiệu quả đầu tư tốt' : 'Hòa vốn dài hạn'}</span>
+          <small class="fine">Ước tính cho ${esc(item.name)}</small>
+        </div>
+        <h4>Hoàn vốn trong <em>${roi.paybackMonths} tháng</em> · Lãi ròng <em>${fmtTrSigned(roi.profit3y)}</em> sau 3 năm</h4>
+        <p>Với vốn combo <b>${formatMillions(roi.cost)}</b>, chỉ cần cho thuê nhỉnh hơn căn trống <b>+${formatMillions(roi.needExtraFor12m)}/tháng</b> là hoàn vốn trong 12 tháng${roi.safetyMarginPct != null && roi.safetyMarginPct >= 0 ? ` — mức bạn nhập (<b>+${formatMillions(roi.extraPerMonth)}/th</b>) vượt ngưỡng an toàn tới <b class="ok-txt">+${roi.safetyMarginPct}%</b>` : ''}.</p>
+      </div>
+
+      <div class="cb-kpi4">
+        <div class="cb-kpi">
+          <small>Hoàn vốn</small>
+          <strong>${roi.paybackMonths} tháng</strong>
+          <span>${roi.profitMonths36} tháng thu lời thuần</span>
+        </div>
+        <div class="cb-kpi hi">
+          <small>Tỷ suất vốn đồ</small>
+          <strong>${roi.annualRoiPct}%/năm</strong>
+          <span>+${formatMillions(roi.annualExtraNet)}/năm thực nhận</span>
+        </div>
+        <div class="cb-kpi">
+          <small>Hệ số sinh lời 3 năm</small>
+          <strong>${roi.multiple3y != null ? String(roi.multiple3y).replace('.', ',') + '× vốn' : '—'}</strong>
+          <span>Lãi ròng ${fmtTrSigned(roi.profit3y)}</span>
+        </div>
+        <div class="cb-kpi">
+          <small>Ngưỡng hòa vốn 1 năm</small>
+          <strong>+${formatMillions(roi.needExtraFor12m)}/th</strong>
+          <span>18 tháng: +${formatMillions(roi.needExtraFor18m)}/th</span>
+        </div>
+      </div>
+
+      ${roiSingleAreaSvg(roi)}
+      ${roiWealthCompareHtml(roi)}
+      ${roiSensitivityHtml(roi)}
+    ` : rentWarn
+      ? '<p class="notice">Giá thuê có nội thất đang thấp hơn hoặc bằng căn trống — bạn điều chỉnh giá thuê có nội thất cao hơn để xem bài toán hoàn vốn nhé.</p>'
+      : `<div class="cb-breakeven-hint">
+          <b>Mốc tham khảo nhanh cho combo này (${formatMillions(roi.cost)}):</b>
+          <p>Chỉ cần cho thuê cao hơn căn trống khoảng <b>+${formatMillions(roi.needExtraFor12m)}/tháng</b> là hoàn vốn trong đúng 12 tháng (hoặc <b>+${formatMillions(roi.needExtraFor18m)}/tháng</b> để hoàn vốn trong 18 tháng). Nhập giá thuê ước tính ở trên để xem biểu đồ dòng tiền &amp; 9 kịch bản đầu tư.</p>
+        </div>`}
+  </section>`;
+}
+
+// ---------- Màn hình chính #/combo ----------
+function renderListPage() {
+  const unit = defaultUnit();
+  const isRent = currentMode() === 'rent';
+  const unitBundles = CB.bundles.filter((b) => b.unitType === unit);
+  const minByTier = (t) => {
+    const prices = unitBundles.filter((b) => b.tier === t && b.priceVnd).map((b) => b.priceVnd);
+    return prices.length ? Math.min(...prices) : null;
+  };
+  const shownBundles = unitBundles.filter((b) => !CB.tier || b.tier === CB.tier);
+  const shownSets = CB.sets.filter((s) => !CB.roomFilter || s.room === CB.roomFilter);
+
+  const cardHtml = (c) => `<a class="cb-card" href="#/combo/${encodeURIComponent(c.id)}">
+    <span class="cb-card-img">
+      <img src="${esc(comboThumb(c.image))}" alt="${esc(c.name)}" loading="lazy" decoding="async">
+      <span class="cb-badge">${esc(c.voucher?.pending ? 'Có voucher' : partnerCopy(c.voucher?.label || 'Có voucher'))}</span>
+    </span>
+    <span class="cb-card-body">
+      <small class="cb-sup">${esc(c.supplierName)}${c.roomLabel ? ' · ' + esc(c.roomLabel) : ' · ' + esc(c.tierLabel)}</small>
+      <b>${esc(c.name)}</b>
+      <span class="cb-price">
+        <strong>${formatVnd(c.priceVnd)}</strong>
+        ${c.listPriceVnd ? `<s>${formatVnd(c.listPriceVnd)}</s>` : ''}
+      </span>
+      <span class="cb-meta">${c.itemCount} món · Giao ${c.deliveryDays} ngày</span>
+    </span>
+  </a>`;
+
+  return `<div class="cb-page">
+    <div class="cb-head">
+      <div class="cb-toprow">
+        <a class="back-home" href="#/">← Trang chính</a>
+        <div class="cb-mode-pill" role="tablist" aria-label="Mục đích sử dụng">
+          <button type="button" role="tab" class="${!isRent ? 'on' : ''}" aria-selected="${!isRent}" data-a="comboMode" data-args="${attr({ mode: 'live' })}">Để ở</button>
+          <button type="button" role="tab" class="${isRent ? 'on' : ''}" aria-selected="${isRent}" data-a="comboMode" data-args="${attr({ mode: 'rent' })}">Cho thuê</button>
+        </div>
+      </div>
+      <h1>Trọn gói, dọn vào ngay</h1>
+      <p class="cb-sub">${isRent ? 'Sắm đồ rời đồng bộ, tối ưu chi phí cho thuê.' : 'Phù hợp căn NOXH, căn hộ nhỏ — đồ rời sẵn có, giao nhanh.'}</p>
+    </div>
+
+    ${CB.tryIntent ? `<div class="cb-try-intent card">
+      <div><b>Thử combo vào ảnh phòng của bạn bằng AI</b><p class="fine">Chọn một combo bên dưới rồi bấm <b>“Thử vào phòng tôi (AI)”</b> để ghép trực tiếp đồ vào ảnh phòng thật hoặc phòng mẫu.</p></div>
+      <button type="button" class="tiny ghost" data-a="comboTryIntent" data-args="${attr({ on: false })}">Đóng</button>
+    </div>` : ''}
+
+    ${CB.loading && !CB.loaded ? '<p class="fine">Đang tải combo…</p>' : ''}
+    ${CB.err ? `<p class="notice">${esc(CB.err)}</p>` : ''}
+
+    <div class="cb-view-bar">
+      <button type="button" class="chip ${CB.view === 'unit' ? 'on' : ''}" data-a="comboView" data-args="${attr({ view: 'unit' })}">Combo theo căn</button>
+      <button type="button" class="chip ${CB.view === 'rooms' ? 'on' : ''}" data-a="comboView" data-args="${attr({ view: 'rooms' })}">Xem theo phòng (${CB.sets.length})</button>
+    </div>
+
+    ${CB.view === 'unit' ? `
+      <section class="cb-sec">
+        <h2>${isRent ? 'Căn cho thuê loại nào?' : 'Bạn ở căn nào?'}</h2>
+        <div class="cb-unit-grid">
+          ${UNIT_TYPES.map((u) => `<button type="button" class="cb-unit-tile ${unit === u.id ? 'on' : ''}" data-a="comboUnit" data-args="${attr({ unit: u.id })}">
+            <img src="${esc(comboThumb(u.photo))}" alt="${esc(u.label)}" loading="lazy" decoding="async">
+            <span><b>${esc(u.label)}</b></span>
+          </button>`).join('')}
+        </div>
+      </section>
+
+      <section class="cb-sec">
+        <h2>Ngân sách?</h2>
+        <div class="cb-tier-grid">
+          ${TIERS.map((t) => {
+            const minP = minByTier(t.id);
+            return `<button type="button" class="cb-tier-tile ${CB.tier === t.id ? 'on' : ''}" data-a="comboTier" data-args="${attr({ tier: t.id })}">
+              <b>${esc(t.label)}</b>
+              <small>${minP ? `từ ${formatMillions(minP)}` : 'Xem combo'}</small>
+            </button>`;
+          }).join('')}
+        </div>
+      </section>
+
+      <section class="cb-sec">
+        <div class="row between"><h2>Combo ${esc(UNIT_MAP[unit]?.label || '')}</h2><small class="fine">${shownBundles.length} combo</small></div>
+        <div class="cb-grid">
+          ${shownBundles.map(cardHtml).join('') || '<p class="fine">Chưa có combo phù hợp mức này — bạn thử chọn mức khác hoặc xem theo phòng.</p>'}
+        </div>
+      </section>
+    ` : `
+      <section class="cb-sec">
+        <h2>Chọn theo từng phòng</h2>
+        <div class="chips cb-room-chips">
+          <button type="button" class="chip ${!CB.roomFilter ? 'on' : ''}" data-a="comboRoomFilter" data-args="${attr({ room: '' })}">Tất cả (${CB.sets.length})</button>
+          ${ROOMS.map((r) => {
+            const n = CB.sets.filter((s) => s.room === r.id).length;
+            return `<button type="button" class="chip ${CB.roomFilter === r.id ? 'on' : ''}" data-a="comboRoomFilter" data-args="${attr({ room: r.id })}">${esc(r.label)} (${n})</button>`;
+          }).join('')}
+        </div>
+        <div class="cb-grid">${shownSets.map(cardHtml).join('') || '<p class="fine">Chưa có bộ nào trong phòng này.</p>'}</div>
+      </section>
+    `}
+
+    <p class="cb-b2b-line"><button type="button" class="linkish" data-a="comboB2bOpen">Cần số lượng lớn? Chuyên viên tư vấn trực tiếp</button></p>
+  </div>`;
+}
+
+// ---------- Màn hình chi tiết #/combo/<id> ----------
+function renderDetailPage(id) {
+  if (CB.detailLoading || CB.detailId !== id) return `<div class="cb-page"><a class="back-home" href="#/combo">← Tất cả combo</a><p class="fine">Đang tải chi tiết combo…</p></div>`;
+  const d = CB.detail;
+  if (!d?.item) return `<div class="cb-page"><a class="back-home" href="#/combo">← Tất cả combo</a><p class="notice">${esc(CB.err || 'Không tìm thấy combo này.')}</p></div>`;
+
+  const isRent = currentMode() === 'rent';
+  const item = d.item;
+  const addon = CB.addonId ? (d.bathAddons || []).find((x) => x.id === CB.addonId) : null;
+  const totalVnd = (Number(item.priceVnd) || 0) + (Number(addon?.priceVnd) || 0);
+  const listTotalVnd = (Number(item.listPriceVnd || item.priceVnd) || 0) + (Number(addon?.listPriceVnd || addon?.priceVnd) || 0);
+  const imgs = detailGallery();
+  const slide = imgs[CB.slideIdx] || imgs[0] || { src: item.image, roomLabel: item.roomLabel || '' };
+  const roomsList = labelRooms(item.kind === 'bundle' ? (item.sets || []) : [item]);
+  const checkedLabel = formatShortDate(item.priceCheckedAt);
+
+  const allAddons = d.bathAddons || [];
+  const shownAddons = CB.addonsExpanded ? allAddons : allAddons.slice(0, 4);
+
+  return `<div class="cb-page cb-detail">
+    <div class="cb-toprow">
+      <a class="back-home" href="#/combo">← Tất cả combo</a>
+      <div class="cb-mode-pill" role="tablist" aria-label="Mục đích sử dụng">
+        <button type="button" role="tab" class="${!isRent ? 'on' : ''}" aria-selected="${!isRent}" data-a="comboMode" data-args="${attr({ mode: 'live' })}">Để ở</button>
+        <button type="button" role="tab" class="${isRent ? 'on' : ''}" aria-selected="${isRent}" data-a="comboMode" data-args="${attr({ mode: 'rent' })}">Cho thuê</button>
+      </div>
+    </div>
+
+    <div class="cb-gallery">
+      <div class="cb-stage">
+        <img src="${esc(comboStageImg(slide.src))}" alt="${esc(item.name)}" decoding="async">
+        ${slide.roomLabel ? `<span class="cb-stage-lbl">${esc(slide.roomLabel)}</span>` : ''}
+        <button type="button" class="cb-img-try" data-a="comboTryOpen" data-args="${attr({ comboId: item.id, setId: slide.setId || item.id })}">
+          ${AI_SPARK_SVG}
+          <span>Thử vào phòng tôi</span>
+        </button>
+        ${imgs.length > 1 ? `<button type="button" class="cb-nav prev" aria-label="Ảnh trước" data-a="comboSlide" data-args="${attr({ delta: -1 })}">‹</button>
+          <button type="button" class="cb-nav next" aria-label="Ảnh sau" data-a="comboSlide" data-args="${attr({ delta: 1 })}">›</button>` : ''}
+      </div>
+      ${imgs.length > 1 ? `<div class="cb-thumbs">${imgs.map((im, i) => `<button type="button" class="${i === CB.slideIdx ? 'on' : ''}" data-a="comboSlide" data-args="${attr({ i })}"><img src="${esc(comboThumb(im.src))}" alt="${esc(im.roomLabel || '')}" loading="lazy" decoding="async"></button>`).join('')}</div>` : ''}
+    </div>
+
+    <div class="cb-info card">
+      <div class="cb-tags"><span class="tag">${esc(item.supplierName)}</span><span class="tag">${esc(item.tierLabel)}</span><span class="tag ok">${esc(partnerCopy(item.voucher?.label || 'Có voucher'))}</span></div>
+      <h1>${esc(item.name)}</h1>
+      <div class="cb-big-price">
+        <strong>${formatVnd(totalVnd)}</strong>
+        ${listTotalVnd > totalVnd ? `<s>${formatVnd(listTotalVnd)}</s>` : ''}
+      </div>
+      <p class="fine">${checkedLabel ? `Giá tham khảo ngày ${checkedLabel} · ` : ''}Giao trong ${item.deliveryDays} ngày · Đồ rời có sẵn</p>
+    </div>
+
+    <section class="card cb-rooms-list">
+      <h2>Danh sách đồ trong combo (${item.itemCount + (addon?.itemCount || 0)} món)</h2>
+      ${roomsList.map((s) => `<div class="cb-room-block">
+        <div class="row between"><b>${esc(s.displayRoomLabel || s.roomLabel)} · ${esc(s.name)}</b><span>${formatVnd(s.priceVnd)}</span></div>
+        <ul class="cb-items">${(s.items || []).map((it) => `<li><span>${esc(it.name)} <b>×${it.qty || 1}</b></span>${it.size ? `<small>${esc(it.size)}</small>` : ''}</li>`).join('') || '<li><span>Trọn bộ theo ảnh mẫu</span></li>'}</ul>
+      </div>`).join('')}
+      ${addon ? `<div class="cb-room-block addon">
+        <div class="row between"><b>+ Nhà tắm (${esc(addon.supplierName)}) · ${esc(addon.name)}</b><span>${formatVnd(addon.priceVnd)}</span></div>
+        <ul class="cb-items">${(addon.items || []).map((it) => `<li><span>${esc(it.name)} <b>×${it.qty || 1}</b></span></li>`).join('')}</ul>
+      </div>` : ''}
+    </section>
+
+    ${allAddons.length ? `<section class="card cb-addons">
+      <div class="row between cb-addon-head">
+        <h3>+ Nhà tắm <small class="fine">(tùy chọn cộng thêm)</small></h3>
+        <div class="row">
+          ${CB.addonId ? `<button type="button" class="tiny ghost" data-a="comboAddon" data-args="${attr({ id: CB.addonId })}">Bỏ chọn</button>` : ''}
+          ${allAddons.length > 4 ? `<button type="button" class="tiny ghost cb-addon-more" data-a="comboAddonsToggle">${CB.addonsExpanded ? 'Thu gọn' : `Xem thêm (${allAddons.length - 4})`}</button>` : ''}
+        </div>
+      </div>
+      <div class="cb-addon-strip ${CB.addonsExpanded ? 'expanded' : 'collapsed'}">${shownAddons.map((a) => `<button type="button" class="cb-addon-card ${CB.addonId === a.id ? 'on' : ''}" data-a="comboAddon" data-args="${attr({ id: a.id })}">
+        <img src="${esc(comboThumb(a.image))}" alt="${esc(a.name)}" loading="lazy" decoding="async">
+        <b>${esc(a.name)}</b><small>+${formatVnd(a.priceVnd)}</small>
+      </button>`).join('')}</div>
+    </section>` : ''}
+
+    ${renderRoiBlock(item, addon)}
+
+    ${moduleOn('experts') ? '<p class="cb-kts-line"><a class="cb-sub-cta" href="#/experts">Muốn thiết kế riêng? Tìm KTS →</a></p>' : ''}
+
+    <div class="cb-sticky-cta">
+      <div class="cb-sticky-price">
+        <strong>${formatVnd(totalVnd)}</strong>
+        <small>${esc(item.voucher?.pending ? 'Có voucher ưu đãi' : partnerCopy(item.voucher?.label || 'Có voucher'))}</small>
+      </div>
+      <button type="button" class="primary cb-main-cta" data-a="comboVoucherOpen"><span class="cb-cta-full">Nhận ngay voucher ưu đãi của combo này</span><span class="cb-cta-short">Nhận voucher ngay</span></button>
+    </div>
+  </div>`;
+}
+
+// ---------- Popup Thử combo vào phòng (giống Thử đồ lẻ nhưng 1 bước tối giản) ----------
+function renderTryModal() {
+  if (!CB.tryOpen) return '';
+  const combo = tryTargetCombo();
+  const options = tryTargetOptions();
+  const activeSet = options.find((s) => s.id === CB.trySetId) || findSetById(CB.trySetId) || options[0] || combo;
+  const hasRoom = !!CB.tryPreviewUrl;
+  const cmpPos = CB.tryComparePos ?? 50;
+
+  if (!hasRoom) {
+    return `<div class="cb-try-modal" role="dialog" aria-modal="true" aria-label="Thử combo vào phòng của bạn">
+      <button type="button" class="cb-tm-close" aria-label="Đóng" data-a="comboTryClose">×</button>
+      <div class="cb-tm-home">
+        <div class="cb-tm-brand">
+          ${partner?.slug === 'flexfit' ? '<img class="cb-tm-brand-logo" src="/assets/brand/flexfit.webp" alt="Flexfit by JEGA Living">' : `<b>${CUSTOMER_BRAND_LIVING}</b>`}
+          <span>Thử combo vào phòng</span>
+        </div>
+        <div class="cb-tm-cols">
+          <div class="cb-tm-left">
+            <h1>Tải ảnh phòng của <em>bạn</em></h1>
+            ${activeSet ? `<div class="cb-tm-chosen">
+              <img src="${esc(comboThumb(activeSet.image))}" alt="${esc(activeSet.name)}" decoding="async">
+              <div>
+                <small>${esc(activeSet.displayRoomLabel || activeSet.roomLabel || combo?.unitLabel || 'Combo')} · ${esc(activeSet.supplierName || combo?.supplierName || '')}</small>
+                <b>${esc(activeSet.name)}</b>
+                ${activeSet.priceVnd ? `<strong>${formatVnd(activeSet.priceVnd)}</strong>` : ''}
+              </div>
+            </div>` : ''}
+            ${options.length > 1 ? `<div class="cb-tm-room-chips">
+              ${options.map((s) => `<button type="button" class="chip ${CB.trySetId === s.id ? 'on' : ''}" data-a="comboTrySet" data-args="${attr({ setId: s.id })}">${esc(s.displayRoomLabel || s.roomLabel)}</button>`).join('')}
+            </div>` : ''}
+            <label class="cb-tm-drop" id="cb-tm-dropzone">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <rect x="6" y="10" width="36" height="28" rx="4"/>
+                <circle cx="17" cy="20" r="3"/>
+                <path d="M6 32l10-10 8 8 6-6 12 10"/>
+              </svg>
+              <strong>Chọn hoặc kéo thả ảnh phòng của bạn</strong>
+              <small>Tải lên là AI ghép thẳng bộ nội thất vào phòng ngay · JPG, PNG, WebP</small>
+              <input type="file" hidden accept="image/jpeg,image/png,image/webp" data-a="comboTryFile">
+            </label>
+            ${CB.tryStatus ? `<p class="cb-tm-err">${esc(CB.tryStatus)}</p>` : ''}
+            ${CB.tryHomeRooms.length ? `<div class="cb-tm-home-pics">
+              <small>Ảnh đã lưu trong hồ sơ nhà bạn</small>
+              <div class="cb-tm-mini-grid">
+                ${CB.tryHomeRooms.map((p) => `<button type="button" data-a="comboTryPickPhoto" data-args="${attr({ url: p.url })}"><img src="${esc(p.url)}" alt="${esc(p.name)}"><span>${esc(p.name)}</span></button>`).join('')}
+              </div>
+            </div>` : ''}
+          </div>
+          <div class="cb-tm-right">
+            <h2>Hoặc chọn phòng trống mẫu</h2>
+            <div class="cb-tm-filters">
+              <button type="button" class="chip ${!CB.trySampleFilter ? 'on' : ''}" data-a="comboTrySampleFilter" data-args="${attr({ room: '' })}">Tất cả (${COMBO_EMPTY_ROOMS.length})</button>
+              ${ROOMS.map((rm) => {
+                const cnt = COMBO_EMPTY_ROOMS.filter((x) => x.room === rm.id).length;
+                if (!cnt) return '';
+                return `<button type="button" class="chip ${CB.trySampleFilter === rm.id ? 'on' : ''}" data-a="comboTrySampleFilter" data-args="${attr({ room: rm.id })}">${esc(rm.label)} (${cnt})</button>`;
+              }).join('')}
+            </div>
+            <div class="cb-tm-rooms">
+              ${COMBO_EMPTY_ROOMS
+                .filter((r) => !CB.trySampleFilter || r.room === CB.trySampleFilter)
+                .sort((a, b) => (b.room === activeSet?.room ? 1 : 0) - (a.room === activeSet?.room ? 1 : 0))
+                .map((r) => `<button type="button" data-a="comboTryPickPhoto" data-args="${attr({ url: r.file })}">
+                <img src="${esc(comboThumb(r.file))}" alt="${esc(r.name)}" loading="lazy" decoding="async">
+                <span>${esc(r.name)}</span>
+                <small>${esc(r.roomLabel)}</small>
+              </button>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  const res = CB.tryResult;
+  const mainImg = res ? (CB.tryShowBefore ? res.before : res.image) : CB.tryPreviewUrl;
+  return `<div class="cb-try-modal" role="dialog" aria-modal="true" aria-label="Kết quả thử combo vào phòng">
+    <button type="button" class="cb-tm-close" aria-label="Đóng" data-a="comboTryClose">×</button>
+    <div class="cb-tm-editor">
+      <aside class="cb-tm-sidebar">
+        <header>
+          <b>Thử combo vào phòng</b>
+          <small>${esc(activeSet?.supplierName || combo?.supplierName || CUSTOMER_BRAND)}</small>
+        </header>
+        <div class="cb-tm-side-body">
+          ${activeSet ? `<div class="cb-tm-set-card">
+            <img src="${esc(comboThumb(activeSet.image))}" alt="${esc(activeSet.name)}" decoding="async">
+            <small>${esc(activeSet.displayRoomLabel || activeSet.roomLabel || '')}</small>
+            <h3>${esc(activeSet.name)}</h3>
+            ${activeSet.priceVnd ? `<strong>${formatVnd(activeSet.priceVnd)}</strong>` : ''}
+            ${activeSet.items?.length ? `<ul class="cb-tm-items">${activeSet.items.map((it) => `<li>${esc(it.name)} <span>×${it.qty || 1}</span></li>`).join('')}</ul>` : ''}
+          </div>` : ''}
+          ${options.length > 1 ? `<div class="cb-tm-other-rooms">
+            <small>Đổi phòng khác trong combo này</small>
+            <div class="cb-tm-room-list">
+              ${options.map((s) => `<button type="button" class="${CB.trySetId === s.id ? 'on' : ''}" data-a="comboTrySet" data-args="${attr({ setId: s.id })}" ${CB.tryBusy ? 'disabled' : ''}>
+                <img src="${esc(comboThumb(s.image))}" alt="${esc(s.displayRoomLabel || s.roomLabel)}" loading="lazy" decoding="async">
+                <span><b>${esc(s.displayRoomLabel || s.roomLabel)}</b><small>${esc(s.name)}</small></span>
+              </button>`).join('')}
+            </div>
+          </div>` : ''}
+        </div>
+        <footer>
+          <button type="button" class="primary cb-tm-voucher-btn" data-a="comboTryToVoucher">Nhận voucher combo này</button>
+        </footer>
+      </aside>
+
+      <main class="cb-tm-canvas">
+        <div class="cb-tm-toolbar">
+          <button type="button" data-a="comboTryResetRoom" ${CB.tryBusy ? 'disabled' : ''}>← Đổi ảnh phòng</button>
+          <label class="cb-tm-tb-upload">Tải ảnh khác<input type="file" hidden accept="image/jpeg,image/png,image/webp" data-a="comboTryFile"></label>
+          ${res ? `<button type="button" class="${CB.tryCompare ? 'on' : ''}" data-a="comboTryCompareToggle">So sánh trước / sau</button>
+            <button type="button" class="${CB.tryShowBefore ? 'on' : ''}" data-a="comboTryToggleBefore">${CB.tryShowBefore ? 'Xem ảnh AI' : 'Xem ảnh gốc'}</button>
+            <a class="cb-tm-dl" href="${esc(res.image)}" download="flexfit-combo-try.png">Tải ảnh</a>` : ''}
+          <button type="button" data-a="comboTryRun" ${CB.tryBusy ? 'disabled' : ''}>Thử lại</button>
+        </div>
+
+        <div class="cb-tm-stage ${CB.tryCompare && res ? 'compare-mode' : ''}" style="--cb-cmp:${cmpPos}%">
+          ${CB.tryCompare && res ? `
+            <img class="cb-tm-img-after" src="${esc(res.image)}" alt="Kết quả sau khi ghép combo">
+            <img class="cb-tm-img-before" src="${esc(res.before)}" alt="Ảnh phòng gốc">
+            <input id="cb-tm-compare" class="cb-tm-compare-range" type="range" min="0" max="100" value="${cmpPos}" aria-label="Kéo để so sánh ảnh trước và sau">
+          ` : `<img class="cb-tm-img-main" src="${esc(mainImg)}" alt="Ảnh phòng thử combo">`}
+        </div>
+
+        ${CB.tryBusy ? `<div class="cb-tm-working"><span></span><b>AI đang ghép bộ nội thất vào phòng của bạn…</b><small>Thường mất khoảng 15–30 giây</small></div>` : ''}
+        ${!CB.tryBusy && CB.tryStatus ? `<div class="cb-tm-status">${esc(CB.tryStatus)}</div>` : ''}
+      </main>
+    </div>
+  </div>`;
+}
+
+let modalListenersBound = false;
+function bindModalListeners() {
+  if (modalListenersBound || typeof document === 'undefined') return;
+  modalListenersBound = true;
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && CB.tryOpen) A.comboTryClose();
+  });
+  document.addEventListener('input', (e) => {
+    if (e.target?.id !== 'cb-tm-compare') return;
+    const pos = Number(e.target.value) || 50;
+    CB.tryComparePos = pos;
+    const stage = e.target.closest('.cb-tm-stage');
+    if (stage) stage.style.setProperty('--cb-cmp', `${pos}%`);
+  });
+  document.addEventListener('dragover', (e) => {
+    const dz = e.target?.closest?.('#cb-tm-dropzone');
+    if (!dz) return;
+    e.preventDefault();
+    dz.classList.add('dragging');
+  });
+  document.addEventListener('dragleave', (e) => {
+    const dz = e.target?.closest?.('#cb-tm-dropzone');
+    if (dz) dz.classList.remove('dragging');
+  });
+  document.addEventListener('drop', (e) => {
+    const dz = e.target?.closest?.('#cb-tm-dropzone');
+    if (!dz) return;
+    e.preventDefault();
+    dz.classList.remove('dragging');
+    const files = [...(e.dataTransfer?.files || [])];
+    if (files.length) void A.comboTryFile({ files });
+  });
+}
+
+export function render(r = 'combo') {
+  bindModalListeners();
+  const parts = String(r || 'combo').split('/');
+  const id = parts[1] ? decodeURIComponent(parts[1]) : null;
+  if (!CB.loaded && !CB.loading) loadList();
+  if (id) {
+    if (CB.detailId !== id) loadDetail(id);
+    return renderDetailPage(id) + renderTryModal();
+  }
+  return renderListPage() + renderTryModal();
+}
+
+export function mount(ws, r = 'combo') {
+  bindModalListeners();
+  if (!CB.loaded && !CB.loading) loadList();
+  const id = String(r || '').split('/')[1];
+  if (id && CB.detailId !== decodeURIComponent(id)) loadDetail(decodeURIComponent(id));
+}

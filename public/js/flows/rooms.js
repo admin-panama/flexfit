@@ -1,0 +1,36 @@
+import * as S from '../store.js';
+import { on as moduleOn } from '../partner.js';
+import { room, variant, catalog } from '../project.js';
+import { roomSelected, variantStale, productDelta } from '../project-model.js';
+import { esc, attr, btn, fileImg, when } from '../ui.js';
+import { retrieveKnowledge } from '../knowledge.js';
+const upload=(title,action,accept='image/jpeg,image/png,image/webp',multiple=false)=>`<label class="button">${title}<input type="file" hidden ${multiple?'multiple':''} accept="${accept}" data-a="${action}"></label>`;
+export function knowledgePanel(topic,h=S.home()) {
+ const r=room(h),ks=retrieveKnowledge({topic,query:(h.facts.needs?.value||[]).join(' ')+' '+(r?.needs||''),room:r?.name||''});
+ return `<details class="knowledge"><summary>Căn cứ tư vấn và điều cần kiểm tra</summary>${ks.map(k=>`<p><b>${esc(k.title)}</b> · ${esc(k.content)}<br><small>${k.source.startsWith('https://')?`<a href="${esc(k.source)}" target="_blank" rel="noopener">Nguồn</a>`:esc(k.source)} · ${esc(k.locator)} · ${esc(k.conditions.join("; "))} · Duyệt biên tập ${esc(k.asOf)} · Tham khảo, chưa thay thế tư vấn kỹ thuật</small></p>`).join('')}</details>`;
+}
+export function render(h=S.home()) {
+ const r=room(h),v=variant(h),selected=roomSelected(h,r),parent=h.variants.find(x=>x.id===v?.parentId),delta=v?productDelta(parent?.products||[],v.products):null;
+ const refs=h.references.filter(x=>!x.roomId||x.roomId===r?.id),pending=h.docs.filter(d=>(h.intakeIds||[]).includes(d.id));
+ return `<div class="page project-page"><h1>Phương án phòng của tôi</h1>
+ <div class="project-toolbar"><a href="#/home">Hồ sơ nhà</a><a href="#/brief">Brief gửi KTS</a>${btn('Xuất dự án','projectExport',{},'ghost small')}${upload('Nhập dự án','projectImport','.json')}</div>
+ ${pending.length?`<section><h2>Tệp vừa nhận</h2>${pending.map(d=>`<div class="project-row"><span>${esc(d.name)}</span>${btn('Dùng làm mặt bằng','docUse',{id:d.id,kind:'plan'},'small')}${btn('Ảnh tham khảo','docUse',{id:d.id,kind:'reference'},'ghost small')}</div>`).join('')}</section>`:''}
+ <form data-form="roomCreate" class="room-add"><label>Tên phòng<input name="name" placeholder="Ví dụ: Phòng khách" required maxlength="80"></label><button class="primary">Thêm phòng</button></form>
+ ${h.rooms.length?`<label>Phòng đang làm<select data-a="roomSelect" aria-label="Phòng đang làm">${h.rooms.map(x=>`<option value="${x.id}" ${x.id===r?.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:'<p>Thêm phòng để kết nối bố trí, phong cách và ảnh phương án. Các kết quả cũ vẫn được giữ trong hồ sơ nhà.</p>'}
+ ${r?`<section><h2>Nhu cầu của ${esc(r.name)}</h2><div class="room-fields">${[['needs','Ưu tiên sinh hoạt'],['keep','Những gì cần giữ'],['avoid','Điều không muốn']].map(([field,label])=>`<label>${label}<textarea rows="2" data-a="roomField" data-args="${attr({field})}">${esc(r[field])}</textarea></label>`).join('')}</div></section>`:''}
+ <section><div class="row between"><h2>Ảnh và ý tưởng tham khảo</h2>${upload('Thêm ảnh tham khảo','referenceUpload','image/jpeg,image/png,image/webp',true)}</div>
+ ${refs.length?`<div class="reference-grid">${refs.map(ref=>`<article>${fileImg(ref.docId,'Ảnh tham khảo','reference-image')}<label>Tôi thích điều gì<textarea rows="2" data-a="referenceField" data-args="${attr({id:ref.id,field:'like'})}">${esc(ref.like)}</textarea></label><label>Tôi không muốn điều gì<textarea rows="2" data-a="referenceField" data-args="${attr({id:ref.id,field:'dislike'})}">${esc(ref.dislike)}</textarea></label></article>`).join('')}</div>`:'<p class="fine">Lưu ảnh cùng lý do thích để diễn đạt đúng ý bạn với KTS.</p>'}</section>
+ ${r?`<section><div class="row between"><h2>Phương án</h2>${btn('Tạo brief phương án','variantCreate',{},'primary')}</div>
+ <p class="fine">Dùng bố trí và phong cách trong hồ sơ nhà. Brief là đầu vào cho công cụ render, chưa phải ảnh căn hộ.</p>
+ ${h.variants.some(x=>x.roomId===r.id)?`<label>Phiên bản đang xem<select data-a="variantView" aria-label="Phiên bản đang xem">${h.variants.filter(x=>x.roomId===r.id).map(x=>`<option value="${x.id}" ${x.id===v?.id?'selected':''}>${esc(x.label)}${x.id===selected?.id?' · Đã chọn':''}</option>`).join('')}</select></label>`:''}
+ ${v?`<p>${esc(v.label)} · ${when(v.at)} · ${v.id===selected?.id?'Đã chọn cho brief':'Bản nháp'} ${variantStale(h,v)?' · Đầu vào đã đổi, cần cập nhật':''}</p>
+ <div class="variant-images">${parent?.imageDocId?`<figure>${fileImg(parent.imageDocId,'Bản trước')}<figcaption>Bản trước</figcaption></figure>`:''}<figure>${v.imageDocId?fileImg(v.imageDocId,'Phương án '+r.name):'<div class="image-empty">Chưa có ảnh phương án. Thêm ảnh tham khảo hoặc nhờ JEGA tạo ảnh từ brief.</div>'}<figcaption>${v.origin==='imported'?'Ảnh do khách nhập':v.origin==='tool'?'Ảnh JEGA tạo':'Brief phương án'} · Kích thước chưa xác minh</figcaption></figure></div>
+ ${v.imageProductMismatch?'<p class="notice">Danh sách sản phẩm đã đổi. Ảnh hiện tại chưa thể hiện lựa chọn mới.</p>':''}
+ <div class="row">${btn(v.id===selected?.id?'Đang dùng bản này':'Dùng phương án này','variantChoose',{id:v.id},'primary')}${upload('Nhập ảnh phương án mới','variantImage')}${btn('Mở công cụ thử đồ','tryTab',{tab:'try'},'ghost')}${btn('Tạo ảnh phương án','variantRun',{capability:'render'},'ghost')}</div>
+ <details><summary>Đầu vào của phương án</summary><p>${esc(v.brief?.needs||'Chưa ghi ưu tiên phòng')}</p><p>Giữ: ${esc(v.brief?.keep||'Chưa xác định')}</p><p>Tránh: ${esc(v.brief?.avoid||'Chưa xác định')}</p><p>Phong cách: ${esc(v.brief?.style?.portrait?.primary||'Chưa chọn')}</p><p>Bố trí: ${esc(v.brief?.space?.optionName||'Chưa chọn')}</p></details>
+ <h3>Sản phẩm quan tâm</h3><form data-form="variantProduct" class="product-add"><label>Sản phẩm<select name="choice">${[...(h.catalogProducts || []),...catalog].filter((p,index,all)=>p.real && all.findIndex(x=>x.sku===p.sku)===index).flatMap(p=>(p.variants?.length?p.variants:[{id:"",label:"Chưa xác định biến thể"}]).map(x=>`<option value="${esc(p.sku+"|"+x.id)}">${esc(p.name)} · ${esc(p.code || p.sku)} · ${esc(x.label)}</option>`)).join('')}</select></label><label>Số lượng<input name="qty" type="number" min="0.01" step="any" placeholder="Chưa biết"></label><button>Thêm lựa chọn</button></form>
+ ${v.products.map(p=>`<p>${esc(p.sku)} ${esc(p.variantLabel)} · ${p.qty??'Chưa rõ số lượng'} · ${p.price==null?'Chưa có giá':Number(p.price).toLocaleString('vi-VN')+' đ tham khảo'}</p>`).join('')}
+ <p class="fine">Chênh lệch sản phẩm so với bản trước: ${delta==null?'Chưa đủ dữ liệu':delta.toLocaleString('vi-VN')+' đ'}. Chưa gồm thi công, vận chuyển và lắp đặt.</p><div class="row">${btn('Đưa sản phẩm sang BOQ','variantToBoq',{},'ghost')}${moduleOn('budget')?'<a class="button ghost" href="#/budget">Xem dự trù tổng thể</a>':''}<a class="button" href="#/brief">Xem brief gửi KTS</a></div>`:'<p>Chọn “Tạo brief phương án” để bắt đầu từ thông tin bạn đã cung cấp.</p>'}</section>`:''}
+ ${knowledgePanel('room',h)}
+ ${h.jobs.length?`<details><summary>Lịch sử xử lý</summary>${h.jobs.slice(-10).reverse().map(j=>`<p>${esc(j.label||j.kind)} · ${esc({running:'Đang xử lý',done:'Đã có kết quả',error:'Có lỗi',stale:'Đầu vào đã đổi',interrupted:'Bị gián đoạn'}[j.state]||j.state)}${j.message?' · '+esc(j.message):''}</p>`).join('')}</details>`:''}</div>`;
+}

@@ -1,0 +1,47 @@
+{
+  "reviewedAt": "2026-10-22",
+  "note": "Ảnh chụp tham khảo, không phải công trình JEGA. Không phải ảnh AI. Một số phong cách dùng chung ảnh tham khảo.",
+  "license": "https://www.pexels.com/license/",
+  "photos": [
+    {
+      "id": 29383009,
+      "author": "Pavel Morillo",
+      "page": "https://www.pexels.com/photo/cozy-japandi-living-room-with-modern-design-29383009/",
+      "evidence": "Pexels camera ILME-FX30, taken Dec 7 2023",
+      "file": "assets/interiors/pexels-29383009.jpg",
+      "download": "https://images.pexels.com/photos/29383009/pexels-photo-29383009.jpeg?auto=compress&cs=tinysrgb&w=2000"
+    },
+    {
+      "id": 10161222,
+      "author": "Yura Forrat",
+      "page": "https://www.pexels.com/photo/modern-living-room-10161222/",
+      "evidence": "Pexels Canon EOS 5D Mark III, taken Oct 13 2021",
+      "file": "assets/interiors/pexels-10161222.jpg",
+      "download": "https://images.pexels.com/photos/10161222/pexels-photo-10161222.jpeg?auto=compress&cs=tinysrgb&w=2000"
+    },
+    {
+      "id": 7587857,
+      "author": "Max Vakhtbovych / 2Eyes Production",
+      "page": "https://www.pexels.com/photo/7587857/",
+      "evidence": "Downloaded JPEG author/copyright EXIF; visually reviewed",
+      "file": "assets/interiors/pexels-7587857.jpg",
+      "download": "https://images.pexels.com/photos/7587857/pexels-photo-7587857.jpeg?auto=compress&cs=tinysrgb&w=2000"
+    },
+    {
+      "id": 8135497,
+      "author": "Max Vakhtbovych / 2Eyes Production",
+      "page": "https://www.pexels.com/photo/8135497/",
+      "evidence": "Downloaded JPEG author/copyright EXIF; visually reviewed",
+      "file": "assets/interiors/pexels-8135497.jpg",
+      "download": "https://images.pexels.com/photos/8135497/pexels-photo-8135497.jpeg?auto=compress&cs=tinysrgb&w=2000"
+    },
+    {
+      "id": 33685862,
+      "author": "Vaibhav / Perspectives by V",
+      "page": "https://www.pexels.com/photo/33685862/",
+      "evidence": "Downloaded JPEG author/copyright EXIF; visually reviewed",
+      "file": "assets/interiors/pexels-33685862.jpg",
+      "download": "https://images.pexels.com/photos/33685862/pexels-photo-33685862.jpeg?auto=compress&cs=tinysrgb&w=2000"
+    }
+  ]
+}

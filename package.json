@@ -1,0 +1,25 @@
+{
+  "name": "flexfit-standalone",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Flexfit white-label — bản chạy local độc lập",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env.local scripts/start-local.mjs",
+    "dev": "node --env-file-if-exists=.env.local scripts/start-local.mjs",
+    "check": "node scripts/check.mjs",
+    "build": "node scripts/check.mjs",
+    "test": "node tests/partners.mjs && node tests/style-scoring.mjs && node tests/standalone.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.4.0",
+    "@neondatabase/serverless": "1.2.0",
+    "@vercel/functions": "^3.11.3",
+    "openai": "^7.47.0",
+    "pg": "^8.23.1",
+    "sharp": "^0.34.5"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.16"
+  }
+}
