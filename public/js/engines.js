@@ -184,7 +184,7 @@ export function budgetCompute(facts, b) {
     return [lv, budgetTotals(r.items, 0).total];
   }));
   const ready = (b.scopes || []).length > 0;
-  const excluded = ['Vận chuyển đồ rời', 'Phí thiết kế, quản lý dự án', 'Thiết bị điện tử, gia dụng', 'Phần xây dựng, kết cấu'];
+  const excluded = ['Vận chuyển đồ rời', 'Vận chuyển, lắp đặt ngoại tỉnh', 'Phí thiết kế, quản lý dự án', 'Thiết bị điện tử, gia dụng', 'Phần xây dựng, kết cấu'];
   if (isTiered(facts.homeType?.value)) excluded.push('Sân vườn, cổng, hồ bơi — nhà thầu báo riêng', 'Giàn giáo khi sơn ngoài nhà');
   return { items, assumptions, totals, levels, ready, area, source: RATE_SOURCE, excluded };
 }
