@@ -363,3 +363,4 @@ Integrated Flexfit origin/main through 852ec1c with local 57c68df. Retained styl
 2026-12-18: Desktop plan preview spans shared grid rows 2-4, from style tiles to note input. Build and tests passed.
 2026-12-18: Recompute mobile consultation bar after mounting each workspace. Hide for visible same-destination consultation actions including 3D results. Build, tests and mock CTA state checks passed.
 Mobile home menu always keeps the fixed Flexfit CTA despite the contact tile. Survey stays hidden. Build, tests and state checks passed.
+Desktop render setup header spacing halved, mobile unchanged. Build and tests passed.

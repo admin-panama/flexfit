@@ -273,3 +273,11 @@
   background: #ffebec;
   color: #40262f;
 }
+
+@media (min-width: 901px) {
+  #ws:has(.render-setup) { padding-top: calc(var(--space-6) / 2); }
+}
+@container ws (min-width: 900px) {
+  #ws:has(.render-setup) > .ws-head { margin-bottom: calc(var(--space-5) / 2); }
+  #ws:has(.render-setup) > .ws-head h1 { margin-block: calc(var(--space-2) / 2); }
+}
