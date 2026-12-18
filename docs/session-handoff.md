@@ -359,3 +359,4 @@ Integrated Flexfit origin/main through 852ec1c with local 57c68df. Retained styl
 - Added end-to-end `nhapho` combo and voucher pricing checks to `tests/standalone.mjs`. Verified UTF-8 integrity, `npm.cmd run build` (149 files, 511 assets), and full `npm.cmd test` (21 partner tests, style scoring, 3 budget tests, standalone HTTP checks).
 2026-12-18: 3D picker uses nine FLEXFIT_PROJECTS and render-styles.js for prompt and preview. Shared facts keep quiz keys. Build and npm test passed.
 2026-12-18: Desktop 3D setup splits the floor plan and 3x3 style picker at 900px workspace width. Mobile and replacement library stay stacked. Build and tests passed.
+2026-12-18: Full-width desktop render setup without enclosing borders, dark task error and retry colors 10.3:1. Build and tests passed.

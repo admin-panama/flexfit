@@ -224,10 +224,15 @@
 @container ws (min-width: 900px) {
   .render-setup:not(.picking-plan) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(420px, min(45%, 74dvh, 760px));
-    gap: var(--space-4);
-    max-width: 1660px;
-    margin-inline: auto;
+    grid-template-columns: minmax(0, 1fr) minmax(420px, 44%);
+    gap: clamp(20px, 2cqw, 40px);
+  }
+  .canvas:has(> .render-setup:not(.picking-plan)),
+  .render-setup:not(.picking-plan) > .card {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
   }
   .render-setup > .card { min-width: 0; }
   .render-setup .render-styles { margin-top: 0; }
@@ -239,4 +244,19 @@
     max-height: none;
     object-fit: contain;
   }
+}
+
+:root[data-theme="dark"] .taskbar:is(.error, .interrupted) {
+  background: #40262f;
+  color: #ffd6d9;
+}
+:root[data-theme="dark"] .taskbar:is(.error, .interrupted) button {
+  background: #ffd6d9;
+  color: #40262f;
+  border-color: transparent;
+  font-weight: 600;
+}
+:root[data-theme="dark"] .taskbar:is(.error, .interrupted) button:is(:hover, :focus-visible) {
+  background: #ffebec;
+  color: #40262f;
 }
