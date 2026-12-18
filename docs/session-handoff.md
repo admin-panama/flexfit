@@ -371,3 +371,4 @@ Desktop render setup header spacing halved, mobile unchanged. Build and tests pa
 - Replaced JEGA pink styling and legal entity details with Flexfit blue + dark mode support and Công ty Cổ phần Flexfit legal info from `flexfit.vn` (JEGA Việt Nam listed as technical processor). Aligned all product/login/partner/disclaimer copy with live Flexfit standalone behavior.
 - Local `npm.cmd run build` and `npm.cmd test` run to verify syntax, partner, style, budget, and standalone checks. Local only, not deployed yet.
 2026-12-18: Style result uses 125 WebP photos across nine Flexfit Lookbook groups. Three 4:3 previews, fullscreen gallery. Legacy unmapped styles show a labeled selected project group if available. Build/tests passed.
+Desktop 3D title now shares grid row with style label, no bottom margin. Build and tests passed.

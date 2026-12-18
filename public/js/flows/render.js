@@ -8,7 +8,7 @@ import { A, run, spaceFacts, spaceFile, hasPlan } from '../actions.js';
 import { planPick, library, viewPlan } from './space.js';
 import { needLogin, sessionLost, trialOk, useTrial } from '../gate.js';
 import { renderStyles, renderStyleFields, renderPhotos } from '../render-styles.js';
-import { INSPIRATION, px } from '../data.js';
+import { FLOWS, INSPIRATION, px } from '../data.js';
 import { loggedIn, ensureSession } from '../api.js';
 import { appliedArea } from '../engines.js';
 import { putFile } from '../files.js';
@@ -157,6 +157,7 @@ export function render(h) {
   // Keep the replacement library full width.
   return `
   <div class="render-setup${S.ui.renderLib ? ' picking-plan' : ''}">
+  <h1 class="render-plan-title">${esc(FLOWS.find(f => f.id === 'render').title)}</h1>
   <div class="card plan-thumb">${viewPlan(src)}<div class="row between"><small class="fine">${esc(src.name || 'Mặt bằng')}</small>${btn(S.ui.renderLib ? 'Thôi' : 'Đổi', 'renderPickLibrary', {}, 'tiny ghost')}</div>
     ${S.ui.renderLib ? `<div class="row">${planPick('ghost', 'Tải mặt bằng khác')}</div>` : ''}</div>
   ${S.ui.renderLib ? library() : ''}

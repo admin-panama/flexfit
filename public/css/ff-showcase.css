@@ -221,6 +221,7 @@
 .render-styles .style-pick img { aspect-ratio: 5 / 4; height: auto; object-fit: contain; }
 .render-styles .style-pick span { align-self: center; overflow-wrap: anywhere; }
 .render-setup { display: contents; }
+.render-plan-title { display: none; }
 @container ws (min-width: 900px) {
   .render-setup:not(.picking-plan) {
     display: grid;
@@ -239,7 +240,10 @@
   /* Shared rows keep the preview aligned from the first tile through the note. */
   .render-setup:not(.picking-plan) > .card,
   .render-setup:not(.picking-plan) .render-styles { display: contents; }
-  .render-setup:not(.picking-plan) .render-styles > b { grid-area: 1 / 2; margin-bottom: var(--space-2); }
+  #ws:has(.render-setup:not(.picking-plan)) > .ws-head { margin-bottom: 0; }
+  #ws:has(.render-setup:not(.picking-plan)) > .ws-head h1 { display: none; }
+  .render-setup:not(.picking-plan) > .render-plan-title { display: block; grid-area: 1 / 1; margin: 0; }
+  .render-setup:not(.picking-plan) .render-styles > b { grid-area: 1 / 2; align-self: end; margin: 0; }
   .render-setup:not(.picking-plan) .style-strip { grid-area: 2 / 2; }
   .render-setup:not(.picking-plan) .render-styles > a { grid-area: 3 / 2; justify-self: start; margin-top: var(--space-2); }
   .render-setup:not(.picking-plan) #render-note { grid-area: 4 / 2; margin-bottom: 0; }
