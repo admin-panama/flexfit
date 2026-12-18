@@ -154,8 +154,9 @@ export function render(h) {
     ${nextStep('spaceRenovate', h)}`;
   if (!hasPlan(h)) return needPlan(h, input);
   const src = h.flows.space.source;
-  // Giống bước Nhu cầu của Tư vấn mặt bằng: mặt bằng đã chọn ở trên, chọn phong cách ở dưới.
+  // Keep the replacement library full width.
   return `
+  <div class="render-setup${S.ui.renderLib ? ' picking-plan' : ''}">
   <div class="card plan-thumb">${viewPlan(src)}<div class="row between"><small class="fine">${esc(src.name || 'Mặt bằng')}</small>${btn(S.ui.renderLib ? 'Thôi' : 'Đổi', 'renderPickLibrary', {}, 'tiny ghost')}</div>
     ${S.ui.renderLib ? `<div class="row">${planPick('ghost', 'Tải mặt bằng khác')}</div>` : ''}</div>
   ${S.ui.renderLib ? library() : ''}
@@ -165,6 +166,7 @@ export function render(h) {
     <div class="actions-bar">${btn(busy ? '◌ Đang tạo…' : v?.data?.ai ? 'Tạo lại' : 'Tạo ảnh 3D', 'renderGenerate', {}, 'primary')}
       <small class="fine render-need-line">Mặt bằng ✓ · Phong cách ${input.style ? '✓' : '—'}</small>
       ${S.ui.renderMsg ? `<small class="fine">${esc(S.ui.renderMsg)}</small>` : ''}</div>
+  </div>
   </div>
   ${v ? result(h, v, stale) : ''}`;
 }

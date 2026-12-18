@@ -220,6 +220,23 @@
 .render-styles .style-pick { grid-template-rows: auto 1fr; min-width: 0; }
 .render-styles .style-pick img { aspect-ratio: 5 / 4; height: auto; object-fit: contain; }
 .render-styles .style-pick span { align-self: center; overflow-wrap: anywhere; }
-@container ws (min-width: 1100px) {
-  .render-styles .style-strip { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+.render-setup { display: contents; }
+@container ws (min-width: 900px) {
+  .render-setup:not(.picking-plan) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(420px, min(45%, 74dvh, 760px));
+    gap: var(--space-4);
+    max-width: 1660px;
+    margin-inline: auto;
+  }
+  .render-setup > .card { min-width: 0; }
+  .render-setup .render-styles { margin-top: 0; }
+  .render-setup:not(.picking-plan) .planzoom { flex: 1; min-height: 320px; }
+  .render-setup:not(.picking-plan) .planzoom img {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    max-height: none;
+    object-fit: contain;
+  }
 }

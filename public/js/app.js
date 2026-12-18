@@ -14,7 +14,7 @@ import * as Space from './flows/space.js?v=20261215-space-library-no-description
 import * as Style from './flows/style.js?v=20261217-back1';
 import * as Budget from './flows/budget.js?v=20261217-budget6';
 import * as Tryon from './flows/tryon.js?v=20261215-mobile-search-focus-v1';
-import * as Render from './flows/render.js?v=20261218-ffstyles1';
+import * as Render from './flows/render.js?v=20261218-split1';
 import * as Rooms from './flows/rooms.js';
 import * as Experts from './flows/experts.js?v=20261217-inquiry3';
 import * as Boq from './flows/boq.js';
