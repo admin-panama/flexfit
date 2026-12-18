@@ -1,7 +1,7 @@
 // Engine nghiệp vụ thuần (không chạm DOM/lưu trữ) — dùng chung cho nút, chat và kiểm thử.
 // Đây là luật xác định (rule-based) thay cho dịch vụ AI chưa kết nối; mọi đầu ra đều mang giả định đi kèm.
 import { destiny, destinyNote } from './destiny.js';
-import { STYLES, STYLE_DETAIL, STYLE_QUESTIONS, PALETTES, INSPIRATION, LEVELS, RATE_SOURCE, RATE_MARKET, RATE_REF, BOQ_GROUPS, catOfGroup, ROOM_TYPES, roomBase, isTiered } from './data.js';
+import { FLEXFIT_PROJECTS, flexfitName, STYLES, STYLE_DETAIL, STYLE_QUESTIONS, PALETTES, INSPIRATION, LEVELS, RATE_SOURCE, RATE_MARKET, RATE_REF, BOQ_GROUPS, catOfGroup, ROOM_TYPES, roomBase, isTiered } from './data.js';
 import { productProfile } from './product-types.js';
 import { stableJson } from './stable-json.js';
 import { nearArea } from './lead-access.js';
@@ -311,7 +311,18 @@ export function styleScore(answers = {}) {
 }
 
 export function stylePortrait(answers, facts, overrides = {}) {
-  const { ranked, why } = styleScore(answers);
+  const { ranked: raw, why } = styleScore(answers);
+  const projects = FLEXFIT_PROJECTS.filter(p => answers.photos?.includes(p.id));
+  // Rank selected projects by the existing weighted signals, retaining their exact catalog names.
+  const ranked = projects.length ? raw.flatMap(([key, points]) => {
+    const name = flexfitName(key);
+    if (!projects.some(p => p.caption === name)) return [];
+    if (key !== name) why[name] = why[key];
+    return [[name, points]];
+  }) : raw;
+  if (projects.length) {
+    overrides = { ...overrides, primary: flexfitName(overrides.primary), secondary: flexfitName(overrides.secondary) };
+  }
   if (!ranked.length) return null;
   const primary = overrides.primary || ranked[0][0];
   // Phong cách phụ chỉ tự gợi ý khi điểm sát phong cách chính (≥ 75%); còn lại để khách tự “Pha thêm”.

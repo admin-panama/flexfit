@@ -55,6 +55,20 @@ for (const p of renderStyles) {
   }
 }
 assert.equal(galleryFiles.size, 125);
-assert.equal(lookbookFor('Mộc mạc').caption, 'Farmhouse');
+import { stylePortrait } from '../public/js/engines.js';
+for (const project of FLEXFIT_PROJECTS) {
+  for (const feeling of STYLE_QUESTIONS[0].options) for (const palette of PALETTES) {
+    const result = stylePortrait({ photos: [project.id], feeling: feeling.v, palette: palette.v }, {});
+    assert.equal(result.primary, project.caption);
+    assert.equal(result.secondary, null);
+    assert.equal(lookbookFor(result.primary).caption, project.caption);
+    assert.equal(result.rooms.length, 3);
+  }
+}
+const farmhouse = { photos: ['ff-project-farmhouse'] };
+assert.equal(stylePortrait(farmhouse, {}, {primary:'Mộc mạc'}).primary, 'Farmhouse');
+assert.equal(stylePortrait(farmhouse, {}, {primary:'Japandi'}).primary, 'Japandi');
+const blend = stylePortrait({photos:['ff-project-wabi-sabi','ff-project-farmhouse'], feeling:'playful'}, {});
+assert.ok(['Farmhouse','Wabi-sabi'].includes(blend.primary));
 assert.equal(lookbookFor('Vintage', ['ff-project-modern']).fallback, true);
 assert.equal(lookbookFor('Vintage', []), null);

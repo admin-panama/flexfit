@@ -677,6 +677,37 @@ export const FLEXFIT_PROJECTS = [
   { id: 'ff-project-japandi', file: 'assets/flexfit-style-projects/japandi.webp', caption: 'Japandi', styles: { Japandi: 2, Zen: 1 } },
   { id: 'ff-project-farmhouse', file: 'assets/flexfit-style-projects/farmhouse.webp', caption: 'Farmhouse', styles: { 'Mộc mạc': 2, Scandinavian: 1 } },
 ];
+const projectProfiles = {
+  'Mid-Century Modern': {
+    desc: 'Đồ gỗ chân vát, sofa thấp, đường nét hình học và điểm nhấn cam đất.',
+    colors: ['#ede0ca', '#814c30', '#b64e28', '#565d38'],
+    materials: ['Gỗ óc chó', 'Da nâu', 'Đồng thau'],
+  },
+  'Wabi-sabi': {
+    desc: 'Hình khối hữu cơ bất đối xứng, bề mặt mộc tự nhiên, ánh sáng dịu.',
+    colors: ['#eee8da', '#cdbcaa', '#96816e', '#65594d'],
+    materials: ['Vữa khoáng', 'Gỗ thô', 'Vải lanh', 'Gốm mộc'],
+  },
+  Farmhouse: {
+    desc: 'Không gian đồng quê ấm áp, dầm gỗ lộ, tủ cánh khung và màu kem.',
+    colors: ['#f6f0e5', '#c4a685', '#82634a', '#788273'],
+    materials: ['Gỗ sồi', 'Vải cotton', 'Sắt sơn đen'],
+  },
+};
+
+
+export const flexfitName = name => ({ 'Mộc mạc': 'Farmhouse', Zen: 'Wabi-sabi', Retro: 'Mid-Century Modern' })[name] || name;
+const roomGuides = {
+  Farmhouse: ['Dầm gỗ lộ và tường màu kem', 'Gốm men và giỏ mây', 'Ánh sáng vàng ấm', 'Kết hợp sofa vải kem với bàn trà gỗ sồi.', 'Chọn tủ cánh khung, mặt bàn gỗ và đèn thả sắt đen.', 'Dùng đầu giường gỗ và chăn cotton màu ngà.'],
+  'Wabi-sabi': ['Khối mềm, bất đối xứng', 'Gốm thô và cành khô', 'Ánh sáng tán xạ', 'Đặt bàn trà gỗ nguyên tấm bên sofa thấp.', 'Dùng tủ gỗ mờ và mặt đá nhám màu cát.', 'Phối tường vữa khoáng với rèm lanh nhẹ.'],
+  'Mid-Century Modern': ['Chân vát và hình khối hình học', 'Tranh trừu tượng và đồng thau', 'Đèn cầu ánh sáng ấm', 'Chọn sofa thấp, bàn chân vát và tranh cam đất.', 'Phối tủ gỗ óc chó với ghế tựa cong và đèn cầu.', 'Đặt hai tủ đầu giường chân thon cạnh giường gỗ.'],
+};
+for (const { id, caption } of FLEXFIT_PROJECTS) {
+  if (!projectProfiles[caption]) continue;
+  STYLES[caption] = { ...projectProfiles[caption], photos: [id] };
+  const [lines, decor, light, ...tips] = roomGuides[caption];
+  STYLE_DETAIL[caption] = { lines, decor, light, rooms: ['Phòng khách', 'Bếp & ăn', 'Phòng ngủ'].map((room, i) => ({ room, tip: tips[i] })) };
+}
 export const INSPIRATION = [
   ...FLEXFIT_PROJECTS.map((p) => ({ ...p, pick: false })),
   J3('zen-1', 'Bàn ăn gỗ, đèn thả gốm', {'Zen': 2, 'Japandi': 1}, true),

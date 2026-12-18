@@ -141,7 +141,7 @@ function fresh(style, seen, n) {
 const RATIO = { 4: [60, 25, 10, 5], 5: [50, 25, 12, 8, 5], 3: [60, 30, 10] };
 function swatch(colors) { const r = RATIO[colors.length]; return `<span class="sw">${colors.map((c, i) => `<i style="background:${c}${r ? `;flex:${r[i]} 1 0` : ''}"></i>`).join('')}</span>`; }
 // Thẻ ảnh một phong cách: dùng chung ở màn “Gu của bạn” và màn kết quả (khách lowtech chọn bằng hình, không dùng ô chọn).
-const styleCard = (x, on = false) => `<button class="altcard ${on ? 'on' : ''}" data-a="styleOverride" data-args="${attr({ field: 'primary', value: x })}" aria-pressed="${on}">${img(photo(STYLES[x].photos[0]).file, x)}<span>${esc(x)}</span></button>`;
+const styleCard = (x, on = false) => `<button class="altcard ${on ? 'on' : ''}" data-a="styleOverride" data-args="${attr({ field: 'primary', value: x })}" aria-pressed="${on}">${img(FLEXFIT_PROJECTS.find(p => p.caption === x)?.file || photo(STYLES[x].photos[0]).file, x)}<span>${esc(x)}</span></button>`;
 
 // Sau ảnh và bảng màu: cho khách “gặp” phong cách của mình bằng một moodboard mới, và lối rẽ nếu chưa đúng gu.
 function insight(h) {
@@ -166,7 +166,7 @@ function portrait(h) {
   const st = h.flows.style;
   const p = stylePortrait(st.answers, h.facts, st.overrides);
   if (!p) return `<div class="qbox"><h2>Chưa đủ thông tin</h2><p>Bạn chọn vài ảnh yêu thích nhé.</p>${btn('Làm lại từ đầu', 'styleRestart', {}, 'primary')}</div>`;
-  const styles = Object.keys(STYLES);
+  const styles = FLEXFIT_PROJECTS.map(p => p.caption);
   const album = lookbookFor(p.primary, st.answers.photos);
   return `<div class="portrait">
     ${album ? `<section class="ff-lookbook" aria-label="Công trình Flexfit · ${esc(album.caption)}">

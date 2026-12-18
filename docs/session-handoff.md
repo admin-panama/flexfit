@@ -372,3 +372,4 @@ Desktop render setup header spacing halved, mobile unchanged. Build and tests pa
 - Local `npm.cmd run build` and `npm.cmd test` run to verify syntax, partner, style, budget, and standalone checks. Local only, not deployed yet.
 2026-12-18: Style result uses 125 WebP photos across nine Flexfit Lookbook groups. Three 4:3 previews, fullscreen gallery. Legacy unmapped styles show a labeled selected project group if available. Build/tests passed.
 Desktop 3D title now shares grid row with style label, no bottom margin. Build and tests passed.
+Quiz now ranks selected Flexfit projects using their catalog captions. 1215 single-photo combinations, legacy override, blend, build and tests passed.
