@@ -225,7 +225,7 @@
   .render-setup:not(.picking-plan) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(420px, 44%);
-    gap: clamp(20px, 2cqw, 40px);
+    column-gap: clamp(20px, 2cqw, 40px);
   }
   .canvas:has(> .render-setup:not(.picking-plan)),
   .render-setup:not(.picking-plan) > .card {
@@ -236,7 +236,20 @@
   }
   .render-setup > .card { min-width: 0; }
   .render-setup .render-styles { margin-top: 0; }
-  .render-setup:not(.picking-plan) .planzoom { flex: 1; min-height: 320px; }
+  /* Shared rows keep the preview aligned from the first tile through the note. */
+  .render-setup:not(.picking-plan) > .card,
+  .render-setup:not(.picking-plan) .render-styles { display: contents; }
+  .render-setup:not(.picking-plan) .render-styles > b { grid-area: 1 / 2; margin-bottom: var(--space-2); }
+  .render-setup:not(.picking-plan) .style-strip { grid-area: 2 / 2; }
+  .render-setup:not(.picking-plan) .render-styles > a { grid-area: 3 / 2; justify-self: start; margin-top: var(--space-2); }
+  .render-setup:not(.picking-plan) #render-note { grid-area: 4 / 2; margin-bottom: 0; }
+  .render-setup:not(.picking-plan) .actions-bar { grid-area: 5 / 2; }
+  .render-setup:not(.picking-plan) .plan-thumb > :first-child {
+    grid-area: 2 / 1 / 5 / 2;
+    align-self: stretch;
+    min-height: 0;
+  }
+  .render-setup:not(.picking-plan) .plan-thumb > .row { grid-area: 5 / 1; align-self: center; min-width: 0; }
   .render-setup:not(.picking-plan) .planzoom img {
     position: absolute;
     inset: 0;
