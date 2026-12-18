@@ -763,13 +763,13 @@ export const A = {
   budgetSave(_, via) {
     const v = saveNow('budget', 'Lưu ngân sách', via);
     if (!v) return { msg: 'Bạn nhập diện tích và chọn ít nhất một phần nhé.' };
-    return { msg: `Đã lưu: ${approx(v.data.total.mid)} (ước tính đã gồm VAT).` };
+    return { msg: `Đã lưu: ${approx(v.data.total.mid)} (ước tính tham khảo).` };
   },
   budgetExport() {
     const r = budgetCompute(H().facts, fl('budget'));
     const rows = [['Phạm vi', 'Phòng', 'Hạng mục', 'Khối lượng', 'Đơn vị', 'Đơn giá tham chiếu (tr)', 'Thành tiền (tr)', 'Trạng thái', 'Giả định']];
     r.items.filter((i) => i.inScope).forEach((i) => rows.push([SCOPES[i.scope].label, i.room, i.name, i.qty ?? '', i.unit, i.rateK, i.mid ?? '', !i.on ? 'Không tính' : i.nodata ? 'Chưa đủ dữ liệu' : 'Đã tính', i.assume || '']));
-    rows.push([], ['TỔNG ƯỚC TÍNH (ĐÃ GỒM VAT)', '', '', '', '', '', r.totals.total.mid]);
+    rows.push([], ['TỔNG ƯỚC TÍNH', '', '', '', '', '', r.totals.total.mid]);
     rows.push([], ['Ghi chú', `${r.source.note} Cập nhật ${r.source.asOf}.`], ['Chưa bao gồm', r.excluded.join('; ')], ...r.assumptions.map((a) => ['Giả định', a]));
     download(`du-toan-so-bo-${Date.now()}.csv`, csv(rows));
     return { msg: 'Đã tải bảng chi phí.' };

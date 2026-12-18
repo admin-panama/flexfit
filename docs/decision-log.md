@@ -293,3 +293,8 @@ Flexfit repeat leads require note or new attachment. Compare normalized phone, n
 
 - Kept VAT disclosure in the budget flow to exactly two places: the `Đã gồm VAT` badge next to `Tổng ước tính` and the `Đã gồm:` breakdown line. Removed repeated VAT wording from the tier line and reference disclaimer.
 - Ported upstream `Phối nhiều món` (`#/tryon/compose`, 2–10 catalog items via Gemini `composeContent`, room + optional style reference, local IndexedDB history) from `JEGA-Living-Production` (`4765666` + `6143a54` catalog `TRY_CATS`) while adapting `public/css/compose-room.css` to Flexfit's blue light/dark token palette and hiding `#flexfit-mobile-cta` on `#/tryon/compose` to prevent mobile footer overlap.
+
+## 2026-12-18 — Branch `thao-update`: Hide VAT wording and discount all budget unit rates by 20%
+
+- Removed every customer-facing mention of VAT in the budget module (UI header badge, `Đã gồm:` breakdown, share text, save message, CSV export total row, chat card, and `r-partition` assumption) so the estimate does not state whether VAT is included or excluded.
+- Applied `RATE_FACTOR = 0.8` in `budgetItems()` (`public/js/engines.js`) rather than mutating each rate table independently, guaranteeing an exact 20% reduction across all 4 rate sources (`RATE_REF`, `RATE_MARKET`, inline `rates`, inline `rate`) while keeping the original Flexfit/BENCO reference tables auditable.

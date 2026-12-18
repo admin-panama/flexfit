@@ -12,7 +12,7 @@ import { appliedArea, budgetCompute, spaceAnalysis, stylePortrait, hashOf } from
 import * as Home from './flows/home.js?v=20261217-merged1';
 import * as Space from './flows/space.js?v=20261215-space-library-no-description1';
 import * as Style from './flows/style.js?v=20261217-back1';
-import * as Budget from './flows/budget.js?v=20261218-vat1';
+import * as Budget from './flows/budget.js?v=20261218-budget4';
 import * as Tryon from './flows/tryon.js?v=20261218-compose1';
 import * as Render from './flows/render.js?v=20261218-split1';
 import * as Rooms from './flows/rooms.js';
