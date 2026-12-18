@@ -293,6 +293,11 @@ function renderWs() {
 function syncFlexfitCta(ws, r) {
   const bar = $('#flexfit-mobile-cta');
   if (!bar) return;
+  // The home menu keeps its shortcut. The full-screen welcome survey stays separate.
+  if (!r || r === 'entry') {
+    bar.hidden = P.partner?.slug !== 'flexfit' || !!ws.querySelector('.ff-chat');
+    return;
+  }
   bar.hidden = P.partner?.slug !== 'flexfit' || /^(pro|admin|claim|portal|experts|brief)(\/|$)/.test(r)
     || Array.from(ws.querySelectorAll('button[data-a="ctaPro"], button[data-a="openFlow"], button[data-ui="flexfitNeeds"], a.cb-sub-cta[href="#/experts"]'))
       .some(el => {
