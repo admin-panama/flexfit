@@ -281,3 +281,10 @@ Flexfit repeat leads require note or new attachment. Compare normalized phone, n
 - Synced upstream `JEGA-Living-Production` commits `84f57eb`, `17baf64`, `2942c1d`, and `5d1cc8a` into Flexfit standalone across `combo-rules.js`, `combo.css`, `flows/combo.js`, `server/v1/core.mjs`, and `server/v1/combo.mjs`.
 - Preserved Flexfit white-label copy (`withoutMohoText`, Flexfit supplier label, Flexfit voucher/logo branding) while relaxing existing DB `unit_type` CHECK constraints idempotently and seeding the 3 `nhapho` bundles once via `app_settings`.
 - House room counts (`bedrooms`, `living`, `baths`) adjust bundle sets/prices and bath add-ons dynamically on both client and server (`claimVoucher`). Default rental ROI baseline for `nhapho` is 20M empty / 30M furnished.
+
+
+## 2026-12-18 — Flexfit Privacy Policy & Terms alignment
+
+- Assigned **Công ty Cổ phần Flexfit** (MST `0107295571`, `cskh@flexfit.vn`, `1900 633 588`, target domain `flexfit.vn`) as the data controller and moved **Công ty Cổ phần JEGA Việt Nam** to section 4 as the technical platform processor.
+- Aligned all policy/terms claims with the live Flexfit standalone experience: quick contact login (name/phone/email), exclusive Flexfit routing for consultations/quotes/vouchers, removal of disabled features (BOQ, AI chat, `Tải bản sao hồ sơ nhà` button), and explicit reference disclaimers for Lite/Standard/Premium budget estimates and Combo/Voucher pricing.
+- Styled `public/chinh-sach.html` and `public/js/consent.js` with Flexfit blue tokens, Flexfit favicon, and `flexfit-theme` dark mode support.

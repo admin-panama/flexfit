@@ -229,3 +229,10 @@ Admin uses auth/admin/me and auth/admin/logout, separate from customer me and au
 
 - Ported upstream combo commits `84f57eb`, `17baf64`, `2942c1d`, and `5d1cc8a`: added `nhapho` (`Nhà phố / nhà tầng`) as the 5th unit type (3 tiers, seeded once via `combo_seed_nhapho` flag, relaxed `combo_bundles` and `rent_reference` CHECK constraints for existing DBs), stripped `· MOHO ...` model suffixes from seeded bundle names, added per-house room selectors (`bedrooms`, `living`, `baths`) on the combo detail page with live price/item recomputation and bath-addon scaling (recomputed server-side on voucher claim), and set default `nhapho` rental baseline to 20M empty / 30M furnished.
 - Bumped combo cache keys to `v=20261217-nhapho1`. Added standalone HTTP regression test for 15 bundles (3 `nhapho`), MOHO-free names, and 5PN/2-living/2-bath voucher pricing. `npm.cmd run build` and full `npm.cmd test` passed.
+
+
+## 2026-12-18 — Flexfit Privacy Policy & Terms update
+
+- Rewrote `public/chinh-sach.html` to reflect **Công ty Cổ phần Flexfit** (MST `0107295571`, representative Đặng Hương Giang, `cskh@flexfit.vn`, hotline `1900 633 588`, domain `flexfit.vn`) as the data controller and **Công ty Cổ phần JEGA Việt Nam** as the technical platform processor in section 4.
+- Aligned policy and terms with actual Flexfit behavior: contact login (name + phone + email, sharing with Flexfit for consultation), exclusive Flexfit routing (all inquiries, quotes, and combo vouchers go directly to Flexfit), removed disabled/non-existent UI items (BOQ, AI chat messages, `Tải bản sao hồ sơ nhà` button), and added reference disclaimers for budget tiers (`Lite`/`Standard`/`Premium`) and Combo/Voucher pricing.
+- Switched `public/chinh-sach.html` and `public/js/consent.js` to Flexfit blue (`#0b2b4c`) + Flexfit favicon (`/assets/brand/flexfit.webp`) and added full light/dark theme support synced with `flexfit-theme`. Bumped `consent.js` cache key to `v=20261218-policy1` and updated Flexfit privacy email fallback in `public/js/flows/home.js`.

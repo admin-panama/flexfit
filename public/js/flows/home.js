@@ -392,7 +392,7 @@ A.loginGoogle = () => {
 // Một dòng trấn an ngay dưới nút (NĐ 13/2023 — thông báo xử lý dữ liệu), bấm mới mở thêm chi tiết; không làm rào cản nhập SĐT.
 // Trang đối tác white-label (D4): đăng nhập ở đây = đồng ý chia sẻ hồ sơ nhà (kèm tên, SĐT) với đối tác để được tư vấn — nói rõ trong 1 dòng.
 const privacy = () => (partner ? `<details class="privacy-note"><summary>🔒 Số của bạn dùng để gửi mã và để ${esc(partner.name)} tư vấn cho bạn.</summary>
-  <p>Muốn xóa dữ liệu, email <a href="mailto:info@jega.asia">info@jega.asia</a>.</p></details>
+  <p>Muốn xóa dữ liệu, email <a href="mailto:${partner.slug === 'flexfit' ? 'cskh@flexfit.vn' : 'info@jega.asia'}">${partner.slug === 'flexfit' ? 'cskh@flexfit.vn' : 'info@jega.asia'}</a>.</p></details>
   <p class="agree-note">Bấm Tiếp tục là bạn đồng ý chia sẻ hồ sơ nhà với ${esc(partner.name)} để được tư vấn, cùng <a href="/chinh-sach.html#dieu-khoan" target="_blank" rel="noopener">Điều khoản</a> và <a href="/chinh-sach.html#bao-mat" target="_blank" rel="noopener">Chính sách bảo mật</a>.</p>` : PRIVACY);
 // Cuối trang đối tác: “Powered by JEGA Living” (bấm mở bản chung ở tab mới, phiên đăng nhập dùng chung).
 export const POWERED = '<a class="powered-jega" href="/" target="_blank" rel="noopener">Powered by <b>JEGA Living</b></a>';

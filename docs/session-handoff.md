@@ -364,3 +364,9 @@ Integrated Flexfit origin/main through 852ec1c with local 57c68df. Retained styl
 2026-12-18: Recompute mobile consultation bar after mounting each workspace. Hide for visible same-destination consultation actions including 3D results. Build, tests and mock CTA state checks passed.
 Mobile home menu always keeps the fixed Flexfit CTA despite the contact tile. Survey stays hidden. Build, tests and state checks passed.
 Desktop render setup header spacing halved, mobile unchanged. Build and tests passed.
+
+## 2026-12-18 — Flexfit Privacy Policy & Terms update
+
+- Updated `public/chinh-sach.html`, `public/js/consent.js`, `public/flexfit-template.html`, and `public/js/flows/home.js` (`v=20261218-policy1`).
+- Replaced JEGA pink styling and legal entity details with Flexfit blue + dark mode support and Công ty Cổ phần Flexfit legal info from `flexfit.vn` (JEGA Việt Nam listed as technical processor). Aligned all product/login/partner/disclaimer copy with live Flexfit standalone behavior.
+- Local `npm.cmd run build` and `npm.cmd test` run to verify syntax, partner, style, budget, and standalone checks. Local only, not deployed yet.

@@ -64,12 +64,13 @@
   }
 
   var box = null, styled = false;
-  var CSS = '.jg-consent{position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483000;max-width:560px;margin:0 auto;background:#fff;color:#242a28;border:1px solid #e1e5e2;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.15);padding:14px 16px;font:14px/1.5 "Be Vietnam Pro",system-ui,sans-serif;text-align:left}' +
+  var CSS = '.jg-consent{position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483000;max-width:560px;margin:0 auto;background:var(--paper,#ffffff);color:var(--navy,var(--ink,#173b5f));border:1px solid var(--line,#dce5ee);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.15);padding:14px 16px;font:14px/1.5 "Be Vietnam Pro",system-ui,sans-serif;text-align:left}' +
+    ':root[data-theme="dark"] .jg-consent{box-shadow:0 12px 36px rgba(0,0,0,.45)}' +
     '@media(max-width:820px){.jg-consent{bottom:calc(var(--tabs, 64px) + 10px)}body.pro-mode .jg-consent{bottom:calc(12px + env(safe-area-inset-bottom, 0px))}}' +
-    '.jg-consent p{margin:0 0 10px}.jg-consent a{color:var(--brand,#ce244c)}' +
+    '.jg-consent p{margin:0 0 10px}.jg-consent a{color:var(--brand-ink,var(--brand,#0b2b4c))}' +
     '.jg-consent-btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}' +
-    '.jg-consent button{font:inherit;font-weight:600;min-height:40px;padding:8px 18px;border-radius:999px;cursor:pointer;border:1px solid var(--brand,#ce244c);background:#fff;color:var(--brand,#ce244c)}' +
-    '.jg-consent button:hover{background:var(--brand,#ce244c);color:#fff}';
+    '.jg-consent button{font:inherit;font-weight:600;min-height:40px;padding:8px 18px;border-radius:999px;cursor:pointer;border:1px solid var(--brand-ink,var(--brand,#0b2b4c));background:var(--paper,#ffffff);color:var(--brand-ink,var(--brand,#0b2b4c))}' +
+    '.jg-consent button:hover{background:var(--brand,#0b2b4c);border-color:var(--brand,#0b2b4c);color:#ffffff}';
 
   function hide() { if (box) { box.remove(); box = null; } }
   function choose(v) {
