@@ -2,7 +2,7 @@
 import * as S from '../store.js';
 import { SCOPES, LEVELS, FACT_LABELS, LOCATIONS, px, BUDGET_HOME_TYPES, HANDOVER, HANDOVER_TIERED, isTiered } from '../data.js';
 import { appliedArea, budgetCompute } from '../engines.js';
-import { esc, btn, attr, tag, money, approx, when, img, autoSaved } from '../ui.js';
+import { esc, btn, attr, money, approx, when, img, autoSaved } from '../ui.js';
 import { factInput, srcBadge, areaConflict } from './home.js';
 import { A } from '../actions.js';
 import { fbBar, vote } from '../feedback.js';
@@ -77,10 +77,10 @@ function result(h, r) {
   const liked = Object.keys(LEVELS).some((k) => vote('budget', k, h)?.v > 0);
   return `
   <div class="card total" id="budget-result">
-    <div class="tot-main"><small>Tổng ước tính ${tag('estimate', 'Đã gồm VAT')}</small><b>${approx(t.total.mid)}</b>
+    <div class="tot-main"><small>Tổng ước tính</small><b>${approx(t.total.mid)}</b>
       ${areaLine(h, r.area)}
-      <span>Dòng ${LEVELS[b.level].label} · đã bao gồm VAT</span>
-      <span class="fine">Giá ước tính đã bao gồm VAT. Chưa phải báo giá chính thức.</span>
+      <span>Dòng ${LEVELS[b.level].label}</span>
+      <span class="fine">Chưa phải báo giá chính thức.</span>
       ${prev && prev.data.total && Math.round(t.total.mid - prev.data.total.mid) ? `<span class="delta">So với lần trước: ${diff(t.total.mid - prev.data.total.mid)}</span>` : ''}
       ${t.nodata.length ? `<span class="warnline">Chưa tính ${t.nodata.length} mục vì thiếu số đo</span>` : ''}</div>
     <p class="like-hint fine">${liked ? `♥ Ngân sách của bạn: <b>${esc(h.facts.budgetHint?.value || '')}</b>` : 'Bấm ♡ dòng hợp túi tiền'}</p>
@@ -98,7 +98,7 @@ function result(h, r) {
       <td>${i.nodata ? '<small>Nhập số để tính</small>' : approx(i.mid)}</td></tr>`).join('')}</tbody></table></div>`).join('')}
   </div>
   <details class="card howcalc"><summary>Đã gồm / chưa gồm những gì?</summary>
-    <p class="fine"><b>Đã gồm:</b> ${esc(Object.keys(groups).map((sc) => SCOPES[sc].label).join(', ') || '—')} (vật tư + công lắp đặt, đã bao gồm VAT).</p>
+    <p class="fine"><b>Đã gồm:</b> ${esc(Object.keys(groups).map((sc) => SCOPES[sc].label).join(', ') || '—')} (vật tư + công lắp đặt).</p>
     <p class="fine"><b>Chưa gồm:</b></p>
     <ul class="fine">${r.excluded.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
     <p class="fine">${esc(r.source.note)} Cập nhật ${esc(r.source.asOf)}.</p>
@@ -106,7 +106,7 @@ function result(h, r) {
   <div class="actions-bar">
     ${fbBar('budget', 'estimate', { q: 'Sát dự kiến?', label: 'Ước tính tổng' })}
     ${btn('Tải bảng Excel', 'budgetExport')}
-    ${shareBtn('budget', { title: `Chi phí làm nhà tôi: ${approx(t.total.mid)}`, sub: `Dòng ${LEVELS[b.level].label} · ${r.area.value} m² · ước tính đã gồm VAT` })}
+    ${shareBtn('budget', { title: `Chi phí làm nhà tôi: ${approx(t.total.mid)}`, sub: `Dòng ${LEVELS[b.level].label} · ${r.area.value} m² · ước tính tham khảo` })}
   </div>
   ${nextStep('budget', h)}
   ${versions.length > 1 ? `<details class="card versions"><summary><b>Bản đã lưu (${versions.length})</b></summary>${versions.slice().reverse().map((v) => `<div class="vrow"><b>v${v.n}</b> ${esc(v.label)} <small>${when(v.at)}</small>${btn('Dùng lại', 'revert', { kind: 'budget', id: v.id }, 'tiny')}</div>`).join('')}</details>` : ''}`;

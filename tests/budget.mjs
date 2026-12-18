@@ -10,7 +10,7 @@ function test(name, fn) {
   console.log(`PASS ${name}`);
 }
 
-test('Ngân sách căn hộ: 3 dòng Lite/Standard/Premium, không cộng dự phòng, đơn giá Flexfit 2026 đã gồm VAT', () => {
+test('Ngân sách căn hộ: 3 dòng Lite/Standard/Premium, không cộng dự phòng, giảm 20% đơn giá, không nhắc VAT', () => {
   assert.deepEqual([LEVELS.save.label, LEVELS.balance.label, LEVELS.premium.label], ['Lite', 'Standard', 'Premium']);
   const b = { scopes: ['furniture', 'finishing'], level: 'balance', contingency: 10 };
   const r = budgetCompute(F({ homeType: 'Căn hộ', areaApartment: 75, bedrooms: 2, handover: 'Hoàn thiện cơ bản' }), b);
@@ -21,31 +21,33 @@ test('Ngân sách căn hộ: 3 dòng Lite/Standard/Premium, không cộng dự p
   assert.ok(!ac.nodata && ac.qty === 3 && /Giả định 3 máy/.test(ac.assume), 'chưa nhập số máy thì giả định mỗi phòng ngủ + phòng khách');
   const k = r.items.find((i) => i.id === 'f-kitchen');
   const kt = r.items.find((i) => i.id === 'f-kitchen-top');
-  assert.equal(k.rateK, 14.5, 'tủ bếp Standard không sát trần 14,5 tr/md');
+  assert.equal(k.rateK, 11.6, 'tủ bếp Standard giảm 20%: 14,5 × 0,8 = 11,6 tr/md');
   assert.equal(kt.on, false, 'tủ bếp trên sát trần tách riêng và mặc định tắt');
-  assert.equal(kt.rateK, 3.6, 'tủ bếp trên sát trần Standard 3,6 tr/md');
+  assert.equal(kt.rateK, 2.88, 'tủ bếp trên sát trần Standard giảm 20%: 3,6 × 0,8 = 2,88 tr/md');
   const w = r.items.find((i) => i.id === 'f-wardrobe');
   assert.equal(w.qty, 9.4, 'tủ áo 5,8 + 3,6 m²');
-  assert.equal(w.rateK, 4.7, 'đơn giá tủ áo Standard 4,7 tr/m²');
-  assert.equal(r.items.find((i) => i.id === 'f-entry').rateK, 24.2);
-  assert.equal(r.items.find((i) => i.id === 'f-beds').rateK, 10.9);
-  assert.equal(r.items.find((i) => i.id === 'f-fridge').rateK, 5.8);
-  assert.equal(r.items.find((i) => i.id === 'f-laundry').rateK, 8.4);
-  assert.equal(r.items.find((i) => i.id === 'f-vanity').rateK, 6.6);
-  // Kiểm tra dòng Lite & Premium (trực tiếp từ PDF Flexfit)
+  assert.equal(w.rateK, 3.76, 'đơn giá tủ áo Standard giảm 20%: 4,7 × 0,8 = 3,76 tr/m²');
+  assert.equal(r.items.find((i) => i.id === 'f-entry').rateK, 19.36);
+  assert.equal(r.items.find((i) => i.id === 'f-beds').rateK, 8.72);
+  assert.equal(r.items.find((i) => i.id === 'f-fridge').rateK, 4.64);
+  assert.equal(r.items.find((i) => i.id === 'f-laundry').rateK, 6.72);
+  assert.equal(r.items.find((i) => i.id === 'f-vanity').rateK, 5.28);
+  // Kiểm tra dòng Lite & Premium (giảm 20%)
   const rLite = budgetCompute(F({ homeType: 'Căn hộ', areaApartment: 75, bedrooms: 2, handover: 'Hoàn thiện cơ bản' }), { scopes: ['furniture'], level: 'save' });
   const rPrem = budgetCompute(F({ homeType: 'Căn hộ', areaApartment: 75, bedrooms: 2, handover: 'Hoàn thiện cơ bản' }), { scopes: ['furniture'], level: 'premium' });
-  assert.equal(rLite.items.find((i) => i.id === 'f-kitchen').rateK, 10.0);
-  assert.equal(rPrem.items.find((i) => i.id === 'f-kitchen').rateK, 20.2);
-  assert.equal(rPrem.items.find((i) => i.id === 'f-kitchen-top').rateK, 4.7);
-  assert.equal(rPrem.items.find((i) => i.id === 'f-wardrobe').rateK, 6.7);
-  assert.equal(rPrem.items.find((i) => i.id === 'f-entry').rateK, 34.1);
-  assert.equal(rPrem.items.find((i) => i.id === 'f-beds').rateK, 14.3);
-  assert.equal(rPrem.items.find((i) => i.id === 'f-sofa').rateK, 21.12, 'đồ rời ngoài PDF dùng hệ số Premium gốc 1,6×');
+  assert.equal(rLite.items.find((i) => i.id === 'f-kitchen').rateK, 8);
+  assert.equal(rPrem.items.find((i) => i.id === 'f-kitchen').rateK, 16.16);
+  assert.equal(rPrem.items.find((i) => i.id === 'f-kitchen-top').rateK, 3.76);
+  assert.equal(rPrem.items.find((i) => i.id === 'f-wardrobe').rateK, 5.36);
+  assert.equal(rPrem.items.find((i) => i.id === 'f-entry').rateK, 27.28);
+  assert.equal(rPrem.items.find((i) => i.id === 'f-beds').rateK, 11.44);
+  assert.equal(rPrem.items.find((i) => i.id === 'f-sofa').rateK, 16.896, 'đồ rời ngoài PDF dùng hệ số Premium gốc 1,6× rồi giảm 20%');
+  assert.ok(!r.items.some((i) => /\bvat\b/i.test(i.assume || '')), 'không hiển thị VAT trong giả định hạng mục');
+  assert.ok(!/\bvat\b/i.test(r.source.note || ''), 'không hiển thị VAT trong ghi chú nguồn giá');
   assert.ok(r.excluded.some((x) => /ngoại tỉnh/.test(x)), 'chưa gồm vận chuyển, lắp đặt ngoại tỉnh');
 });
 
-test('Ngân sách nhà tầng: tính theo diện tích cần làm, cầu thang tách ốp bậc + lan can, điện nước và sơn/trần đã cộng 8% VAT', () => {
+test('Ngân sách nhà tầng: tính theo diện tích cần làm, cầu thang tách ốp bậc + lan can, toàn bộ đơn giá giảm 20%', () => {
   const b = { scopes: ['furniture', 'finishing', 'renovation'], level: 'balance' };
   const r = budgetCompute(F({ homeType: 'Nhà tầng', floors: 4, areaApartment: 240, areaWork: 180, bedrooms: 4, handover: 'Mới xây xong phần thô' }), b);
   const it = (id) => r.items.find((i) => i.id === id);
@@ -54,21 +56,21 @@ test('Ngân sách nhà tầng: tính theo diện tích cần làm, cầu thang t
   assert.equal(it('n-paint').qty, 522, 'tường 2,9 × sàn');
   assert.equal(it('n-wc').qty, 4, 'mỗi tầng một WC');
   assert.equal(it('n-curtain').qty, 8, 'rèm = phòng ngủ + số tầng');
-  assert.ok(it('n-stairs').on && it('n-stairs').qty === 27 && it('n-stairs').rateK === 2.2, 'ốp bậc 3 vế × 9 m²');
-  assert.ok(it('n-railing').on && it('n-railing').qty === 19.5 && it('n-railing').rateK === 1.5, 'lan can 3 vế × 6,5 m');
-  assert.ok(it('n-plumbing').on && it('n-plumbing').qty === 180 && it('n-plumbing').rateK === 0.864, 'nhà thô đi lại điện nước (+8% VAT)');
+  assert.ok(it('n-stairs').on && it('n-stairs').qty === 27 && it('n-stairs').rateK === 1.76, 'ốp bậc 3 vế × 9 m²');
+  assert.ok(it('n-railing').on && it('n-railing').qty === 19.5 && it('n-railing').rateK === 1.2, 'lan can 3 vế × 6,5 m');
+  assert.ok(it('n-plumbing').on && it('n-plumbing').qty === 180 && it('n-plumbing').rateK === 0.6912, 'nhà thô đi lại điện nước (giảm 20%)');
   const cp = it('n-ceiling-paint');
-  assert.ok(cp.on && cp.qty === it('n-ceiling').qty && cp.rateK === 0.1269, 'sơn bả trần theo dòng trần (+8% VAT)');
+  assert.ok(cp.on && cp.qty === it('n-ceiling').qty && cp.rateK === 0.1015, 'sơn bả trần theo dòng trần (giảm 20%)');
   assert.ok(r.excluded.some((x) => /Giàn giáo/.test(x)));
-  assert.ok(it('n-exterior').on && it('n-exterior').qty === 140 && it('n-exterior').rateK === 0.1836);
+  assert.ok(it('n-exterior').on && it('n-exterior').qty === 140 && it('n-exterior').rateK === 0.1469);
   assert.equal(it('n-floor').on, true, 'phần thô thì tính sàn');
   assert.ok(!it('r-roof').on && it('r-roof').qty === 60, 'sân thượng = một sàn, nhà mới thì tắt');
   assert.ok(r.excluded.some((x) => /Sân vườn/.test(x)));
   // Nhà phố cũ: vẫn đi nhánh nhà tầng, tự tính chống thấm dù chưa chọn Cải tạo
   const o = budgetCompute(F({ homeType: 'Nhà phố', floors: 3, areaApartment: 150, handover: 'Nhà cũ, cần sửa nhiều' }), { scopes: ['finishing'], level: 'balance' });
   const roof = o.items.find((i) => i.id === 'r-roof');
-  assert.ok(roof.inScope && roof.on && roof.rateK === 0.4 && o.items.find((i) => i.id === 'r-waterproof').inScope);
-  assert.equal(o.items.find((i) => i.id === 'n-exterior').rateK, 0.1134, 'nhà cũ chỉ sơn lại (+8% VAT)');
+  assert.ok(roof.inScope && roof.on && roof.rateK === 0.32 && o.items.find((i) => i.id === 'r-waterproof').inScope);
+  assert.equal(o.items.find((i) => i.id === 'n-exterior').rateK, 0.0907, 'nhà cũ chỉ sơn lại (giảm 20%)');
   assert.ok(o.items.find((i) => i.id === 'n-plumbing').on, 'nhà cũ đi lại điện nước');
   assert.equal(o.items.find((i) => i.id === 'n-floor').on, false, 'nhà cũ không mặc định thay sàn');
   // Căn hộ không có hạng mục nhà tầng

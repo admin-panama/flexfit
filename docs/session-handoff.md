@@ -374,3 +374,17 @@ Desktop render setup header spacing halved, mobile unchanged. Build and tests pa
 Desktop 3D title now shares grid row with style label, no bottom margin. Build and tests passed.
 Quiz now ranks selected Flexfit projects using their catalog captions. 1215 single-photo combinations, legacy override, blend, build and tests passed.
 Room suggestions use 24 matched Lookbook images and three existing style illustrations for missing rooms. All 27 assets, build and tests checked.
+
+## 2026-12-18 — Branch `thao-update`: Budget VAT cleanup & `Phối nhiều món`
+
+- Created branch `thao-update` from `main`.
+- Updated `public/js/flows/budget.js` and `public/js/data.js` (`v=20261218-vat1`) to show VAT only once at `Tổng ước tính` and once in `Đã gồm:`.
+- Ported `Phối nhiều món` (`#/tryon/compose`) from upstream `JEGA-Living-Production` (`4765666` + `6143a54`) across `public/js/flows/compose-room.js`, `public/js/tryon-guide.js`, `public/css/compose-room.css`, `public/js/flows/tryon.js`, `public/js/app.js`, `public/flexfit-template.html`, `public/tryon/rooms/rough-living-room.jpg`, `server/tryon.mjs`, `server/catalog.mjs`, and `tests/tryon.mjs` (`v=20261218-compose1`).
+- Adapted `compose-room.css` to Flexfit's CSS tokens and light/dark contrast requirements (`--brand-ink` on dark surfaces, white checkmarks on `--brand`, explicit search/select contrast, white thumbnail backing in dark mode, and hiding `#flexfit-mobile-cta` on `#/tryon/compose`).
+- Verified `npm run build` (153 files, 511 assets) and full `npm test` (partners, style-scoring, budget, tryon, standalone) all pass. Changes remain uncommitted/local on `thao-update` unless requested to commit/push/deploy.
+
+## 2026-12-18 — Branch `thao-update`: Budget VAT removal & −20% unit rates
+
+- Removed all customer-facing VAT wording from the budget module (`public/js/flows/budget.js`, `public/js/engines.js`, `public/js/actions.js`, `public/js/chat-content.js`) and reduced all budget item unit rates by 20% via `RATE_FACTOR = 0.8` in `public/js/engines.js`.
+- Updated `tests/budget.mjs` and bumped cache keys to `v=20261218-budget4` in `public/js/app.js` and `public/flexfit-template.html`.
+- Verified `npm run build` (153 files, 511 assets) and full `npm test` (21 partner tests, style scoring, 3 budget tests, tryon compose test, standalone HTTP checks) all pass on `thao-update`.

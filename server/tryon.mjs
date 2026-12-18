@@ -4,6 +4,8 @@
 // Vùng do khách tự khoanh trên trình duyệt (không gọi SAM) → chỉ có 1 lượt gọi AI tốn phí: tạo ảnh.
 import crypto from 'node:crypto';
 import sharp from 'sharp';
+import * as gemini from './providers/gemini.mjs';
+import { aspectOf } from './render.mjs';
 import { configured, one } from './db.mjs';
 import { sessionFrom } from './v1/auth.mjs';
 import { record } from './usage.mjs';
@@ -87,8 +89,29 @@ function tileContent(room, placements) {
   return [{ type: 'input_text', text: prompt }, imageInput(room), imageInput(placements[0].replacementMask), ...placements.map((p) => imageInput(p.productImage))];
 }
 
+export function composeContent({ roomImage, styleImage, placements, roomType }) {
+  const names = placements.map((p, i) => `Image ${i + 2}: ${p.productName}`).join('\n');
+  const prompt = `Edit image 1, a real room (${roomType}). Return one photorealistic image from exactly the same camera position.
+Preserve the exact structural layout, stairs, openings, camera perspective and natural light.
+MANDATORY renovation before furnishing: if the room is unfinished, under construction, old or visibly worn, deliver a completed, move-in-ready interior. Plaster every exposed masonry, raw brick, cement block and rough concrete wall, repair cracks, peeling paint, stains and patches, then repaint all walls evenly with smooth matte warm off-white paint or a compatible light neutral from the style reference. Leave no exposed raw brick, including stair walls, columns and TV backgrounds. Finish unfinished ceiling patches, beams, floor surfaces, skirting and trim, remove construction debris. Keep the structure intact. Explicitly selected wall/floor finishes take priority on their corresponding surfaces. In an already finished room preserve sound finishes.
+Arrange ALL listed products together in one functional layout with clear walking paths.
+${names}
+Use only the named object from each product photo. Preserve its design, proportions, material and color. Match scale, contact shadows and occlusion. Replace conflicting existing items only. Apply surface samples to the corresponding surface. No text, collage or labels.
+${styleImage ? 'The final image is mood guidance only. Never copy its structure or add its furniture.' : ''}`;
+  const images = [roomImage, ...placements.map((p) => p.productImage), ...(styleImage ? [styleImage] : [])];
+  return { prompt, refs: images.map(({ mimeType, data }) => ({ mime: mimeType, data })) };
+}
+
 export function validate(input = {}) {
   if (!isPart(input.roomImage, 8 * 1024 * 1024)) throw err('Ảnh phòng không hợp lệ hoặc quá lớn.', 400);
+  if (input.kind === 'compose') {
+    const ps = input.placements;
+    if (!Array.isArray(ps) || ps.length < 2 || ps.length > 10 ||
+        !ps.every((p) => typeof p?.productName === 'string' && p.productName.trim() && p.productName.length <= 180 && isPart(p.productImage, 1500000)) ||
+        typeof input.roomType !== 'string' || input.roomType.length > 60 ||
+        (input.styleImage != null && !isPart(input.styleImage, 2000000))) throw err('Kiểm tra ảnh tham khảo và chọn từ 2 đến 10 sản phẩm.', 400);
+    return;
+  }
   if (input.kind !== 'furniture' && input.kind !== 'tile') throw err('Loại vật liệu không hợp lệ.', 400);
   const ps = input.placements;
   if (!Array.isArray(ps) || ps.length < 1 || ps.length > 5) throw err('Hãy chọn từ 1 đến 5 vùng.', 400);
@@ -105,6 +128,19 @@ export function validate(input = {}) {
 
 // → { imageDataUrl, model }. Ghi 1 dòng ai_usage (route tryon) cho cả lượt thành công lẫn lỗi từ nhà cung cấp.
 export async function preview(input = {}, { ip = null } = {}) {
+  if (input.kind === 'compose') {
+    validate(input);
+    const { prompt, refs } = composeContent(input);
+    const room = await sharp(Buffer.from(refs[0].data, 'base64')).metadata().catch(() => null);
+    if (!room?.width || !room.height) throw err('Không đọc được ảnh phòng.', 400);
+    const { status, body } = await gemini.image(prompt, refs, {
+      aspectRatio: aspectOf(room.width, room.height), thinkingLevel: 'MEDIUM', timeoutMs: 110000,
+    });
+    await record({ route: 'tryon', step: 'compose', provider: 'gemini', model: gemini.IMAGE_MODEL,
+      usage: body.usage || {}, ok: status === 200, ip });
+    if (status !== 200) throw err(body.message, status);
+    return { imageDataUrl: body.image, model: body.model };
+  }
   const key = museKey();
   if (!key) throw err('Máy chủ chưa được cấu hình để tạo ảnh thử đồ.', 503);
   validate(input);
@@ -137,7 +173,7 @@ export async function saveTryon({ headers = {}, ip = '', body = {}, out = {} }) 
     const res = fromDataUrl(out.imageDataUrl);
     const images = res ? [{ kind: 'tryon', src: await jpeg(res, 1400) }] : [];
     const meta = body.meta && typeof body.meta === 'object' ? body.meta : {};
-    const products = (Array.isArray(meta.products) ? meta.products : []).slice(0, 5).map((p) => ({ id: String(p?.id || '').slice(0, 120), name: String(p?.name || '').slice(0, 180), supplierKey: String(p?.supplierKey || '').slice(0, 60) }));
+    const products = (Array.isArray(meta.products) ? meta.products : []).slice(0, body.kind === 'compose' ? 10 : 5).map((p) => ({ id: String(p?.id || '').slice(0, 120), name: String(p?.name || '').slice(0, 180), supplierKey: String(p?.supplierKey || '').slice(0, 60) }));
     const input = { type: 'tryon', kind: body.kind, model: out.model, products, room: String(meta.room || '').slice(0, 120), homeId: String(meta.homeId || '').slice(0, 60) || null };
     const r = await one('insert into render_logs (account_id, ip_hash, plan, images, input) values ($1,$2,$3,$4::jsonb,$5::jsonb) returning id',
       [s?.account?.id || null, ip ? crypto.createHash('sha256').update(String(ip)).digest('hex').slice(0, 16) : null, room, JSON.stringify(images), JSON.stringify(input)]);

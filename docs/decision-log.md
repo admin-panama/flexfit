@@ -289,3 +289,13 @@ Flexfit repeat leads require note or new attachment. Compare normalized phone, n
 - Aligned all policy/terms claims with the live Flexfit standalone experience: quick contact login (name/phone/email), exclusive Flexfit routing for consultations/quotes/vouchers, removal of disabled features (BOQ, AI chat, `Tải bản sao hồ sơ nhà` button), and explicit reference disclaimers for Lite/Standard/Premium budget estimates and Combo/Voucher pricing.
 - Styled `public/chinh-sach.html` and `public/js/consent.js` with Flexfit blue tokens, Flexfit favicon, and `flexfit-theme` dark mode support.
 Use exact project captions for results and render prompts. Legacy scoring labels remain internal to preserve feeling and palette weights. Explicit changes take priority.
+
+## 2026-12-18 — Branch `thao-update`: Deduplicate budget VAT copy & port `Phối nhiều món`
+
+- Kept VAT disclosure in the budget flow to exactly two places: the `Đã gồm VAT` badge next to `Tổng ước tính` and the `Đã gồm:` breakdown line. Removed repeated VAT wording from the tier line and reference disclaimer.
+- Ported upstream `Phối nhiều món` (`#/tryon/compose`, 2–10 catalog items via Gemini `composeContent`, room + optional style reference, local IndexedDB history) from `JEGA-Living-Production` (`4765666` + `6143a54` catalog `TRY_CATS`) while adapting `public/css/compose-room.css` to Flexfit's blue light/dark token palette and hiding `#flexfit-mobile-cta` on `#/tryon/compose` to prevent mobile footer overlap.
+
+## 2026-12-18 — Branch `thao-update`: Hide VAT wording and discount all budget unit rates by 20%
+
+- Removed every customer-facing mention of VAT in the budget module (UI header badge, `Đã gồm:` breakdown, share text, save message, CSV export total row, chat card, and `r-partition` assumption) so the estimate does not state whether VAT is included or excluded.
+- Applied `RATE_FACTOR = 0.8` in `budgetItems()` (`public/js/engines.js`) rather than mutating each rate table independently, guaranteeing an exact 20% reduction across all 4 rate sources (`RATE_REF`, `RATE_MARKET`, inline `rates`, inline `rate`) while keeping the original Flexfit/BENCO reference tables auditable.

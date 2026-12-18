@@ -916,7 +916,7 @@ export const RATE_REF = {
   'f-laundry': { save: 4.6, balance: 8.4, premium: 8.7 },
   'f-beds': { save: 10.1, balance: 10.9, premium: 14.3 },
 };
-export const RATE_SOURCE = { name: 'Giá tham chiếu Flexfit', asOf: '12/2026', note: 'Giá ước tính đã bao gồm VAT, chưa phải báo giá chính thức.' };
+export const RATE_SOURCE = { name: 'Giá tham chiếu Flexfit', asOf: '12/2026', note: 'Giá ước tính tham khảo, chưa phải báo giá chính thức.' };
 export const LEVELS = { save: { label: 'Lite', k: 0.72, photo: 12277197, hint: 'MDF Dongwha E1, phụ kiện phổ thông' }, balance: { label: 'Standard', k: 1, photo: 19866404, hint: 'Plywood E0 / MDF KES, phụ kiện Hafele' }, premium: { label: 'Premium', k: 1.6, photo: 33529500, hint: 'Plywood E0, Laminate An Cường, Blum' } };
 export const SCOPES = {
   furniture: { label: 'Nội thất', desc: 'Đồ gỗ đóng và đồ rời', supported: true },

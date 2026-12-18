@@ -9,7 +9,7 @@
     "dev": "node --env-file-if-exists=.env.local scripts/start-local.mjs",
     "check": "node scripts/check.mjs",
     "build": "node scripts/check.mjs",
-    "test": "node tests/partners.mjs && node tests/style-scoring.mjs && node tests/budget.mjs && node tests/standalone.mjs"
+    "test": "node tests/partners.mjs && node tests/style-scoring.mjs && node tests/budget.mjs && node tests/tryon.mjs && node tests/standalone.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.4.0",

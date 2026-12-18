@@ -54,6 +54,9 @@ const SQL_PIN = `(case source_key ${PIN.map((k, i) => `when '${k}' then ${i}`).j
 const absImg = (u, base) => { if (!u) return ''; try { const x = new URL(u, base); return /^https?:$/.test(x.protocol) && x.hostname ? proxied(x.href) : ''; } catch { return ''; } };
 // Chuẩn hóa nhóm hàng theo hãng + tên + đường dẫn nguồn (luật chung ở server/catalog-quality.mjs).
 const catOf = (r) => fixCategory(r);
+// Thử đồ vào ảnh phòng: nội thất, thiết bị vệ sinh, sàn & ốp. Bỏ máy nước nóng — không đặt vào phòng được.
+const TRY_CATS = ['Nội thất', 'Thiết bị vệ sinh', 'Sàn & ốp'], NO_TRY_SUP = ['brand-ariston', 'brand-ao-smith'];
+const tryable = (it) => !!it.img && TRY_CATS.includes(it.cat) && !NO_TRY_SUP.includes(it.supplierKey) && !/may nuoc nong|binh nong lanh/.test(it._t || '');
 // Một dòng CSDL → mẫu trong bộ nhớ (_n/_t/_s: chuỗi không dấu để tìm; _g: ngành hàng JEGA; _p: giá số).
 export const toItem = (r) => ({
   id: r.id, name: r.name, code: r.code && r.code !== 'cur.sku' ? r.code : '', brand: r.brand || r.source_name,
@@ -128,7 +131,7 @@ const SQL_P = `(nullif(case when price ~ '^[0-9]{1,3}([.][0-9]{3})+$' then repla
 // Điều kiện lọc SQL; skip = bỏ một chiều (để đếm facet của chiều đó theo các bộ lọc còn lại, giống nhánh bộ nhớ).
 function sqlWhere({ tryon, words, cat, supplier, price, sort }, skip = '') {
   const where = [UP], args = [];
-  if (tryon === '1') where.push("category in ('Nội thất', 'Sàn & ốp') and nullif(coalesce(anh_hien_thi, image_url), '') is not null");
+  if (tryon === '1') where.push(`category in (${TRY_CATS.map((c) => "'" + c + "'").join(', ')}) and source_key not in (${NO_TRY_SUP.map((k) => "'" + k + "'").join(', ')}) and translate(lower(name), '${FROM}', '${TO}') not similar to '%(may nuoc nong|binh nong lanh)%' and nullif(coalesce(anh_hien_thi, image_url), '') is not null`);
   const b = PRICES.find((x) => x[0] === price);
   if (b && skip !== 'price') where.push(`${SQL_P} >= ${b[2]}` + (b[3] < Infinity ? ` and ${SQL_P} < ${b[3]}` : ''));
   if (sort && !skip) where.push(`${SQL_P} is not null`);
@@ -264,7 +267,7 @@ export async function listProducts({ tryon = '', q: text = '', cat = '', supplie
   const d = await dataFor(partner);
   if (!d) return { status: 200, body: await productsSql({ tryon, words, cat, supplier, price, sort, page }) };
   const visible = forPartner(d.items, partner);
-  const all = tryon === '1' ? visible.filter(it => it.img && ['Nội thất', 'Sàn & ốp'].includes(it.cat)) : visible;
+  const all = tryon === '1' ? visible.filter(tryable) : visible;
   const base = all.filter((it) => words.every((w) => hasWord(textOf(it), w)));
   // Khách tìm đúng ngành đối tác độc quyền mà đối tác chưa có mẫu → báo để giao diện hiện "Nhờ <đối tác> tìm mẫu tương tự" (B4).
   // = có mẫu hãng khác cùng ngành khớp từ khóa (đã bị ẩn) mà trong kết quả không có mẫu nào của chính đối tác.

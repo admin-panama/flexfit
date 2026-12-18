@@ -5,6 +5,7 @@
 // hết lượt thì popup mở hộp đăng nhập rồi tự tạo tiếp. Ảnh tạo xong tự lưu vào hồ sơ nhà (results.tryon + tệp ảnh).
 // "Nhận báo giá" gửi yêu cầu báo giá đúng các mẫu đã thử. Trên white-label Flexfit, Flexfit là người nhận thay NCC.
 import * as S from '../store.js';
+import { openComposer } from './compose-room.js?v=20261218-compose1';
 import { A, run } from '../actions.js';
 import { needLoginWithPhone, sessionLost } from '../gate.js';
 import { net, loggedIn, ensureSession } from '../api.js';
@@ -67,13 +68,15 @@ const loginForTryon = () => new Promise((resolve) => {
 });
 
 // Lưu 1 ảnh đã thử vào hồ sơ nhà: tệp ảnh (đồng bộ lên máy chủ như ảnh 3D) + 1 phiên bản results.tryon.
-async function saveResult({ blob, products = [], logId = null, room = '' }, h) {
+async function saveResult({ blob, products = [], logId = null, room = '', sources }, h) {
   if (!blob) return;
   const id = S.uid('file'), names = products.map((p) => p.name).filter(Boolean);
   await putFile(id, blob);
+  // Chỉ lưu ảnh tham khảo trên thiết bị, tách khỏi dữ liệu hồ sơ đồng bộ.
+  if (sources) await putFile(id + '-compose', new Blob([JSON.stringify(sources)])).catch(() => {});
   S.mutate('Thử nội thất', { via: 'button', target: names.join(' + '), homeId: h.id }, (hh) => {
     hh.docs.push({ id, name: `Thử đồ · ${names[0] || 'sản phẩm'}.png`, type: blob.type || 'image/png', size: blob.size, kind: 'tryon', at: Date.now() });
-    S.saveResult('tryon', { docId: id, products: products.map(({ id: pid, name, supplier, supplierKey, img, url, code }) => ({ id: pid, name, supplier, supplierKey, img, url, code })), logId, room, at: Date.now() },
+    S.saveResult('tryon', { docId: id, ...(sources ? { kind: 'compose' } : {}), products: products.map(({ id: pid, name, supplier, supplierKey, img, url, code }) => ({ id: pid, name, supplier, supplierKey, img, url, code })), logId, room, at: Date.now() },
       `${names.join(' + ') || 'Thử nội thất'}${room ? ' · ' + room : ''}`, { home: hh });
   });
   S.track('value', 'tryon');
@@ -250,11 +253,24 @@ function triedGrid(h) {
   }).join('')}</div>`;
 }
 
+export function mountComposer(ws) {
+  const h = S.home();
+  const host = ws.querySelector('.jc-host');
+  if (!host || host.firstElementChild?.dataset.home === String(h.id)) return;
+  if (net.available && !loggedIn()) ensureSession().catch(() => null);
+  const saved = (h.results.tryon || []).map((v) => v.data).filter((v) => v?.kind === 'compose' && v.docId);
+  openComposer(host, h.id, loginForTryon, (result) => saveResult(result, h), saved);
+}
+
 export function render(h = S.home()) {
   prefetch();
   const tab = S.ui.tryTab === 'try' ? 'try' : 'products';
-  const t = (k, l) => `<button role="tab" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}" data-a="tryTab" data-args="${attr({ tab: k })}">${l}</button>`;
-  return `<div class="seg tabs" role="tablist">${t('products', 'Sản phẩm')}${t('try', 'Thử đồ lẻ')}${t('collection', 'Chọn bộ sưu tập')}</div>
+  const t = (k, l) => `<button class="${tab === k ? 'on' : ''}" aria-pressed="${tab === k}" data-a="tryTab" data-args="${attr({ tab: k })}">${l}</button>`;
+  return `<div class="jc-nav-wrap"><nav class="seg tabs jc-nav" aria-label="Tìm và thử nội thất">
+    ${t('products', 'Sản phẩm')}${t('try', 'Thử đồ lẻ')}
+    <a href="#/tryon/compose" title="Ghép nhiều sản phẩm vào ảnh phòng">Phối nhiều món</a>
+    ${t('collection', 'Bộ sưu tập')}
+  </nav></div>
   ${tab === 'try' ? `<div class="tryon-embed">
     ${opening ? '<div class="tryon-launch" aria-busy="true"><span>Đang mở công cụ thử đồ…</span></div>' : `<button class="tryon-launch" data-a="tryTab" data-args="${attr({ tab: 'try' })}"><span>Thử nội thất vào ảnh phòng bạn</span><b class="button primary big">Mở công cụ →</b></button>`}
     ${triedGrid(h)}
