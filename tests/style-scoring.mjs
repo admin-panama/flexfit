@@ -41,3 +41,20 @@ for (const project of renderStyles) {
   assert.equal(renderStyleFields(null, { primary: project.primary }).style, project.caption);
 }
 assert.equal(renderStyleFields(null, null).style, '');
+
+import { lookbookFor } from '../public/js/lookbook.js';
+const galleryFiles = new Set();
+for (const p of renderStyles) {
+  const album = lookbookFor(p.primary, ['ff-project-modern']);
+  assert.equal(album.caption, p.caption);
+  assert.equal(album.fallback, false);
+  assert.ok(album.photos.length >= 3);
+  for (const file of album.photos) {
+    assert.ok(existsSync('public/' + file));
+    galleryFiles.add(file);
+  }
+}
+assert.equal(galleryFiles.size, 125);
+assert.equal(lookbookFor('Mộc mạc').caption, 'Farmhouse');
+assert.equal(lookbookFor('Vintage', ['ff-project-modern']).fallback, true);
+assert.equal(lookbookFor('Vintage', []), null);

@@ -1,5 +1,6 @@
 // Luồng 2 — Hiểu mình, tìm không gian phù hợp. 7 màn: cảm giác → ảnh → phong thủy → bảng màu → không thích → gu của bạn → kết quả.
 // Chỉ hỏi gu thẩm mỹ; nhu cầu sinh hoạt hỏi ở bước Nhu cầu của Tư vấn mặt bằng.
+import { lookbookFor } from '../lookbook.js';
 import * as S from '../store.js';
 import { A, AUTO } from '../actions.js';
 import { STYLE_QUESTIONS, STYLE_STEPS as SEQ, INSPIRATION, FLEXFIT_PROJECTS, PALETTES, STYLES, STYLE_DETAIL, px } from '../data.js';
@@ -166,14 +167,14 @@ function portrait(h) {
   const p = stylePortrait(st.answers, h.facts, st.overrides);
   if (!p) return `<div class="qbox"><h2>Chưa đủ thông tin</h2><p>Bạn chọn vài ảnh yêu thích nhé.</p>${btn('Làm lại từ đầu', 'styleRestart', {}, 'primary')}</div>`;
   const styles = Object.keys(STYLES);
-  // Moodboard: ảnh khách đã thích trước, rồi ảnh của phong cách chính và phụ.
-  const liked = (st.answers.photos || []).filter((id) => !(st.answers.rejected || []).includes(id));
-  const board = [...new Set([...STYLES[p.primary].photos, ...liked, ...(p.secondary ? STYLES[p.secondary].photos.slice(0, 2) : [])])].map(photo).filter(Boolean).slice(0, 5);
-  // Có moodboard: ảnh lớn + moodboard + 2 ảnh = vừa khít 2 hàng lưới.
-  const mb = p.moodboard;
-  if (mb) board.splice(1, board.length, { file: mb, caption: `Moodboard ${p.primary}`, mb: true }, ...board.slice(1, 3));
+  const album = lookbookFor(p.primary, st.answers.photos);
   return `<div class="portrait">
-    <div class="board">${board.map((r, i) => `<figure class="${i === 0 ? 'lead' : ''}${r.mb ? ' mb' : ''}">${img(r.file, r.caption, i === 0 || r.mb ? 'big' : '')}</figure>`).join('')}</div>
+    ${album ? `<section class="ff-lookbook" aria-label="Công trình Flexfit · ${esc(album.caption)}">
+      ${album.fallback ? `<small>Công trình cùng nhóm với ảnh bạn chọn · ${esc(album.caption)}</small>` : ''}
+      ${album.photos.slice(0, 3).map((src, i) => `<button type="button" class="zoomable exp-gallery"
+        data-photos="${attr(album.photos)}" data-index="${i}" aria-label="Xem toàn màn hình · ${esc(album.caption)} · ảnh ${i + 1}">
+        ${img(src, 'Công trình Flexfit · ' + album.caption)}</button>`).join('')}
+    </section>` : ''}
     <div class="card hero-p"><div class="eyebrow">Phong cách của bạn</div>
       <h2>${esc(p.primary)}${p.secondary ? ` <span>+ ${esc(p.secondary)}</span>` : ''}</h2>
       <p class="lead">${esc(STYLES[p.primary].desc)}</p>
