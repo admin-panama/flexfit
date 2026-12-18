@@ -388,3 +388,20 @@ Room suggestions use 24 matched Lookbook images and three existing style illustr
 - Removed all customer-facing VAT wording from the budget module (`public/js/flows/budget.js`, `public/js/engines.js`, `public/js/actions.js`, `public/js/chat-content.js`) and reduced all budget item unit rates by 20% via `RATE_FACTOR = 0.8` in `public/js/engines.js`.
 - Updated `tests/budget.mjs` and bumped cache keys to `v=20261218-budget4` in `public/js/app.js` and `public/flexfit-template.html`.
 - Verified `npm run build` (153 files, 511 assets) and full `npm test` (21 partner tests, style scoring, 3 budget tests, tryon compose test, standalone HTTP checks) all pass on `thao-update`.
+
+## 2026-12-18 — Branch `khai-toan-3D`: Tính giá sơ bộ từ 3D
+
+- Created branch `khai-toan-3D` from `thao-update`.
+- Implemented the new `estimate3d` module (`public/js/estimate3d-rates.js`, `public/js/flows/estimate3d.js`, `public/css/estimate3d.css`, `server/estimate3d.mjs`, `POST /api/estimate3d/analyze`) under `Đã có thiết kế` (`group: 'post'`), with unit rates dynamically derived from the Budget module (`RATE_REF`, `RATE_MARKET`, `LEVELS`, `RATE_FACTOR = 0.8`).
+- Updated `public/js/flows/home.js` (`needs.build.choices`) to replace `Mình cần chuẩn bị bao nhiêu tiền?` with `Mình muốn nhận giá sơ bộ từ bản vẽ 3D` pointing to `estimate3d`.
+- Enhanced `public/js/pdf-image.js` with `pdfToImages()` for multi-page 3D PDF uploads and bumped cache keys to `v=20261218-e3d1` in `public/js/app.js` and `public/flexfit-template.html`.
+- Added `tests/estimate3d.mjs` to `npm test`. Verified `npm run build` (157 files, 511 assets) and full `npm test` (21 partner tests, style scoring, 3 budget tests, estimate3d tests, tryon compose test, standalone HTTP checks) all pass. Local only, not committed/pushed/deployed.
+
+
+## 2026-12-18 — Full customer dossier share button (`Chia sẻ hồ sơ`)
+
+- Implemented `public/js/dossier-share.js` and `shareDossier()` in `public/js/share.js` to assemble a single shareable `/s/<id>` page containing Mặt bằng, Phong cách (Style), Ảnh 3D sơ bộ, and Dự toán ngân sách (plus house facts & completion status pills).
+- Added the `Chia sẻ hồ sơ` button right below `Xem đầy đủ: thông tin nhà, tài liệu →` in `#journey` (`public/js/app.js`) and in the `#/home` header (`public/js/flows/home.js`), styled in `public/css/app.css` with cache keys bumped to `v=20261218-dossier1`.
+- Updated `server/v1/share.mjs` to support `kind: 'dossier'`, up to 8 embedded images, and Flexfit branding on `/s/<id>`.
+- Verified `npm run build` (158 files, 511 assets) and full `npm test` (including new `dossier` share checks in `tests/standalone.mjs`) all pass. Local only, not committed/pushed/deployed.
+Merged thao-update 113d2ca and khai-toan-3D 8df2cfb into main with existing Lookbook and render updates. Build and full npm test passed including estimate3d, budget, compose and dossier.

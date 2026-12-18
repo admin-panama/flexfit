@@ -24,11 +24,12 @@ function blankHome(name = 'Nhà tôi') {
     id: uid('home'), createdAt: Date.now(), updatedAt: Date.now(),
     facts: { name: fact(name, 'user') },
     docs: [], chat: [], changelog: [], requests: [],
-    results: { needs: [], space: [], style: [], render: [], budget: [], tryon: [] },
+    results: { needs: [], space: [], style: [], render: [], budget: [], estimate3d: [], tryon: [] },
     milestones: {}, // id -> {manual:'skipped'|'user_confirmed', note, docIds}
     flows: {
       space: { step: 'source' }, style: { step: 0, answers: {}, feedback: {}, overrides: {} },
       budget: { scopes: [], level: 'balance', contingency: 0, toggles: {}, qty: {} },
+      estimate3d: { step: 'upload', level: 'balance', scopes: ['furniture', 'finishing'], docIds: [], items: [], note: '', summary: '', detectedStyle: '', estimatedArea: null, warnings: [], analyzedAt: null },
       tryon: { roomId: null, region: 'sofa', ops: [], redo: [], compare: 'slider', filter: {} },
       boq: { items: [], selected: [], deadline: '', step: 'docs', share: 'jega' },
       render: { room: 'Phòng khách', note: '' },
@@ -69,7 +70,9 @@ export function upgradeHome(h, {remote=false} = {}) {
   if(!remote)for(const turn of h.turns || [])if(turn.state==='running')turn.state='interrupted';
   h.rooms ||= []; h.references ||= []; h.variants ||= []; h.jobs ||= [];
   h.selectedResults ||= {}; h.workspace ||= { roomId: null, variantId: null, objectId: null };
-  h.results ||= {}; h.results.render ||= []; h.flows ||= {}; h.flows.render ||= { room: 'Phòng khách', note: '' };
+  h.results ||= {}; h.results.render ||= []; h.results.estimate3d ||= []; h.flows ||= {}; h.flows.render ||= { room: 'Phòng khách', note: '' };
+  h.flows.estimate3d ||= { step: 'upload', level: 'balance', scopes: ['furniture', 'finishing'], docIds: [], items: [], note: '', summary: '', detectedStyle: '', estimatedArea: null, warnings: [], analyzedAt: null };
+  h.flows.estimate3d.scopes ||= ['furniture', 'finishing'];
   if (h.flows.budget) h.flows.budget.contingency = 0;
   h.flows.experts = { ...blankExperts(), ...(h.flows.experts || {}) }; h.feedback ||= {};
   if (!h.flows.experts.confirmed && h.flows.experts.partnerType !== 'build') h.flows.experts.partnerType = 'any'; // KTS và nhà thầu đã gộp thành một nhóm
@@ -274,6 +277,7 @@ function startedFlow(id, h) {
   if (id === 'space') return fl.space.step !== 'source';
   if (id === 'style') return Object.keys(fl.style.answers).length > 0;
   if (id === 'budget') return fl.budget.scopes.length > 0;
+  if (id === 'estimate3d') return (fl.estimate3d?.docIds?.length || 0) > 0 || (fl.estimate3d?.items?.length || 0) > 0;
   if (id === 'tryon') return !!fl.tryon.roomId || !!h.opened?.tryon || !!h.opened?.materials;
   if (id === 'render') return !!fl.render?.started;
   if (MILESTONES.find((m) => m.id === id)?.directory) return !!h.opened?.[id];

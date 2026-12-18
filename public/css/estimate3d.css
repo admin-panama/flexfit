@@ -1,0 +1,114 @@
+/* Module Tính giá sơ bộ từ 3D — dùng hoàn toàn theme tokens của Flexfit (sáng & tối). */
+.e3d-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.e3d-head h3 { margin: 0 0 4px; }
+.e3d-head .fine { margin: 0; }
+
+.e3d-drop {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  min-height: 152px; padding: 24px 16px; border-radius: 14px; cursor: pointer; text-align: center;
+  border: 2px dashed var(--line); background: var(--surface-soft, var(--cream)); color: var(--navy);
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.e3d-drop:hover, .e3d-drop.is-over { border-color: var(--brand); background: var(--brand-soft, var(--cream)); }
+.e3d-drop.is-busy { opacity: .65; pointer-events: none; }
+.e3d-drop-ic { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--brand); color: var(--on-solid, #fff); }
+.e3d-drop strong { font-size: 15px; color: var(--navy); }
+.e3d-drop small { font-size: 13px; color: var(--muted); }
+
+.e3d-files-head { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 8px; font-size: 13px; color: var(--muted); }
+.e3d-files-head b { color: var(--navy); }
+
+.e3d-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+.e3d-thumbs.compact { margin-top: 10px; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+.e3d-thumb {
+  position: relative; margin: 0; border-radius: 10px; overflow: hidden;
+  border: 1px solid var(--line); background: var(--paper); display: flex; flex-direction: column;
+}
+.e3d-thumb img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.e3d-thumb figcaption {
+  padding: 5px 7px; font-size: 11.5px; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.e3d-pdf-badge {
+  width: 100%; aspect-ratio: 4 / 3; display: grid; place-items: center;
+  font-weight: 700; font-size: 14px; color: var(--brand-ink, var(--brand)); background: var(--surface-soft, var(--cream));
+}
+.e3d-pdf-tag {
+  position: absolute; top: 5px; left: 5px; padding: 2px 6px; border-radius: 6px;
+  background: var(--brand); color: var(--on-solid, #fff); font-size: 10.5px; font-weight: 600; line-height: 1.3;
+}
+.e3d-rm {
+  position: absolute; top: 5px; right: 5px; width: 24px; height: 24px; padding: 0; border-radius: 50%;
+  border: 1px solid var(--line); background: var(--paper); color: var(--navy); font-size: 12px; line-height: 1;
+  display: grid; place-items: center; cursor: pointer;
+}
+.e3d-rm:hover { background: var(--brand); color: var(--on-solid, #fff); border-color: var(--brand); }
+
+.e3d-scopes-wrap { margin-top: 16px; }
+.e3d-field-label { display: block; font-size: 13px; font-weight: 600; color: var(--navy); margin-bottom: 8px; }
+.e3d-scopes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 640px) { .e3d-scopes { grid-template-columns: 1fr; } }
+
+.e3d-extra { margin-top: 16px; }
+.e3d-extra label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--navy); }
+.e3d-extra input {
+  width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--paper); color: var(--navy); font: inherit; font-weight: 400;
+}
+.e3d-extra input::placeholder { color: var(--muted); opacity: 1; }
+
+.e3d-err { margin: 12px 0 0; }
+
+.e3d-loading {
+  margin-top: 16px; padding: 14px 16px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--surface-soft, var(--cream));
+  display: flex; align-items: center; gap: 12px;
+}
+.e3d-loading b { display: block; color: var(--navy); font-size: 14px; }
+.e3d-loading small { color: var(--muted); font-size: 12.5px; }
+.e3d-spin {
+  width: 22px; height: 22px; border-radius: 50%; flex: 0 0 auto;
+  border: 2.5px solid var(--line); border-top-color: var(--brand);
+  animation: e3d-rot .8s linear infinite;
+}
+@keyframes e3d-rot { to { transform: rotate(360deg); } }
+
+.e3d-cta-row { margin-top: 16px; display: flex; justify-content: flex-end; }
+.e3d-go { min-height: 44px; padding: 0 20px; }
+
+.e3d-tips h4 { margin: 0 0 8px; font-size: 14px; color: var(--navy); }
+.e3d-tips ul { margin: 0; padding-left: 18px; display: grid; gap: 5px; }
+
+.e3d-total { grid-template-columns: 1fr; }
+.e3d-total .tot-main { max-width: none; }
+.e3d-summary { margin: 6px 0 2px; font-size: 14px; line-height: 1.5; color: var(--navy); overflow-wrap: anywhere; }
+.e3d-warns { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 6px; line-height: 1.5; overflow-wrap: anywhere; }
+
+.e3d-src-docs summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
+.e3d-spec { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.e3d-tbl .bmeta { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; }
+.e3d-price-col { white-space: nowrap; text-align: right; }
+.e3d-del {
+  margin-left: 6px; width: 22px; height: 22px; padding: 0; border-radius: 50%;
+  border: 1px solid transparent; background: transparent; color: var(--muted);
+  font-size: 11px; cursor: pointer; vertical-align: middle;
+}
+.e3d-del:hover { border-color: var(--line); background: var(--surface-soft, var(--cream)); color: var(--navy); }
+
+.e3d-add-box { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.e3d-add-box summary { cursor: pointer; font-weight: 600; font-size: 14px; color: var(--brand-ink, var(--brand)); }
+.e3d-add-form {
+  margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px; align-items: end;
+}
+.e3d-add-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.e3d-add-form select, .e3d-add-form input {
+  padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--paper); color: var(--navy); font: inherit; font-size: 13.5px;
+}
+.e3d-add-form button { justify-self: start; min-height: 38px; }
+
+@media (max-width: 640px) {
+  .e3d-cta-row { justify-content: stretch; }
+  .e3d-go { width: 100%; }
+}

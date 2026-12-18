@@ -13,6 +13,7 @@ export const MODULES = [
   { id: 'budget', label: 'Ước tính chi phí' },
   { id: 'experts', label: 'Gửi nhu cầu cho Flexfit', lead: 'pro' },
   { id: 'tryon', label: 'Sản phẩm & thử đồ', ai: true, lead: 'supplier' },
+  { id: 'estimate3d', label: 'Tính giá sơ bộ từ 3D (AI)', ai: true },
   { id: 'boq', label: 'Bóc tách & báo giá (AI)', ai: true, lead: 'supplier' },
   { id: 'combo', label: 'Combo trọn gói (cột trên trang chủ)', ai: true, lead: 'supplier', soft: true, defaultOn: false, partnerLabel: 'Combo trọn gói' },
   { id: 'chat', label: 'Trợ lý chat AI (tắt: ẩn khung chat, vào thẳng công cụ)', ai: true },
@@ -37,11 +38,12 @@ export const FALLBACK = {
   render: ['budget', 'experts', 'tryon'],
   budget: ['experts', 'tryon', 'boq'],
   experts: ['boq', 'tryon', 'combo'],
-  tryon: ['boq', 'experts', 'combo'],
+  tryon: ['estimate3d', 'boq', 'experts', 'combo'],
+  estimate3d: ['budget', 'experts', 'tryon'],
   boq: ['experts', 'tryon', 'combo'],
   combo: ['tryon', 'experts', 'boq'],
 };
-const FLOW_ORDER = ['space', 'style', 'render', 'budget', 'experts', 'tryon', 'boq', 'combo'];
+const FLOW_ORDER = ['space', 'style', 'render', 'budget', 'experts', 'tryon', 'estimate3d', 'boq', 'combo'];
 
 // id đang bật → giữ nguyên; tắt → module thay thế đang bật (không trùng exclude), hoặc null.
 // isOn(id) → boolean. exclude: các id không được chọn (vd. chính bước khách đang đứng).

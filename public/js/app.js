@@ -9,10 +9,11 @@ import * as AI from './copilot-ai.js';
 import { esc, btn, attr, when, hydrateFiles, tag, icon, img, brandLogo } from './ui.js?v=20261217-budget2';
 import { FLOWS, MILESTONES, px, NEED_TAGS, NEED_PHOTOS } from './data.js';
 import { appliedArea, budgetCompute, spaceAnalysis, stylePortrait, hashOf } from './engines.js';
-import * as Home from './flows/home.js?v=20261217-merged1';
+import * as Home from './flows/home.js?v=20261218-dossier1';
 import * as Space from './flows/space.js?v=20261215-space-library-no-description1';
 import * as Style from './flows/style.js?v=20261218-rooms1';
 import * as Budget from './flows/budget.js?v=20261218-budget4';
+import * as Estimate3D from './flows/estimate3d.js?v=20261218-e3d5';
 import * as Tryon from './flows/tryon.js?v=20261218-compose1';
 import * as Render from './flows/render.js?v=20261218-names1';
 import * as Rooms from './flows/rooms.js';
@@ -30,10 +31,10 @@ import * as Admin from './admin.js';
 import * as Claim from './claim.js';
 import * as Gate from './gate.js';
 import { knownPhone } from './contact-form.js';
-import { paintWait } from './wait.js';
+import { paintWait } from './wait.js?v=20261218-e3d6';
 import { enterThroughDoor } from './entry-door.js';
 import * as Welcome from './welcome.js';
-import * as Share from './share.js';
+import * as Share from './share.js?v=20261218-dossier4';
 import * as Help from './help.js';
 import { open as openGallery } from './zoom.js?v=20261217-photos1';
 import * as Cloud from './cloud-sync.js';
@@ -80,7 +81,7 @@ function mountFlexfitWorks(ws) {
     show(el);
   }, 5000);
 }
-const FLOW_VIEWS = { space: Space, style: Style, render: Render, budget: Budget, tryon: Tryon, boq: Boq };
+const FLOW_VIEWS = { space: Space, style: Style, render: Render, budget: Budget, estimate3d: Estimate3D, tryon: Tryon, boq: Boq };
 
 // ---------- Khung trang ----------
 function renderTop() {
@@ -141,7 +142,10 @@ function renderJourney() {
   <h4 class="jp-sec">Đã có</h4>
   ${have.length ? `<ul class="jp-list have">${have.map((m) => row(m, flowOf(m).name || m.label)).join('')}</ul>` : '<p class="fine jp-empty">Chưa có gì. Chọn một việc bên dưới để bắt đầu.</p>'}
   ${more.length ? `<h4 class="jp-sec">Có thể làm thêm</h4><ul class="jp-list">${more.map((m) => row(m, m.label)).join('')}</ul>` : ''}
-  <p class="jp-foot"><a href="#/home">Xem đầy đủ: thông tin nhà, tài liệu →</a></p>`;
+  <div class="jp-foot">
+    <a href="#/home">Xem đầy đủ: thông tin nhà, tài liệu →</a>
+    <button type="button" class="share-btn jp-share" data-ui="shareDossier" aria-label="Chia sẻ hồ sơ nhà" title="Tạo link chia sẻ tổng thể mặt bằng, phong cách, 3D sơ bộ và dự toán">${icon('share')}<span>Chia sẻ hồ sơ</span></button>
+  </div>`;
 }
 
 // Markdown tối thiểu cho câu trả lời AI: **đậm**, *nghiêng*, dòng bắt đầu bằng “- ” thành gạch đầu dòng. Luôn escape trước.
@@ -435,7 +439,7 @@ function renderWelcome(force) {
 function renderWait() {
   const run = (S.home().jobs || []).filter((j) => j.state === 'running');
   // Tác vụ nền (remoteId) vẫn giữ popup tới khi xong — trước đây bị ẩn ngay khi tạo tác vụ nên popup chỉ lóe lên rồi tắt.
-  paintWait(Render.isBusy() || run.some((j) => j.kind === 'render') ? 'render' : run.some((j) => j.kind === 'space') ? 'space' : run.some((j) => j.kind === 'boq' && (j.remoteId || /^AI/.test(j.label))) ? 'boq' : null);
+  paintWait(Render.isBusy() || run.some((j) => j.kind === 'render') ? 'render' : S.ui.e3dBusy ? 'estimate3d' : run.some((j) => j.kind === 'space') ? 'space' : run.some((j) => j.kind === 'boq' && (j.remoteId || /^AI/.test(j.label))) ? 'boq' : null, S.ui.e3dBusy ? S.ui.e3dProgress : '');
 }
 
 // ---------- Copilot ----------
@@ -703,6 +707,7 @@ const UI = {
     if (await Dir.loadProductDetail(id) && $('#dlg').open && $('#dlg').dataset.product === id) dialog(Dir.productDialog(id));
   },
   async share(el) { const html = await Share.share(el); if (html) dialog(html); },
+  async shareDossier(el) { const html = await Share.shareDossier(el); if (S.ui.journeyOpen) { S.ui.journeyOpen = false; renderJourney(); renderTop(); } if (html) dialog(html); },
   shareNative() { Share.native(); },
   shareCopy(el) { Share.copy(el); },
   shareFb(el) { window.open(el.href, '_blank', 'noopener,width=640,height=560'); Share.opened('facebook'); },

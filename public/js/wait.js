@@ -43,13 +43,27 @@ const boq = `<div class="wt-ex wt-boq">
   <ul class="wt-list">${BOQ.map(([f, n, q, s]) => `<li><img src="${P}${f}.jpg" alt=""><span><b>${n}</b><small>${s}</small></span><em>${q}</em></li>`).join('')}</ul>
 </div>`;
 
-const EX = { space, render, boq };
+const E3D = [
+  ['assets/flexfit-style-projects/modern.webp', 'Tủ bếp trên + dưới, mặt đá', '3,6 md', '~42 tr'],
+  ['assets/flexfit-style-projects/japandi.webp', 'Tủ áo kịch trần', '5,8 m²', '~22 tr'],
+  ['assets/flexfit-style-projects/minimalism.webp', 'Sofa + bàn trà', '1 bộ', '~11 tr'],
+  ['assets/flexfit-style-projects/scandinavian.webp', 'Vách ốp trang trí sau TV', '5 m²', '~6 tr'],
+  ['assets/flexfit-style-projects/modern-luxury.webp', 'Bộ bàn ăn + ghế', '1 bộ', '~9 tr'],
+  ['assets/flexfit-style-projects/wabi-sabi.webp', 'Rèm cửa 2 lớp', '3 bộ', '~11 tr'],
+];
+const estimate3d = `<div class="wt-ex wt-boq">
+  <img class="wt-src" src="assets/flexfit-style-projects/modern.webp" alt="">
+  <ul class="wt-list">${E3D.map(([f, n, q, p]) => `<li><img src="${f}" alt=""><span><b>${n}</b><small>${q}</small></span><em>${p}</em></li>`).join('')}</ul>
+</div>`;
+
+const EX = { space, render, boq, estimate3d };
 let shown = null, hidden = null, timer = null, t0 = 0;
 // Các bước theo thời gian ước lượng (giây) — chữ ngắn; quá 2 lần tổng thời gian thì báo “lâu hơn thường lệ”.
 const STEPS = {
   space: [['Đọc bản vẽ', 10], ['Tìm điểm cần lưu ý', 15], ['Lên 3 phương án', 15]],
   render: [['Đọc bản vẽ', 15], ['Dựng mặt bằng 3D', 30], ['Vẽ 4 góc phòng', 25]],
   boq: [['Đọc bản vẽ', 15], ['Tách hạng mục', 20], ['Tìm mẫu phù hợp', 15]],
+  estimate3d: [['Chuẩn bị bản vẽ 3D', 10], ['Bóc tách hạng mục từng phòng', 25], ['Áp đơn giá Flexfit & tổng hợp', 15]],
 };
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 function tick(el, k) {
@@ -64,13 +78,19 @@ function tick(el, k) {
     : `Khoảng ${total >= 60 ? Math.round(total / 60) + ' phút' : total + ' giây'} · đã ${mmss(sec)}`;
 }
 
-// kind: 'space' | 'render' | 'boq' | null
-export function paintWait(kind) {
+// kind: 'space' | 'render' | 'boq' | 'estimate3d' | null
+export function paintWait(kind, detail = '') {
   let el = document.getElementById('wait');
   if (!el) { el = document.createElement('div'); el.id = 'wait'; document.body.appendChild(el); el.addEventListener('click', (e) => { if (e.target.closest('[data-wait-retry]')) { location.reload(); return; } if (e.target.closest('[data-wait-close]')) { clearInterval(timer); hidden = shown; shown = null; anim?.destroy(); anim = null; el.className = ''; el.innerHTML = ''; } }); }
   if (kind !== hidden) hidden = null;
   const k = kind && kind !== hidden ? kind : null;
-  if (k === shown) return;
+  if (k === shown) {
+    if (k && detail) {
+      const sub = el.querySelector('.wt-detail');
+      if (sub && sub.textContent !== detail) sub.textContent = detail;
+    }
+    return;
+  }
   shown = k;
   anim?.destroy(); anim = null; clearInterval(timer);
   if (!k) { el.className = ''; el.innerHTML = ''; return; }
@@ -78,9 +98,10 @@ export function paintWait(kind) {
   el.className = 'wait-on';
   el.innerHTML = `<div class="wt-box" role="status" aria-live="polite">
     <button class="ghost wt-x" data-wait-close aria-label="Ẩn">✕</button>
-    <div class="wt-left">${stage}<p class="wt-msg">AI đang làm<span class="wt-dots"><i>.</i><i>.</i><i>.</i></span></p><ol class="wt-steps"></ol><p class="wt-time fine"></p></div>
+    <div class="wt-left">${stage}<p class="wt-msg">AI đang làm<span class="wt-dots"><i>.</i><i>.</i><i>.</i></span></p><p class="wt-detail fine"></p><ol class="wt-steps"></ol><p class="wt-time fine"></p></div>
     <div class="wt-right"><small class="wt-tag">Kết quả mẫu</small>${EX[k]}</div>
   </div>`;
+  if (detail) el.querySelector('.wt-detail').textContent = detail;
   playScene(el.querySelector('.wt-scene'));
   tick(el, k); timer = setInterval(() => tick(el, k), 1000);
 }

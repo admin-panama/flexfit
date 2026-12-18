@@ -151,7 +151,27 @@ try {
   const bathV = (vRes.body.vouchers || []).find((v) => v.isAddon);
   if (bathAddon && bathV) assert.equal(bathV.totalVnd, bathAddon.priceVnd * 2);
 
-  console.log('Standalone HTTP checks passed: branding, Flexfit scoping, disabled features, catalog, local login, lead routing, portal, combo nhapho and restart persistence.');
+  // Chia sẻ tổng thể hồ sơ nhà (kind: 'dossier') gồm mặt bằng, style, 3D sơ bộ, dự toán
+  const shareRes = await guest('/api/v1/shares', {
+    kind: 'dossier',
+    title: 'Hồ sơ nhà: Căn hộ thử nghiệm',
+    description: 'Mặt bằng · Phong cách Japandi · Ảnh 3D · Dự toán ~250 tr',
+    html: '<div class="dossier"><h3>1. Mặt bằng</h3><img src="__SHARE_IMG_0__" alt="3D"></div>',
+    images: ['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='],
+  });
+  assert.equal(shareRes.status, 200, JSON.stringify(shareRes.body));
+  assert.match(shareRes.body.path, /^\/s\/[\w-]+$/);
+  const sharePage = await fetch(base + shareRes.body.path);
+  assert.equal(sharePage.status, 200);
+  const shareHtml = await sharePage.text();
+  assert.ok(shareHtml.includes('Hồ sơ nhà'), 'trang chia sẻ hiển thị nhãn Hồ sơ nhà');
+  assert.ok(shareHtml.includes('/assets/brand/flexfit.webp'), 'trang chia sẻ dùng logo Flexfit');
+  assert.ok(shareHtml.includes(`/api/v1/shares/${shareRes.body.id}/img/0`), 'ảnh đính kèm được thay đúng URL');
+  const shareImg = await fetch(`${base}/api/v1/shares/${shareRes.body.id}/img/0`);
+  assert.equal(shareImg.status, 200);
+  assert.equal(shareImg.headers.get('content-type'), 'image/png');
+
+  console.log('Standalone HTTP checks passed: branding, Flexfit scoping, disabled features, catalog, local login, lead routing, portal, combo nhapho, dossier share and restart persistence.');
 } finally {
   await stop();
   if (path.dirname(dataDir) === os.tmpdir() && path.basename(dataDir).startsWith('flexfit-test-')) fs.rmSync(dataDir, { recursive: true, force: true });

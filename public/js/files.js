@@ -24,9 +24,9 @@ async function tx(mode, fn) {
 export const SHEET = 'sheet';
 const SHEET_MIME = ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel', 'text/csv'];
 export const isSheet = (f) => SHEET_MIME.includes(f.type) || /\.(xlsx|xls|csv)$/i.test(f.name || '');
-export function validate(file, { sheets = false } = {}) {
+export function validate(file, { sheets = false, maxMb = MAX_MB } = {}) {
   if (!ACCEPT.includes(file.type) && !(sheets && isSheet(file))) return `“${file.name}” không phải ${sheets ? 'ảnh, PDF hoặc Excel' : 'JPG, PNG, WEBP hoặc PDF'}.`;
-  if (file.size > MAX_MB * 1024 * 1024) return `“${file.name}” lớn hơn ${MAX_MB} MB.`;
+  if (maxMb > 0 && file.size > maxMb * 1024 * 1024) return `“${file.name}” lớn hơn ${maxMb} MB.`;
   return null;
 }
 export async function putFile(id, blob) { await tx('readwrite', (s) => s.put(blob, id)); }

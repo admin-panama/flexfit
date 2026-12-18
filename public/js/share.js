@@ -4,6 +4,7 @@
 import * as S from './store.js';
 import { esc, attr, icon } from './ui.js';
 import { api, msgOf } from './api.js';
+import { buildDossierSnapshot } from './dossier-share.js?v=20261218-dossier4';
 
 const base = () => location.origin;
 
@@ -87,6 +88,36 @@ export async function share(el) {
     }
     return sheet();
   } finally { el.disabled = false; el.classList.remove('busy'); }
+}
+
+// Chia sẻ tổng thể hồ sơ nhà (Mặt bằng, Phong cách, 3D sơ bộ, Dự toán ngân sách) từ bất kỳ màn nào.
+export async function shareDossier(el) {
+  if (el?.disabled) return null;
+  if (el) { el.disabled = true; el.classList.add('busy'); }
+  try {
+    const snap = await buildDossierSnapshot();
+    if (!snap || snap.empty) {
+      return errBox('Hồ sơ chưa có nội dung để chia sẻ. Bạn hãy hoàn thành ít nhất một mục (Mặt bằng, Phong cách, Ảnh 3D hoặc Dự toán ngân sách) trước nhé.');
+    }
+    const key = 'dossier:' + snap.html.length + ':' + snap.images.map((x) => x.length).join(',') + ':' + snap.html.slice(0, 2000);
+    let url = links.get(key);
+    if (!url) {
+      const r = await api('shares', { method: 'POST', body: { kind: 'dossier', title: snap.title, description: snap.description, html: snap.html, images: snap.images } });
+      if (!r.ok) return errBox(msgOf(r, 'Chưa tạo được link chia sẻ hồ sơ, bạn thử lại nhé.'));
+      url = base() + r.data.path;
+      links.set(key, url);
+    }
+    const title = snap.title || 'Hồ sơ nhà của tôi';
+    last = { url, title, kind: 'dossier', text: `${title}${snap.description ? ' — ' + snap.description : ''}` };
+    S.track('share', 'dossier', { step: 'link' });
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      try { await navigator.share({ title, text: last.text, url }); S.track('share', 'dossier', { step: 'native' }); return null; }
+      catch (e) { if (e.name === 'AbortError') return null; }
+    }
+    return sheet();
+  } finally {
+    if (el) { el.disabled = false; el.classList.remove('busy'); }
+  }
 }
 
 const errBox = (m) => `<div class="share-sheet"><p>${esc(m)}</p><button class="primary" data-ui="close">Đóng</button></div>`;

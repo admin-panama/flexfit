@@ -249,3 +249,21 @@ Admin uses auth/admin/me and auth/admin/logout, separate from customer me and au
 - Removed all customer-facing VAT indicators from the budget estimation module across `public/js/flows/budget.js` (header badge, `Đã gồm:` line, share subtitle), `public/js/engines.js` (`r-partition` assumption), `public/js/actions.js` (save toast and Excel/CSV total row), and `public/js/chat-content.js` (chat budget card).
 - Applied a uniform 20% reduction (`RATE_FACTOR = 0.8`, rounded to 4 decimals) to all budget item unit prices (`it.rateK`) in `public/js/engines.js`, covering `RATE_REF`, `RATE_MARKET`, inline `rates`, and inline `rate` across all three tiers (`Lite`/`Standard`/`Premium`) and both apartment and tiered-house branches.
 - Updated `tests/budget.mjs` and bumped cache keys to `v=20261218-budget4` in `public/js/app.js` and `public/flexfit-template.html`. `npm run build` and full `npm test` passed on `thao-update`.
+
+## 2026-12-18 — Branch `khai-toan-3D`: Tính giá sơ bộ từ 3D module & welcome survey update
+
+- Created branch `khai-toan-3D` from `thao-update`.
+- Added new module `estimate3d` (`Tính giá sơ bộ từ 3D`) in `FLOWS` under `group: 'post'` (`Đã có thiết kế`), registered in `public/js/modules.js`, `public/js/data.js`, `public/js/store.js`, `public/js/cta.js`, `public/js/gate.js`, `config/flexfit.public.json`, and `config/site-modules.public.json`.
+- Updated the Flexfit welcome survey (`public/js/flows/home.js`, `needs.build.choices`) so the first choice under `Thi công` now reads `Mình muốn nhận giá sơ bộ từ bản vẽ 3D` (`Tính giá sơ bộ từ 3D`) instead of `Mình cần chuẩn bị bao nhiêu tiền?`.
+- Built `public/js/estimate3d-rates.js` deriving all 30 standard item unit rates directly from the budget pricing foundation (`RATE_REF`, `RATE_MARKET`, `LEVELS`, and `RATE_FACTOR = 0.8` exported from `engines.js`) across `Lite` / `Standard` / `Premium`.
+- Built backend `server/estimate3d.mjs` and `POST /api/estimate3d/analyze` (wired in `server/api.mjs` and `server.mjs` with `denyFeature` + `requireLogin` trial gate) using Gemini Vision (with OpenAI/Anthropic fallback) to extract room-grouped items, visual quantity estimates, and canonical `rateKey`s from 1–8 3D images or PDFs.
+- Built `public/js/flows/estimate3d.js`, `public/css/estimate3d.css`, and multi-page `pdfToImages()` in `public/js/pdf-image.js`, supporting drag-and-drop upload, PDF page rendering, live 3-tier switching, inline qty editing, item toggles, manual item addition, CSV/Excel export, and Flexfit lead handoff.
+- Added `tests/estimate3d.mjs` to `npm test`. `npm run build` (157 files, 511 assets) and full `npm test` passed on `khai-toan-3D`. Local only, not pushed or deployed.
+
+
+## 2026-12-18 — Share full customer home dossier (`Chia sẻ hồ sơ`)
+
+- Added full-dossier sharing (`kind: 'dossier'`) combining Mặt bằng, Phong cách (Style), Ảnh 3D sơ bộ, and Dự toán ngân sách (with `estimate3d` fallback if `budget` is not yet configured) into a single read-only `/s/<id>` link.
+- Placed the `Chia sẻ hồ sơ` button in two locations: directly beneath `Xem đầy đủ: thông tin nhà, tài liệu →` inside the global `Hồ sơ nhà` popover (`#journey` in `public/js/app.js`), and in the full `Hồ sơ nhà` page header (`#/home` in `public/js/flows/home.js`).
+- Added `public/js/dossier-share.js`, wired `shareDossier()` in `public/js/share.js`, updated `server/v1/share.mjs` (`KINDS.dossier`, `MAX_IMGS = 8`, Flexfit logo & brand color on `/s/<id>`), styled `.jp-foot`, `.jp-share`, and `.dossier-*` in `public/css/app.css`, and bumped cache keys to `v=20261218-dossier1`.
+- Added dossier share HTTP checks to `tests/standalone.mjs`. `npm run build` (158 files, 511 assets) and full `npm test` passed. Local only, not pushed or deployed.

@@ -8,6 +8,7 @@ export const FLOWS = [
   { id: 'render', photo: 19866404, group: 'pre', icon: '◇', title: 'Tạo ảnh 3D nhà tôi', value: 'Xem trước nhà mình', name: 'Ảnh 3D' },
   { id: 'budget', photo: 7509740, group: 'pre', icon: '₫', title: 'Ước tính chi phí', value: 'Cần khoảng bao nhiêu tiền', name: 'Ước tính chi phí' },
   { id: 'experts', photo: 7190868, group: 'pre', icon: '◎', title: 'Liên hệ ngay với Flexfit', value: 'Để nhận tư vấn phù hợp với bạn', name: 'Gửi nhu cầu cho Flexfit' },
+  { id: 'estimate3d', photo: 7509740, group: 'post', icon: '₫', title: 'Tính giá sơ bộ từ 3D', value: 'Tải ảnh hoặc PDF 3D, nhận giá sơ bộ', name: 'Tính giá sơ bộ từ 3D' },
   { id: 'tryon', photo: 5486158, group: 'post', icon: '◧', title: 'Tìm sản phẩm và thử đồ', value: 'Xem đồ trong ảnh phòng bạn', name: 'Sản phẩm & thử đồ' },
   { id: 'boq', photo: 9616959, group: 'post', icon: '☰', title: 'Bóc tách và nhận báo giá', value: 'Gửi bản vẽ, nhận báo giá', name: 'Bóc tách & báo giá' },
 ];
@@ -26,6 +27,7 @@ export const MILESTONES = [
   { id: 'budget', label: 'Ước tính chi phí', flow: 'budget', result: 'Đã lưu ước tính' },
   // Mốc danh bạ (directory-data.js; source là trang gốc): xong khi khách đã chọn cách tìm người làm.
   { id: 'experts', label: 'Gửi nhu cầu cho Flexfit', flow: 'experts', directory: true, source: 'https://happynest.vn/chuyen-gia', result: 'Đã gửi nhu cầu cho Flexfit' },
+  { id: 'estimate3d', label: 'Tính giá sơ bộ từ 3D', flow: 'estimate3d', result: 'Đã lưu giá sơ bộ từ 3D' },
   { id: 'tryon', label: 'Tìm sản phẩm và thử đồ', flow: 'tryon', result: 'Đã xem sản phẩm' },
   { id: 'quote', label: 'Bóc tách và nhận báo giá', flow: 'boq', result: 'Yêu cầu báo giá đã gửi' },
 ];

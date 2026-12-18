@@ -9,6 +9,7 @@ import * as BOQ from './boq.mjs';
 import * as DETECT from './boq-detect.mjs';
 import * as SPACE from './space.mjs';
 import * as RENDER from './render.mjs';
+import * as ESTIMATE3D from './estimate3d.mjs';
 import { refBoard } from './refboard.mjs';
 import { currentPartner, record, ensure as ensureUsage, visitorOf } from './usage.mjs';
 import { one, configured as dbConfigured } from './db.mjs';
@@ -77,6 +78,7 @@ export function status() {
   const enabled = process.env.AI_PROVIDER !== 'off';
   return { ai: !!p, provider: p ? NAMES.get(p) : null, model: p ? p.MODEL : null,
     capabilities: { space: !!p || (enabled && gemini.configured()), boq: !!p || (enabled && DETECT.configured()),
+      estimate3d: !!p || (enabled && gemini.configured()),
       render: enabled && (gemini.configured() || openai.configured()),
       edit: enabled && (gemini.configured() || openai.configured()), sync: dbConfigured(), send: dbConfigured(),limits:{jobsPerHour:30,maxFileMb:15,uploadChunkKb:384},requiresAccount:['sync','boq','edit','send'] } };
 }
@@ -158,6 +160,36 @@ export async function spaceAnalyze(body, ip) {
     if (!used) return r && r.status !== 200 ? r : { status: 502, body: { error: 'parse', message: 'AI trả kết quả không đúng định dạng.' } };
     return { status: 200, body: { ...SPACE.clean(data), model: r.body.model, provider: used === gemini ? 'Gemini' : NAMES.get(used) } };
   } catch (e) { console.error(e); return { status: 500, body: { error: 'server', message: 'Lỗi máy chủ khi phân tích mặt bằng.' } }; }
+}
+
+// POST /api/estimate3d/analyze — AI đọc ảnh phối cảnh 3D / PDF thiết kế → danh mục hạng mục gắn mã đơn giá Flexfit.
+const ESTIMATE3D_MODEL = process.env.ESTIMATE3D_MODEL || 'gemini-3.8-flash';
+const ESTIMATE3D_THINKING = process.env.ESTIMATE3D_THINKING ?? 'low';
+const estimate3dOk = (data) => data && Array.isArray(data.items);
+export async function estimate3dAnalyze(body, ip) {
+  const useGemini = process.env.AI_PROVIDER !== 'off' && gemini.configured();
+  const fallback = provider();
+  if (!useGemini && !fallback) return { status: 503, body: { error: 'config', message: 'AI tính giá từ 3D chưa được cấu hình trên server.' } };
+  if (await limited(ip)) return { status: 429, body: { error: 'rate_limit', message: 'Bạn gửi hơi nhiều yêu cầu trong ít phút, thử lại sau nhé.' } };
+  if (!ESTIMATE3D.validInput(body)) return { status: 400, body: { error: 'bad_files', message: `Cần 1–${ESTIMATE3D.MAX_FILES} tệp ảnh 3D (JPG/PNG/WEBP) hoặc PDF.` } };
+  try {
+    const parts = ESTIMATE3D.userParts(body), started = Date.now();
+    let r = null, data = null, used = null;
+    if (useGemini) {
+      r = await track(await gemini.extract(ESTIMATE3D.SYSTEM, parts, ESTIMATE3D.SCHEMA, 'estimate3d', { model: ESTIMATE3D_MODEL, thinkingLevel: ESTIMATE3D_THINKING, timeoutMs: 75_000 }), { route: 'estimate3d', provider: 'gemini', ip });
+      data = r.status === 200 ? BOQ.parseJson(r.body.text) : null;
+      if (estimate3dOk(data)) used = gemini;
+      else console.error('estimate3d (gemini)', r.status === 200 ? 'JSON không đúng định dạng' : r.body);
+    }
+    if (!used && fallback && Date.now() - started < 85_000) {
+      const b = await withBackup(fallback, async (x) => track(await x.extract(ESTIMATE3D.SYSTEM, parts, ESTIMATE3D.SCHEMA, 'estimate3d'), { route: 'estimate3d', provider: pname(x), ip }));
+      r = b.r;
+      data = r.status === 200 ? BOQ.parseJson(r.body.text) : null;
+      if (estimate3dOk(data)) used = b.used;
+    }
+    if (!used) return r && r.status !== 200 ? r : { status: 502, body: { error: 'parse', message: 'AI trả kết quả chưa đúng định dạng, bạn thử lại nhé.' } };
+    return { status: 200, body: { ...ESTIMATE3D.clean(data, body.scopes), model: r.body.model, provider: used === gemini ? 'Gemini' : NAMES.get(used) } };
+  } catch (e) { console.error(e); return { status: 500, body: { error: 'server', message: 'Lỗi máy chủ khi phân tích bản vẽ 3D.' } }; }
 }
 
 // POST /api/render — 2 ảnh 3D minh họa từ mặt bằng + mọi thông tin khách đã kê:

@@ -299,3 +299,16 @@ Use exact project captions for results and render prompts. Legacy scoring labels
 
 - Removed every customer-facing mention of VAT in the budget module (UI header badge, `Đã gồm:` breakdown, share text, save message, CSV export total row, chat card, and `r-partition` assumption) so the estimate does not state whether VAT is included or excluded.
 - Applied `RATE_FACTOR = 0.8` in `budgetItems()` (`public/js/engines.js`) rather than mutating each rate table independently, guaranteeing an exact 20% reduction across all 4 rate sources (`RATE_REF`, `RATE_MARKET`, inline `rates`, inline `rate`) while keeping the original Flexfit/BENCO reference tables auditable.
+
+## 2026-12-18 — Branch `khai-toan-3D`: 3D preliminary quote module (`estimate3d`)
+
+- Placed `estimate3d` (`Tính giá sơ bộ từ 3D`) in `group: 'post'` (`Đã có thiết kế`) and replaced the `Thi công` welcome choice `Mình cần chuẩn bị bao nhiêu tiền?` with `Mình muốn nhận giá sơ bộ từ bản vẽ 3D` routing to `estimate3d`, while keeping `budget` intact under `Chưa có thiết kế`.
+- Derived all 30 canonical 3D catalog unit rates in `public/js/estimate3d-rates.js` directly from `RATE_REF`, `RATE_MARKET`, `LEVELS`, and `RATE_FACTOR` so `estimate3d` and `budget` always share one pricing source of truth across `Lite` / `Standard` / `Premium`.
+- Added client-side multi-page PDF-to-JPEG rendering (`pdfToImages`, up to 6 pages at 1600px) so large 3D PDFs preview cleanly in the browser and fit within Vercel's 4.5 MB request body limit, while retaining raw PDF fallback.
+
+
+## 2026-12-18 — Full customer dossier share (`dossier`)
+
+- Reused the existing `/api/v1/shares` + `/s/<id>` sandboxed snapshot pipeline instead of introducing a separate public-link mechanism, adding `kind: 'dossier'` and raising `MAX_IMGS` to 8 so both uploaded floor plans and 3D render images fit in one shareable page.
+- Prioritized 3D render images as `images[0]` so Zalo/Facebook `og:image` previews display the 3D visual first, while rendering sections in logical order (Overview → Mặt bằng → Phong cách → Ảnh 3D sơ bộ → Dự toán ngân sách).
+- Placed the button directly under `Xem đầy đủ: thông tin nhà, tài liệu →` in the `#journey` popover (reachable from every screen) and also at the top of `#/home` for consistency. Applied Flexfit brand color (`#0b2b4c`) and Flexfit logo on `/s/<id>` pages.
