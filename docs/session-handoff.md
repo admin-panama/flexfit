@@ -361,3 +361,4 @@ Integrated Flexfit origin/main through 852ec1c with local 57c68df. Retained styl
 2026-12-18: Desktop 3D setup splits the floor plan and 3x3 style picker at 900px workspace width. Mobile and replacement library stay stacked. Build and tests passed.
 2026-12-18: Full-width desktop render setup without enclosing borders, dark task error and retry colors 10.3:1. Build and tests passed.
 2026-12-18: Desktop plan preview spans shared grid rows 2-4, from style tiles to note input. Build and tests passed.
+2026-12-18: Recompute mobile consultation bar after mounting each workspace. Hide for visible same-destination consultation actions including 3D results. Build, tests and mock CTA state checks passed.

@@ -286,6 +286,21 @@ function renderWs() {
   if (r.startsWith('admin')) Admin.mount?.(ws);
   if (r === 'combo' || r.startsWith('combo/')) Combo.mount?.(ws, r);
   hydrateFiles(ws);
+  syncFlexfitCta(ws, r);
+}
+
+// Check the mounted view because a flow can gain a consultation button without changing routes.
+function syncFlexfitCta(ws, r) {
+  const bar = $('#flexfit-mobile-cta');
+  if (!bar) return;
+  bar.hidden = P.partner?.slug !== 'flexfit' || /^(pro|admin|claim|portal|experts|brief)(\/|$)/.test(r)
+    || Array.from(ws.querySelectorAll('button[data-a="ctaPro"], button[data-a="openFlow"], button[data-ui="flexfitNeeds"], a.cb-sub-cta[href="#/experts"]'))
+      .some(el => {
+        if (el.disabled || !el.getClientRects().length) return false;
+        if (el.dataset.a !== 'openFlow') return true;
+        try { return JSON.parse(el.dataset.args || '{}').flow === 'experts'; }
+        catch { return false; }
+      });
 }
 const DIRS = Object.fromEntries(MILESTONES.filter((m) => m.directory).map((m) => [m.flow, m]));
 // Ở bước Tìm người làm: tải bản tóm tắt nhu cầu để gửi KTS và nhắc phần còn thiếu, ngay lúc khách sắp liên hệ.
@@ -364,8 +379,6 @@ function renderTabs() {
     ${P.noChat ? '' : item('Trò chuyện', 'chat', S.ui.mobileTab === 'chat', 'tab')}
     ${item('Đang làm', 'space', S.ui.mobileTab === 'ws' && work, 'mobileWork', S.ui.unseen ? `<b>${S.ui.unseen}</b>` : '')}
     ${item('Hồ sơ', 'user', S.ui.mobileTab === 'ws' && r === 'home', 'mobileProfile')}`;
-  const flexfitCta = $('#flexfit-mobile-cta');
-  if (flexfitCta) flexfitCta.hidden = P.partner?.slug !== 'flexfit' || /^(pro|admin|claim|portal|experts|brief)(\/|$)/.test(r);
   document.body.dataset.tab = S.ui.mobileTab;
   document.body.classList.toggle('chat-collapsed', S.ui.chatCollapsed);
 }
