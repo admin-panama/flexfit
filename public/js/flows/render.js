@@ -7,7 +7,8 @@ import { on as moduleOn } from '../partner.js';
 import { A, run, spaceFacts, spaceFile, hasPlan } from '../actions.js';
 import { planPick, library, viewPlan } from './space.js';
 import { needLogin, sessionLost, trialOk, useTrial } from '../gate.js';
-import { STYLES, STYLE_EN, STYLE_DETAIL, INSPIRATION, px } from '../data.js';
+import { renderStyles, renderStyleFields, renderPhotos } from '../render-styles.js';
+import { INSPIRATION, px } from '../data.js';
 import { loggedIn, ensureSession } from '../api.js';
 import { appliedArea } from '../engines.js';
 import { putFile } from '../files.js';
@@ -48,10 +49,7 @@ export function renderInput(h = S.home()) {
   const planRooms = read && Array.isArray(read.rooms) ? read.rooms.map(({ name, kind, area_m2, x, y, furniture }) => ({ name, kind, area_m2, x, y, ...(Array.isArray(furniture) ? { furniture } : {}) })) : [];
   const val = (x) => (x == null || x === '' ? '' : Array.isArray(x) ? x.join(', ') : String(x));
   return {
-    room: 'Toàn nhà', rooms: [], note: r.note || '', style, styleDesc: STYLES[style]?.desc || '',
-    styleEn: STYLE_EN[style] || '',
-    styleDetail: STYLE_DETAIL[style] ? [STYLE_DETAIL[style].lines && `lines: ${STYLE_DETAIL[style].lines}`, STYLE_DETAIL[style].decor && `decor: ${STYLE_DETAIL[style].decor}`, STYLE_DETAIL[style].light && `lighting: ${STYLE_DETAIL[style].light}`].filter(Boolean).join('; ') : '',
-    colors: st?.colors || STYLES[style]?.colors || [], materials: st?.materials || STYLES[style]?.materials || [],
+    room: 'Toàn nhà', rooms: [], note: r.note || '', ...renderStyleFields(h.facts.stylePrimary?.value, st),
     layout: sp ? `${sp.optionName}${sp.option_detail?.summary ? ' — ' + sp.option_detail.summary : ''}` : '',
     planRooms,
     layoutChanges: (sp?.option_detail?.changes || []).map((c) => [c.room, c.change].filter(Boolean).join(': ')).filter(Boolean),
@@ -112,7 +110,7 @@ A.renderGenerate = async (_, via) => {
   } catch (e) {
     // Không có model tạo ảnh → lưu bộ ảnh tham khảo đúng phong cách để khách vẫn có cái để xem và phản hồi.
     if (['config', 'auth', 404, 503].includes(e.code) && input.style) {
-      S.mutate('Xem ảnh tham khảo phong cách', { via, target: input.room, homeId: h.id }, (hh) => S.saveResult('render', { ai: false, photos: (STYLES[input.style]?.photos || []), ...input }, `${input.room} · ảnh tham khảo ${input.style}`, { home: hh }));
+      S.mutate('Xem ảnh tham khảo phong cách', { via, target: input.room, homeId: h.id }, (hh) => S.saveResult('render', { ai: false, photos: renderPhotos(input.style), ...input }, `${input.room} · ảnh tham khảo ${input.style}`, { home: hh }));
       S.ui.renderMsg = null;
       return {};
     }
@@ -123,15 +121,16 @@ A.renderGenerate = async (_, via) => {
 
 // Chọn phong cách ngay trong bước 3D → lưu vào hồ sơ rồi tạo ảnh luôn.
 A.renderStyle = ({ style }, via) => {
-  if (!STYLES[style]) return {};
-  S.mutate('Chọn phong cách', { via, target: style }, (hh) => S.setFact('stylePrimary', style, 'user', { confidence: 1 }, hh));
+  const project = renderStyles.find(p => p.caption === style);
+  if (!project) return {};
+  S.mutate('Chọn phong cách', { via, target: style }, (hh) => S.setFact('stylePrimary', project.primary, 'user', { confidence: 1 }, hh));
   S.ui.renderNeedStyle = false;
   // Đã có ảnh 3D → chỉ đổi phong cách, khách bấm “Tạo lại” khi muốn (không tự tốn thêm lượt AI).
   if (S.latest('render')) { S.touch(); return {}; }
   return run('renderGenerate', {}, via);
 };
 const styleStrip = (cur) => `<div class="render-styles"><b>${cur ? 'Phong cách' : 'Chọn phong cách để dựng 3D'}</b>
-  <div class="style-strip">${Object.keys(STYLES).map((k) => { const p = STYLES[k].photos?.[0]; return `<button class="style-pick${k === cur ? ' on' : ''}" aria-pressed="${k === cur}" data-a="renderStyle" data-args="${attr({ style: k })}">${p ? img(photoSrc(p), k) : ''}<span>${esc(k)}</span></button>`; }).join('')}</div>
+  <div class="style-strip">${renderStyles.map(({ caption: k, file }) => { return `<button class="style-pick${k === cur ? ' on' : ''}" aria-pressed="${k === cur}" data-a="renderStyle" data-args="${attr({ style: k })}">${img(file, k)}<span>${esc(k)}</span></button>`; }).join('')}</div>
   ${moduleOn('style') ? '<a class="fine" href="#/style">Chưa biết gu? Làm quiz 1 phút</a>' : ''}</div>`;
 
 // Khách bấm “Để sau” ở hộp đăng nhập khi tạo ảnh 3D: không để im lặng — hiện ngay bộ ảnh tham khảo đúng phong cách,
@@ -140,7 +139,7 @@ A.renderPreview = () => {
   const h = S.home(), input = renderInput(h);
   if (!input.style) return { msg: 'Chọn phong cách trước nhé.' };
   if (S.latest('render', h)) { S.touch(); return {}; }
-  S.mutate('Xem ảnh tham khảo phong cách', { target: input.room, homeId: h.id }, (hh) => S.saveResult('render', { ai: false, preview: true, photos: (STYLES[input.style]?.photos || []), ...input }, `${input.room} · ảnh tham khảo ${input.style}`, { home: hh }));
+  S.mutate('Xem ảnh tham khảo phong cách', { target: input.room, homeId: h.id }, (hh) => S.saveResult('render', { ai: false, preview: true, photos: renderPhotos(input.style), ...input }, `${input.room} · ảnh tham khảo ${input.style}`, { home: hh }));
   return {};
 };
 
@@ -172,7 +171,7 @@ export function render(h) {
 
 // Chưa có mặt bằng: không cho tạo 3D. Có 2 lối: tải/chọn mặt bằng, hoặc nhờ KTS (CTA chính). Kèm ảnh tham khảo phong cách (miễn phí).
 function needPlan(h, input) {
-  const photos = input.style ? (STYLES[input.style]?.photos || []).slice(0, 4) : [];
+  const photos = input.style ? renderPhotos(input.style).slice(0, 4) : [];
   return `<div class="card render-need" data-pick>
     <h3>Cần mặt bằng để dựng 3D</h3>
     <div class="row">${planPick()}${btn(S.ui.renderLib ? 'Ẩn mặt bằng có sẵn' : 'Chọn mặt bằng có sẵn', 'renderPickLibrary', {}, 'ghost')}</div>

@@ -357,3 +357,4 @@ Integrated Flexfit origin/main through 852ec1c with local 57c68df. Retained styl
 
 - Ported upstream `JEGA-Living-Production` commits `84f57eb`, `17baf64`, `2942c1d`, and `5d1cc8a` into Flexfit standalone (`public/js/combo-rules.js`, `public/css/combo.css`, `public/js/flows/combo.js`, `server/v1/core.mjs`, `server/v1/combo.mjs`) and bumped cache keys to `v=20261217-nhapho1`.
 - Added end-to-end `nhapho` combo and voucher pricing checks to `tests/standalone.mjs`. Verified UTF-8 integrity, `npm.cmd run build` (149 files, 511 assets), and full `npm.cmd test` (21 partner tests, style scoring, 3 budget tests, standalone HTTP checks).
+2026-12-18: 3D picker uses nine FLEXFIT_PROJECTS and render-styles.js for prompt and preview. Shared facts keep quiz keys. Build and npm test passed.

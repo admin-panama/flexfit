@@ -215,3 +215,11 @@
   .feeling-option .qcard.photo span { padding:8px; min-height:56px }
 
 }
+
+.render-styles .style-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.render-styles .style-pick { grid-template-rows: auto 1fr; min-width: 0; }
+.render-styles .style-pick img { aspect-ratio: 5 / 4; height: auto; object-fit: contain; }
+.render-styles .style-pick span { align-self: center; overflow-wrap: anywhere; }
+@container ws (min-width: 1100px) {
+  .render-styles .style-strip { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+}

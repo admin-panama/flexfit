@@ -27,3 +27,17 @@ const threeDistinct = styleScore({ photos: [
 assert.ok(Math.max(...Object.values(threeDistinct.scores)) <= STYLE_SCORE_WEIGHTS.projects);
 assert.ok(oneProject.why['Hiện đại'].some((x) => x.includes('hiện đại')));
 console.log('✓ Style scoring balances feeling, Flexfit projects and palette; multiple photos are averaged.');
+
+import { renderStyles, renderStyleFields, renderPhotos } from '../public/js/render-styles.js';
+import { existsSync } from 'node:fs';
+assert.equal(new Set(renderStyles.map(p => p.primary)).size, 9);
+for (const project of renderStyles) {
+  assert.ok(project.primary && existsSync('public/' + project.file));
+  const fields = renderStyleFields(project.primary, { primary: 'unrelated', colors: ['old'] });
+  assert.equal(fields.style, project.caption);
+  assert.ok(fields.styleEn && fields.styleDesc && fields.materials.length && fields.colors.length);
+  assert.ok(!fields.colors.includes('old'));
+  assert.deepEqual(renderPhotos(fields.style), [project.id]);
+  assert.equal(renderStyleFields(null, { primary: project.primary }).style, project.caption);
+}
+assert.equal(renderStyleFields(null, null).style, '');
