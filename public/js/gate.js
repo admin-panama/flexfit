@@ -13,12 +13,13 @@ export const GATE_TEXT = {
   tryon: 'Lưu đồ bạn thử vào hồ sơ nhà bạn',
   collection: 'Lưu ảnh thử combo vào hồ sơ nhà bạn',
   boq: 'Lưu bảng bóc tách vào hồ sơ nhà bạn',
+  estimate3d: 'Lưu bảng tính giá sơ bộ từ 3D vào hồ sơ nhà bạn',
   connect: 'Để Flexfit liên hệ với bạn',
   unlock: 'Đăng nhập để mở tất cả tính năng',
 };
 
 // Loại việc bị chặn → công cụ (để đo phễu theo công cụ).
-export const GATE_FLOW = { space: 'space', render: 'render', tryon: 'tryon', collection: 'combo', boq: 'boq', quote: 'boq', connect: 'experts', unlock: 'account' };
+export const GATE_FLOW = { space: 'space', render: 'render', tryon: 'tryon', collection: 'combo', boq: 'boq', estimate3d: 'estimate3d', quote: 'boq', connect: 'experts', unlock: 'account' };
 let opener = null;
 export const setOpener = (fn) => { opener = fn; };
 
@@ -93,7 +94,7 @@ export const pending = () => !!S.ui.gate;
 
 // Dùng thử: khách mới (chưa đăng nhập, chưa dùng lượt nào) được 1 lượt AI ở tư vấn mặt bằng HOẶC thử đồ HOẶC ảnh 3D.
 // Máy chủ vẫn kiểm tra lại (1 lượt / tài khoản khách, giới hạn theo IP); hết lượt thì hiện hộp đăng nhập như cũ.
-const TRIAL_KINDS = ['space', 'tryon', 'render', 'collection'];
+const TRIAL_KINDS = ['space', 'tryon', 'render', 'collection', 'estimate3d'];
 export const trialOk = (kind) => TRIAL_KINDS.includes(kind) && net.available && !loggedIn() && !S.db.trialUsed;
 export function useTrial(kind) { S.db.trialUsed = kind; S.persist(); }
 export const clear = () => { S.ui.gate = null; dropPending(); };

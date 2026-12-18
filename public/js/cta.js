@@ -26,14 +26,15 @@ const NEXT = {
   renderNoPlan: () => ({ pro: 'architect', title: 'Nhờ Flexfit đo và vẽ mặt bằng', free: ['budget', 'Ước tính chi phí'] }),
   render: () => ({ pro: 'architect', title: 'Nhờ Flexfit tư vấn thiết kế', free: ['budget', 'Ước tính chi phí'] }),
   budget: () => ({ pro: 'contractor', title: 'Nhận báo giá từ Flexfit', free: ['tryon', 'Chọn đồ, vật liệu'] }),
+  estimate3d: () => ({ pro: 'contractor', title: 'Nhận báo giá chi tiết từ Flexfit', free: ['tryon', 'Chọn đồ, vật liệu'] }),
   experts: () => ({ pro: 'supplier', title: 'Nhận báo giá vật liệu, đồ nội thất', free: ['boq', 'Gửi bản vẽ để bóc tách'] }),
   boq: () => ({ pro: 'contractor', title: 'Liên hệ Flexfit để thi công', free: ['tryon', 'Chọn thêm đồ'] }),
 };
 
 // Bước đang đứng của mỗi điểm gọi (không gợi ý quay lại chính nó).
-const HERE = { space: 'space', spaceRenovate: 'space', style: 'style', renderNoPlan: 'render', render: 'render', budget: 'budget', experts: 'experts', boq: 'boq' };
+const HERE = { space: 'space', spaceRenovate: 'space', style: 'style', renderNoPlan: 'render', render: 'render', budget: 'budget', estimate3d: 'estimate3d', experts: 'experts', boq: 'boq' };
 // Nhãn khi bước kế tiếp gốc đang tắt và phải thay bằng module khác.
-const FREE_LABEL = { space: 'Tư vấn mặt bằng', style: 'Chọn phong cách', render: 'Xem 3D nhà tôi', budget: 'Ước tính chi phí', experts: 'Gửi nhu cầu cho Flexfit', tryon: 'Chọn đồ, vật liệu', boq: 'Gửi bản vẽ để bóc tách', combo: 'Xem combo nội thất trọn gói' };
+const FREE_LABEL = { space: 'Tư vấn mặt bằng', style: 'Chọn phong cách', render: 'Xem 3D nhà tôi', budget: 'Ước tính chi phí', estimate3d: 'Tính giá sơ bộ từ 3D', experts: 'Gửi nhu cầu cho Flexfit', tryon: 'Chọn đồ, vật liệu', boq: 'Gửi bản vẽ để bóc tách', combo: 'Xem combo nội thất trọn gói' };
 const SUPPLIER_TITLE = 'Nhận báo giá vật liệu, đồ nội thất';
 
 export function nextStep(from, h = S.home()) {
@@ -69,5 +70,5 @@ export function nextStep(from, h = S.home()) {
 }
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 // Ảnh cho thẻ bước kế tiếp (đúng chủ đề bước đó).
-const FREE_PHOTO = { style: 'assets/welcome/style.jpg', space: 'assets/welcome/plan.jpg', budget: 'assets/welcome/budget.jpg', tryon: 'assets/welcome/tryon.jpg', render: px(36887747), boq: px(5486158),
+const FREE_PHOTO = { style: 'assets/welcome/style.jpg', space: 'assets/welcome/plan.jpg', budget: 'assets/welcome/budget.jpg', estimate3d: 'assets/welcome/budget.jpg', tryon: 'assets/welcome/tryon.jpg', render: px(36887747), boq: px(5486158),
   experts: px(7190868), combo: 'assets/combo-thumbs/collections/moho-1052215152.webp' };

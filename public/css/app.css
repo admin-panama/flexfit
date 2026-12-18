@@ -5357,7 +5357,9 @@ dialog:has(.exp-head) { width: min(720px, 94vw); }
 @media (max-width: 480px) {
   .journey-btn .jlabel { display: none; }
 }
-.jp-foot { margin: var(--space-3) 0 0; font-size: 13px; }
+.jp-foot { margin: var(--space-3) 0 0; font-size: 13px; display: flex; flex-direction: column; gap: 10px; }
+.jp-share { width: 100%; justify-content: center; }
+.home-head { align-items: flex-start; gap: 12px; flex-wrap: wrap; }
 
 /* ---------- Pro: hồ sơ của tôi (form + xem trước thẻ khách thấy) ---------- */
 .pf-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--space-4); align-items: start; margin-top: var(--space-3); }
@@ -5746,11 +5748,64 @@ body:has(.tryon-embed.full) { overflow: hidden; }
 .share-btn .ui-icon { width: 18px; height: 18px; }
 .share-btn.busy { cursor: progress; }
 .share-sheet { position: relative; display: grid; gap: var(--space-4); max-width: 420px; margin: 0 auto; }
-.share-link { width: 100%; font-size: var(--text-base); padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--cream); }
+.share-link { width: 100%; font-size: var(--text-base); padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--cream); color: var(--navy); }
 .share-acts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
 .share-acts > * { display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
 .share-acts .ui-icon { width: 18px; height: 18px; }
-.share-x { position: absolute; top: 6px; right: 6px; background: rgba(255,255,255,.9); }
+.share-x { position: absolute; top: 6px; right: 6px; background: var(--surface-soft); color: var(--navy); }
+
+/* ---------- Trang chia sẻ tổng thể Hồ sơ nhà (/s/<id>) ---------- */
+.dossier { display: grid; gap: 16px; }
+.dossier .card { margin: 0; padding: 20px; border-radius: 16px; }
+.dossier-hero h2 { margin: 4px 0 12px; font-size: 24px; line-height: 1.25; }
+.dossier-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.dossier-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--cream); color: var(--muted); border: 1px solid var(--line); }
+.dossier-pill.ok { background: var(--brand-soft); color: var(--brand-ink); border-color: var(--brand); }
+.dossier-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 16px; margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.dossier-facts dt { font-size: 12px; color: var(--muted); margin: 0; }
+.dossier-facts dd { font-size: 14px; font-weight: 600; margin: 2px 0 0; color: var(--navy); }
+.dossier-needs { margin-top: 14px; }
+.dossier-needs small { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.dossier-sec h3 { margin: 0 0 12px; font-size: 18px; }
+.dossier-sec h4 { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 18px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font-size: 13px; letter-spacing: .04em; color: var(--muted); }
+.dossier-sec h4 small { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 700; color: var(--brand-ink); white-space: nowrap; }
+.dossier-sub { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.dossier-style-head h2 { margin: 0 0 6px; font-size: 22px; }
+.dossier-style-head h2 span { font-weight: 500; color: var(--muted); font-size: 16px; }
+.dossier-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 12px 0; }
+.dossier-fig { margin: 0; }
+.dossier-fig figcaption { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.dossier-img { width: 100%; height: auto; max-height: 520px; object-fit: contain; border-radius: 12px; border: 1px solid var(--line); background: #fff; padding: 6px; display: block; }
+.dossier-rooms { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; line-height: 1.5; }
+.dossier-budget-top { display: grid; gap: 14px; padding: 16px; border-radius: 14px; background: var(--cream); margin-bottom: 14px; }
+.dossier-budget-top > div:first-child { display: grid; gap: 2px; }
+.dossier-budget-top > div:first-child b { font-size: 28px; line-height: 1.15; color: var(--brand-ink); font-variant-numeric: tabular-nums; }
+.dossier-budget-top > div:first-child small, .dossier-budget-top > div:first-child span { font-size: 13px; color: var(--muted); }
+.dossier-tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.dossier-tier { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); display: grid; gap: 2px; }
+.dossier-tier.on { border-color: var(--brand); background: var(--brand-soft); box-shadow: inset 0 0 0 1px var(--brand); }
+.dossier-tier small { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.dossier-tier.on small { color: var(--brand-ink); font-weight: 600; }
+.dossier-tier b { font-size: 15px; color: var(--navy); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dossier-tier.on b { color: var(--brand-ink); }
+.dossier-tblwrap, .dossier .tblwrap { width: 100%; overflow: visible; border: 0; border-radius: 0; }
+.dossier-tbl, .dossier .tbl.budget { width: 100%; min-width: 0; border-collapse: collapse; display: table; }
+.dossier-tbl tbody, .dossier .tbl.budget tbody { display: table-row-group; }
+.dossier-tbl tr, .dossier .tbl.budget tr { display: table-row; border-bottom: 1px solid var(--line); }
+.dossier-tbl tr:last-child, .dossier .tbl.budget tr:last-child { border-bottom: 0; }
+.dossier-tbl td, .dossier .tbl.budget td { display: table-cell; padding: 11px 0; border: 0; vertical-align: middle; width: auto !important; white-space: normal; }
+.dossier-tbl td:first-child, .dossier .tbl.budget td:first-child { width: auto !important; padding-right: 16px; }
+.dossier-tbl td:first-child b, .dossier .tbl.budget td:first-child b { display: block; font-size: 14px; line-height: 1.4; color: var(--navy); }
+.dossier-tbl .bmeta, .dossier .tbl.budget .bmeta { display: none; }
+.dossier-tbl td:last-child, .dossier .tbl.budget td:last-child { text-align: right; white-space: nowrap; font-weight: 700; font-size: 14px; color: var(--navy); font-variant-numeric: tabular-nums; width: 1% !important; }
+@media (max-width: 600px) {
+  .dossier .card { padding: 16px; border-radius: 14px; }
+  .dossier-hero h2 { font-size: 20px; }
+  .dossier-grid { grid-template-columns: 1fr; }
+  .dossier-tiers { grid-template-columns: 1fr; gap: 6px; }
+  .dossier-tier { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; }
+  .dossier-tier b { font-size: 14px; }
+}
 
 /* ---------- Bản tóm tắt phong cách: thẻ có nhãn thay cho khối chữ thô ---------- */
 .brief-card summary { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; cursor: pointer; }

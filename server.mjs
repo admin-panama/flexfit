@@ -106,12 +106,12 @@ export async function api(req, res, pathname) {
     try { const out = await TRYON.preview(body, { ip }); return json(res, 200, { ...out, logId: await TRYON.saveTryon({ headers: req.headers, ip, body, out }) }); }
     catch (e) { return json(res, e.status || 500, { error: e.status === 503 ? 'config' : 'tryon_failed', message: e.status ? e.message : 'Chưa tạo được ảnh, bạn thử lại nhé.' }); }
   }
-  const boq = pathname === '/api/boq/extract' || pathname === '/api/boq/detect' || pathname === '/api/space/analyze' || pathname === '/api/render'; // có tệp bản vẽ → giới hạn lớn hơn
+  const boq = pathname === '/api/boq/extract' || pathname === '/api/boq/detect' || pathname === '/api/space/analyze' || pathname === '/api/render' || pathname === '/api/estimate3d/analyze'; // có tệp bản vẽ → giới hạn lớn hơn
   if ((pathname !== '/api/copilot' && pathname !== '/api/render' && !boq) || req.method !== 'POST') return json(res, 404, { error: 'not_found' });
   // Trang đối tác đã tắt tính năng này → chặn (server/partners.mjs denyFeature).
-  { const off = await denyFeature(Object.fromEntries(new URL(req.url, 'http://x').searchParams), { '/api/copilot': 'chat', '/api/render': 'render', '/api/space/analyze': 'space' }[pathname] || 'boq'); if (off) { req.resume(); return json(res, off.status, off.body); } }
+  { const off = await denyFeature(Object.fromEntries(new URL(req.url, 'http://x').searchParams), { '/api/copilot': 'chat', '/api/render': 'render', '/api/space/analyze': 'space', '/api/estimate3d/analyze': 'estimate3d' }[pathname] || 'boq'); if (off) { req.resume(); return json(res, off.status, off.body); } }
   // Ảnh 3D / mặt bằng / bóc tách tốn phí AI → phải đăng nhập email (kiểm tra trước khi đọc thân yêu cầu lớn).
-  if (boq) { const deny = await requireLogin(req.headers, pathname === '/api/space/analyze' ? { trial: 'space', ip: clientIp(req) } : pathname === '/api/render' ? { trial: 'render', ip: clientIp(req) } : {}); if (deny) { req.resume(); return json(res, deny.status, deny.body); } }
+  if (boq) { const deny = await requireLogin(req.headers, pathname === '/api/space/analyze' ? { trial: 'space', ip: clientIp(req) } : pathname === '/api/render' ? { trial: 'render', ip: clientIp(req) } : pathname === '/api/estimate3d/analyze' ? { trial: 'estimate3d', ip: clientIp(req) } : {}); if (deny) { req.resume(); return json(res, deny.status, deny.body); } }
   let size = 0; const chunks = [];
   for await (const c of req) { size += c.length; if (size > (boq ? MAX_BOQ_BODY : MAX_BODY)) return json(res, 413, { error: 'too_large', message: boq ? 'Hồ sơ quá lớn, hãy bớt tệp hoặc tách PDF.' : 'Hội thoại quá dài, hãy bắt đầu cuộc trò chuyện mới.' }); chunks.push(c); }
   let body;
@@ -121,7 +121,7 @@ export async function api(req, res, pathname) {
     const result=await API.copilot(body,clientIp(req),text=>{if(!res.destroyed)res.write(JSON.stringify({type:'delta',text})+'\n');});
     return res.end(JSON.stringify({type:'result',...result})+'\n');
   }
-  const r = await ({ '/api/boq/extract': API.boqExtract, '/api/boq/detect': API.boqDetect, '/api/space/analyze': API.spaceAnalyze, '/api/render': API.render }[pathname] || API.copilot)(body, clientIp(req));
+  const r = await ({ '/api/boq/extract': API.boqExtract, '/api/boq/detect': API.boqDetect, '/api/space/analyze': API.spaceAnalyze, '/api/render': API.render, '/api/estimate3d/analyze': API.estimate3dAnalyze }[pathname] || API.copilot)(body, clientIp(req));
   if (pathname === '/api/render' && r.status === 200) { const id = await saveRender({ headers: req.headers, ip: clientIp(req), body, out: r }); if (id) r.body.logId = id; }
   json(res, r.status, r.body);
 }

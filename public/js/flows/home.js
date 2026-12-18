@@ -70,9 +70,9 @@ const needs = {
   },
   build: {
     photo: 'modern', title: 'Thi công', hint: 'Mình muốn tính chi phí và chọn đồ cho nhà.',
-    story: 'Trước khi chốt thi công, bạn có thể dự trù chi phí cho từng hạng mục hoặc thử đặt đồ vào ảnh phòng để xem có hợp không. Bạn đang cân nhắc điều gì nhất?',
+    story: 'Trước khi chốt thi công, bạn có thể tải bản vẽ 3D để nhận giá sơ bộ hoặc thử đặt đồ vào ảnh phòng để xem có hợp không. Bạn đang cân nhắc điều gì nhất?',
     choices: [
-      ['budget', 'Mình cần chuẩn bị bao nhiêu tiền?', 'Ước tính chi phí'],
+      ['estimate3d', 'Mình muốn nhận giá sơ bộ từ bản vẽ 3D', 'Tính giá sơ bộ từ 3D'],
       ['tryon', 'Mình muốn xem món đồ nào hợp với phòng', 'Tìm sản phẩm và thử đồ'],
       ['experts', 'Mình muốn Flexfit tư vấn thi công', 'Gửi nhu cầu cho Flexfit']
     ]
@@ -227,11 +227,12 @@ export function areaConflict() {
 export function renderKnown() {
   const h = S.home(); const a = appliedArea(h.facts);
   const rows = ['name', 'homeType', 'location', 'areaApartment', 'bedrooms', 'bathrooms', 'members', 'kids', 'elderly', 'pets', 'handover', 'budgetHint', 'timeline'];
-  const kinds = { needs: 'Nhu cầu', space: 'Bố trí nhà', style: 'Phong cách', render: 'Ảnh 3D', budget: 'Ước tính chi phí', tryon: 'Ảnh thử đồ' };
-  const flowOf = { needs: 'style', space: 'space', style: 'style', render: 'render', budget: 'budget', tryon: 'tryon' };
+  const kinds = { needs: 'Nhu cầu', space: 'Bố trí nhà', style: 'Phong cách', render: 'Ảnh 3D', budget: 'Ước tính chi phí', estimate3d: 'Tính giá sơ bộ từ 3D', tryon: 'Ảnh thử đồ' };
+  const flowOf = { needs: 'style', space: 'space', style: 'style', render: 'render', budget: 'budget', estimate3d: 'estimate3d', tryon: 'tryon' };
   const fb = fbSummary(h);
   return `<div class="page"><a class="back hide-m" href="#/">← Các nhu cầu</a>
-  <h1>Hồ sơ nhà</h1><p class="sub">Sửa ở đây, các phần khác tự cập nhật.</p>
+  <div class="row between home-head"><div><h1>Hồ sơ nhà</h1><p class="sub">Sửa ở đây, các phần khác tự cập nhật.</p></div>
+    <button type="button" class="share-btn" data-ui="shareDossier" aria-label="Chia sẻ hồ sơ nhà" title="Tạo link chia sẻ tổng thể mặt bằng, phong cách, 3D sơ bộ và dự toán">${icon('share')}<span>Chia sẻ hồ sơ</span></button></div>
   ${areaConflict()}
   <div class="grid2">
     <section class="card"><h3>Thông tin ngôi nhà</h3>
@@ -297,7 +298,7 @@ function reqBox(h) {
 // ---------- Chỉ số luồng (demo) ----------
 export function renderMetrics() {
   const m = S.db.metrics;
-  const flows = ['space', 'style', 'render', 'budget', 'experts', 'tryon', 'boq'];
+  const flows = ['space', 'style', 'render', 'budget', 'experts', 'estimate3d', 'tryon', 'boq'];
   const stat = flows.map((f) => {
     const ev = m.filter((x) => x.flow === f);
     const opens = ev.filter((x) => x.ev === 'open');

@@ -57,6 +57,7 @@ export function budgetArea(facts) {
 
 // ---------- Dự toán sơ bộ ----------
 const SPREAD = [0.9, 1.1];
+export const RATE_FACTOR = 0.8; // Giảm 20% đơn giá tất cả các mục
 export function budgetItems(facts, b, areaOverride = null) {
   const area = areaOverride ?? appliedArea(facts).value;
   const assumptions = [];
@@ -129,7 +130,7 @@ export function budgetItems(facts, b, areaOverride = null) {
   // Cải tạo nhẹ
   add({ id: 'r-tile-removal', scope: 'renovation', room: 'Theo khảo sát', group: 'Cải tạo', name: 'Phá dỡ gạch ốp, lát cũ', qty: null, unit: 'm²', on: false, offNote: 'Bật nếu cần phá gạch cũ', nodataWhy: 'Cần diện tích gạch tháo dỡ', assume: 'Chưa gồm vận chuyển phế thải' });
   add({ id: 'r-wall-removal-110', scope: 'renovation', room: 'Theo khảo sát', group: 'Cải tạo', name: 'Phá dỡ tường dày 110 mm', qty: null, unit: 'm²', on: false, offNote: 'Bật nếu cần phá tường', nodataWhy: 'Cần diện tích tường phá dỡ và xác nhận kết cấu', assume: 'Chưa gồm vận chuyển phế thải' });
-  add({ id: 'r-partition', scope: 'renovation', room: 'Theo khảo sát', group: 'Cải tạo', name: 'Di dời vách ngăn nhẹ', qty: null, unit: 'm²', rates: { save: 0.4104, balance: 0.54, premium: 0.648 }, assume: 'Phá vách cũ + dựng vách thạch cao 2 mặt + sơn bả (BENCO 2026, đã gồm VAT)', nodataWhy: 'Cần khảo sát hiện trạng và xác nhận kết cấu' });
+  add({ id: 'r-partition', scope: 'renovation', room: 'Theo khảo sát', group: 'Cải tạo', name: 'Di dời vách ngăn nhẹ', qty: null, unit: 'm²', rates: { save: 0.4104, balance: 0.54, premium: 0.648 }, assume: 'Phá vách cũ + dựng vách thạch cao 2 mặt + sơn bả (BENCO 2026)', nodataWhy: 'Cần khảo sát hiện trạng và xác nhận kết cấu' });
   add({ id: 'r-waterproof', scope: 'renovation', room: 'Phòng tắm', group: 'Cải tạo', name: 'Chống thấm lại WC', qty: baths, unit: 'phòng', rate: 4.5, assume: 'Gồm phá gạch sàn, chống thấm, lát lại; chưa gồm gạch' });
   if (tiered) add({ id: 'r-roof', scope: 'renovation', room: 'Sân thượng', group: 'Cải tạo', name: 'Chống thấm sân thượng', qty: total ? round(total / floors) : null, unit: 'm²', rates: { save: 0.3, balance: 0.4, premium: 0.55 }, on: old, offNote: old ? null : 'Bật nếu sân thượng bị thấm', assume: 'Bằng diện tích một sàn', nodataWhy: 'Cần diện tích sân thượng' });
   add({ id: 'r-electric', scope: 'renovation', room: 'Theo khảo sát', group: 'Cải tạo', name: 'Bổ sung ổ cắm, đường điện', qty: null, unit: 'điểm', rate: 0.6, nodataWhy: 'Cần sơ đồ điện hiện trạng' });
@@ -149,7 +150,8 @@ export function budgetItems(facts, b, areaOverride = null) {
     it.nodata = it.qty == null;
     const ref = RATE_REF[(raw && it.id === 'n-paint') || it.id === 'n-ceiling-paint' ? 'n-paint-raw' : it.id], mk = RATE_MARKET[it.id], lv = b.level || 'balance';
     it.rateSrc = ref ? 'ref' : mk ? 'market' : 'assumed';
-    it.rateK = ref ? ref[lv] : mk ? (lv === 'save' ? mk.p25 : lv === 'balance' ? mk.median : round(mk.median * k, 2)) : it.rates ? it.rates[lv] : round(it.rate * k, 2);
+    const baseRate = ref ? ref[lv] : mk ? (lv === 'save' ? mk.p25 : lv === 'balance' ? mk.median : round(mk.median * k, 2)) : it.rates ? it.rates[lv] : round(it.rate * k, 2);
+    it.rateK = round(baseRate * RATE_FACTOR, 4);
     it.mid = it.nodata ? null : round(it.qty * it.rateK, 1);
     it.low = it.nodata ? null : round(it.mid * SPREAD[0], 1);
     it.high = it.nodata ? null : round(it.mid * SPREAD[1], 1);
