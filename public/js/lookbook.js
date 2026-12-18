@@ -11,5 +11,25 @@ export function lookbookFor(primary, selected = []) {
   if (!project) return null;
   const key = project.file.split('/').pop().replace(/\.webp$/, '');
   const photos = Array.from({ length: counts[key] }, (_, i) => `assets/ff-lookbook/${key}/${i + 1}.webp`);
-  return { photos, caption: project.caption, fallback: !exact };
+  return { key, photos, caption: project.caption, fallback: !exact };
+}
+
+// One-based Lookbook photo numbers. Missing rooms use the existing style-specific illustration.
+const roomNumbers = {
+  modern: [2, 1, 3],
+  'modern-luxury': [1, 2, 3],
+  'modern-classic': [1, 3, null],
+  minimalism: [1, 2, null],
+  'mid-century-modern': [1, 2, 3],
+  scandinavian: [1, null, 3],
+  'wabi-sabi': [1, 2, 3],
+  japandi: [1, 2, 3],
+  farmhouse: [1, 2, 3],
+};
+
+export function roomPhoto(album, room) {
+  if (!album || album.fallback) return null;
+  const slot = ['Phòng khách', 'Bếp & ăn', 'Phòng ngủ'].indexOf(room);
+  const number = roomNumbers[album.key]?.[slot];
+  return number ? album.photos[number - 1] : null;
 }

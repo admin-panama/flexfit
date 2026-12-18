@@ -72,3 +72,14 @@ const blend = stylePortrait({photos:['ff-project-wabi-sabi','ff-project-farmhous
 assert.ok(['Farmhouse','Wabi-sabi'].includes(blend.primary));
 assert.equal(lookbookFor('Vintage', ['ff-project-modern']).fallback, true);
 assert.equal(lookbookFor('Vintage', []), null);
+
+import { roomPhoto } from '../public/js/lookbook.js';
+import { INSPIRATION, STYLE_DETAIL } from '../public/js/data.js';
+for (const {caption} of FLEXFIT_PROJECTS) {
+  const album = lookbookFor(caption);
+  const files = STYLE_DETAIL[caption].rooms.map(room =>
+    roomPhoto(album, room.room) || INSPIRATION.find(p => p.id === room.photo)?.file);
+  assert.equal(new Set(files).size, 3);
+  for (const file of files) assert.ok(file && existsSync('public/' + file));
+}
+assert.equal(roomPhoto(lookbookFor('Farmhouse'), 'Bếp & ăn'), 'assets/ff-lookbook/farmhouse/2.webp');

@@ -373,3 +373,4 @@ Desktop render setup header spacing halved, mobile unchanged. Build and tests pa
 2026-12-18: Style result uses 125 WebP photos across nine Flexfit Lookbook groups. Three 4:3 previews, fullscreen gallery. Legacy unmapped styles show a labeled selected project group if available. Build/tests passed.
 Desktop 3D title now shares grid row with style label, no bottom margin. Build and tests passed.
 Quiz now ranks selected Flexfit projects using their catalog captions. 1215 single-photo combinations, legacy override, blend, build and tests passed.
+Room suggestions use 24 matched Lookbook images and three existing style illustrations for missing rooms. All 27 assets, build and tests checked.

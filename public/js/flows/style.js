@@ -1,6 +1,6 @@
 // Luồng 2 — Hiểu mình, tìm không gian phù hợp. 7 màn: cảm giác → ảnh → phong thủy → bảng màu → không thích → gu của bạn → kết quả.
 // Chỉ hỏi gu thẩm mỹ; nhu cầu sinh hoạt hỏi ở bước Nhu cầu của Tư vấn mặt bằng.
-import { lookbookFor } from '../lookbook.js';
+import { lookbookFor, roomPhoto } from '../lookbook.js?v=20261218-rooms1';
 import * as S from '../store.js';
 import { A, AUTO } from '../actions.js';
 import { STYLE_QUESTIONS, STYLE_STEPS as SEQ, INSPIRATION, FLEXFIT_PROJECTS, PALETTES, STYLES, STYLE_DETAIL, px } from '../data.js';
@@ -188,7 +188,9 @@ function portrait(h) {
 </div>
     ${birthDetails(st.answers.fengshui)}
     ${p.destiny ? homeMap(p.destiny, p.fengshui) : ''}
-    <div class="card"><h4>Gợi ý từng phòng</h4><ul class="rooms">${p.rooms.map((r) => { const ph = r.photo && photo(r.photo); const pic = ph ? img(ph.file, r.room, 'room-pic') : `<span class="room-pic room-sw" aria-hidden="true">${p.colors.map((c) => `<i style="background:${c}"></i>`).join('')}</span>`; return `<li class="has-pic">${pic}<span><b>${esc(r.room)}</b> ${esc(r.tip)}</span></li>`; }).join('')}</ul></div>
+    <div class="card"><h4>Gợi ý từng phòng</h4><ul class="rooms">${p.rooms.map((r) => { 
+      const file = roomPhoto(album, r.room) || (r.photo && photo(r.photo)?.file);
+      const pic = file ? img(file, r.room + ' · ' + p.primary, 'room-pic zoomable') : `<span class="room-pic room-sw" aria-hidden="true">${p.colors.map((c) => `<i style="background:${c}"></i>`).join('')}</span>`; return `<li class="has-pic">${pic}<span><b>${esc(r.room)}</b> ${esc(r.tip)}</span></li>`; }).join('')}</ul></div>
     ${briefCard(p, h)}
   </div>
   <div class="row between">${fbBar('style', 'portrait', { q: 'Đúng gu?', label: p.primary })}${shareBtn('style', { title: `Gu nhà tôi: ${p.primary}${p.secondary ? ' + ' + p.secondary : ''}`, sub: STYLES[p.primary].desc })}</div>
