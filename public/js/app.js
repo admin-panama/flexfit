@@ -12,8 +12,8 @@ import { appliedArea, budgetCompute, spaceAnalysis, stylePortrait, hashOf } from
 import * as Home from './flows/home.js?v=20261217-merged1';
 import * as Space from './flows/space.js?v=20261215-space-library-no-description1';
 import * as Style from './flows/style.js?v=20261217-back1';
-import * as Budget from './flows/budget.js?v=20261217-budget6';
-import * as Tryon from './flows/tryon.js?v=20261215-mobile-search-focus-v1';
+import * as Budget from './flows/budget.js?v=20261218-vat1';
+import * as Tryon from './flows/tryon.js?v=20261218-compose1';
 import * as Render from './flows/render.js?v=20261218-split1';
 import * as Rooms from './flows/rooms.js';
 import * as Experts from './flows/experts.js?v=20261217-inquiry3';
@@ -256,6 +256,7 @@ function renderWs() {
   else if (r === 'admin' || r.startsWith('admin/')) html = Admin.render(r);
   else if (r.startsWith('claim/')) html = Claim.render(r.slice(6));
   else if (r === 'combo' || r.startsWith('combo/')) html = Combo.render(r);
+  else if (r === 'tryon/compose') html = '<section class="canvas jc-host" aria-label="Phối nội thất"></section>';
   else if (FLOW_VIEWS[r]) html = shell(r, FLOW_VIEWS[r].render(S.home()));
   else if (DIRS[r]) html = directoryView(r, DIRS[r]);
   else if (r === 'materials') { S.ui.tryTab = 'products'; html = shell('tryon', Tryon.render(S.home())); }
@@ -278,6 +279,7 @@ function renderWs() {
   wsRoute = r;
   if (active) { const el = document.getElementById(active);if(el && el!==activeElement){el.focus({preventScroll:true});if(selection && el.setSelectionRange)try{el.setSelectionRange(...selection);}catch{}} }
   FLOW_VIEWS[r]?.mount?.(ws);
+  if (r === 'tryon/compose') Tryon.mountComposer(ws);
   mountFlexfitWorks(ws);
   // Kết quả vừa xuất hiện phía dưới màn hình điện thoại → cuộn tới để khách thấy ngay.
   // scrollAny: cuộn cả trên máy tính (vd. "Tự chọn đơn vị" → xuống danh bạ chuyên gia).
@@ -298,7 +300,7 @@ function syncFlexfitCta(ws, r) {
     bar.hidden = P.partner?.slug !== 'flexfit' || !!ws.querySelector('.ff-chat');
     return;
   }
-  bar.hidden = P.partner?.slug !== 'flexfit' || /^(pro|admin|claim|portal|experts|brief)(\/|$)/.test(r)
+  bar.hidden = P.partner?.slug !== 'flexfit' || /^(pro|admin|claim|portal|experts|brief)(\/|$)/.test(r) || r === 'tryon/compose'
     || Array.from(ws.querySelectorAll('button[data-a="ctaPro"], button[data-a="openFlow"], button[data-ui="flexfitNeeds"], a.cb-sub-cta[href="#/experts"]'))
       .some(el => {
         if (el.disabled || !el.getClientRects().length) return false;
@@ -376,7 +378,17 @@ function renderToast() {
   S.ui.toast = null;
   clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 3200);
 }
+let previousChatLayout;
 function renderTabs() {
+  if (route() === 'tryon/compose') {
+    if (previousChatLayout === undefined) {
+      previousChatLayout = !!S.ui.chatCollapsed;
+      if (matchMedia('(min-width: 821px)').matches) S.ui.chatCollapsed = true;
+    }
+  } else if (previousChatLayout !== undefined) {
+    S.ui.chatCollapsed = previousChatLayout;
+    previousChatLayout = undefined;
+  }
   if (P.noChat) { S.ui.mobileTab = 'ws'; S.ui.chatCollapsed = true; S.ui.unseen = 0; }
   const r = route(), work = !['', 'entry', 'home'].includes(r);
   const item = (label, glyph, active, action, badge = '') => `<button type="button" class="${active ? 'on' : ''}" data-ui="${action}" ${action === 'tab' ? 'data-tab="chat"' : ''} ${active ? 'aria-current="page"' : ''}>${icon(glyph)}<span>${label}</span>${badge}</button>`;

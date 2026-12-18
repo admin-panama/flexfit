@@ -1,0 +1,204 @@
+/* Phối nhiều món — tuân thủ hệ thống token, bảng màu xanh Flexfit và sáng/tối của app.css. */
+.jl-compose dialog {
+  padding: 0; width: min(660px, 96vw); max-width: none; max-height: 94dvh;
+  border: 1px solid var(--line); border-radius: var(--radius-lg);
+  background: var(--paper); color: var(--navy); box-shadow: var(--shadow-float);
+  overflow: hidden; margin: auto;
+}
+.jl-compose dialog::backdrop { background: rgba(11, 21, 34, 0.56); }
+.jl-compose dialog[open] { display: flex; flex-direction: column; }
+
+#ws:has(.jc-host), #ws .jc-host { max-width: none; width: 100%; box-sizing: border-box; }
+#ws .jc-host {
+  container-type: inline-size; padding: 0; background: var(--paper);
+  color: var(--navy); overflow: visible;
+}
+
+.jl-compose > header h1 { margin: 0; font-size: clamp(16px, 2.3cqw, 24px); color: var(--navy); }
+.jl-compose > header .exit { font-size: var(--text-sm); color: var(--brand-ink); font-weight: 600; }
+
+.jc-nav-wrap { container-type: inline-size; }
+.seg.jc-nav { display: inline-grid; grid-template-columns: repeat(4, auto); max-width: 100%; }
+.seg.jc-nav :is(button, a) {
+  display: flex; align-items: center; justify-content: center; min-height: 42px;
+  padding: 8px 16px; font-size: var(--text-sm); font-weight: 600; white-space: nowrap;
+}
+.seg.jc-nav a { color: var(--navy); text-decoration: none; border-radius: var(--radius-sm); }
+.seg.jc-nav a:hover, .seg.jc-nav a:focus-visible { color: var(--brand-ink); background: var(--brand-soft); }
+@container (max-width: 490px) {
+  .seg.jc-nav { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .seg.jc-nav :is(button, a) { padding-inline: 4px; font-size: var(--text-xs); }
+}
+
+.jl-compose .jc-preview, .jl-compose .jc-options { min-width: 0; }
+.jl-compose .jc-options footer { margin-top: 18px; padding-inline: 0; background: var(--paper); flex-wrap: wrap; }
+.jl-compose .jc-options footer small { flex-basis: 100%; }
+.jl-compose .jc-options footer :is(button, a) { flex: 1; }
+.jl-compose [hidden], .jl-compose dialog:not([open]) { display: none !important; }
+.jl-compose :is(header, footer, .jc-line, .pages, .tray, label) {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none;
+}
+.jl-compose :is(header, footer, .pages, .tray) { padding: 10px 18px; }
+.jl-compose header { border-bottom: 1px solid var(--line); font-size: var(--text-lg); background: var(--paper); }
+.jl-compose header button, .jl-compose .clear {
+  background: none; border: none; color: var(--brand-ink); font-size: var(--text-sm); font-weight: 600; padding: 6px;
+}
+.jl-compose :is(.exit, .back) { font-size: 26px; line-height: 1; min-width: 40px; color: var(--navy); }
+.jl-compose small { color: var(--muted); font-size: var(--text-xs); }
+.jl-compose footer, .jl-compose .tray {
+  border-top: 1px solid var(--line); padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+.jl-compose footer small { flex: 1; line-height: 1.4; }
+.jl-compose footer .primary { min-height: 46px; padding-inline: 22px; }
+.jl-compose footer a.button.primary {
+  display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
+  background: var(--brand); border: 1px solid var(--brand); color: #fff; border-radius: var(--radius-sm); font-weight: 600;
+}
+.jl-compose footer a.button.primary:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
+
+.jl-compose .jc-scroll { padding: 16px 20px; }
+.jl-compose .jc-photo {
+  position: relative; background: var(--cream); border: 1px solid var(--line);
+  border-radius: var(--r); overflow: hidden;
+}
+.jl-compose .jc-stage { display: block; width: 100%; height: clamp(200px, 56cqw, 52dvh); object-fit: contain; }
+.jl-compose .jc-photo:has(.example:not([hidden])) img { object-fit: cover; }
+.jl-compose .upload, .jl-compose .example { position: absolute; border-radius: 40px; box-shadow: var(--shadow-float); }
+.jl-compose .upload {
+  bottom: 14px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+  background: var(--paper); color: var(--brand-ink); border: 1px dashed var(--brand);
+  border-radius: var(--radius-sm); padding: 12px 16px; font-weight: 600;
+}
+.jl-compose .example {
+  top: 12px; left: 12px; padding: 3px 10px;
+  background: var(--paper); color: var(--navy); border: 1px solid var(--line);
+}
+.jl-compose .working {
+  position: absolute; inset: 0; display: grid; place-content: center; gap: 10px;
+  color: #fff; background: rgba(11, 21, 34, 0.72); accent-color: var(--brand); font-weight: 600;
+}
+
+.jl-compose fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.jl-compose label { flex-direction: row; font-weight: 600; padding: 14px 0; border-bottom: 1px solid var(--line); color: var(--navy); }
+.jl-compose select {
+  width: auto; max-width: 60%; border-radius: 40px; font-weight: 500;
+  background: var(--paper); color: var(--navy); border: 1px solid var(--line); padding: 8px 14px;
+}
+.jl-compose .jc-line { margin: 12px 0 8px; }
+.jl-compose .inspiration, .jl-compose .add {
+  border: 1px dashed var(--brand); background: var(--brand-soft); color: var(--brand-ink); font-weight: 600;
+}
+.jl-compose .inspiration {
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: var(--radius-sm);
+}
+.jl-compose .inspiration img { width: 42px; height: 36px; object-fit: cover; border-radius: 6px; }
+.jl-compose :is(.picked, .jc-grid) button small { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+.jl-compose .jc-groups button:first-child { grid-column: 1 / -1; color: var(--brand-ink); font-weight: 600; }
+
+.jl-compose .picked, .jl-compose .views, .jl-compose .filters {
+  display: flex; gap: 8px; overflow: auto; flex: none; scrollbar-width: thin;
+}
+.jl-compose .views { justify-content: center; }
+.jl-compose :is(.views, .picked, .tray, .jc-grid, .jc-history div) button {
+  position: relative; display: block; padding: 4px; font-size: var(--text-xs);
+  border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--paper); color: var(--navy);
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0;
+}
+.jl-compose .views button { margin-top: 10px; border: 0; background: transparent; color: var(--muted); width: 96px; }
+.jl-compose button img {
+  display: block; width: 100%; height: 76px; object-fit: contain;
+  border-radius: var(--radius-sm); background: var(--paper);
+}
+.jl-compose .views img { object-fit: cover; height: 52px; margin-bottom: 4px; }
+.jl-compose button[aria-pressed=true] {
+  box-shadow: inset 0 0 0 2px var(--brand); color: var(--brand-ink); background: var(--brand-soft);
+  border-color: var(--brand);
+}
+.jl-compose .picked button { flex: 0 0 92px; }
+.jl-compose .picked button:disabled { opacity: 1; cursor: default; }
+.jl-compose .picked .add { order: -1; min-height: 78px; padding: 8px; flex-basis: 82px; }
+.jl-compose .picked .add:only-child { flex: 1; min-height: 56px; }
+.jl-compose .picked button:not(.add, :disabled)::after,
+.jl-compose .tray button::after,
+.jl-compose .jc-grid button[aria-pressed=true]::after {
+  content: '×'; position: absolute; right: 2px; top: 2px; width: 21px; line-height: 21px; border-radius: 50%;
+  background: var(--navy); color: var(--on-solid); text-align: center;
+}
+.jl-compose .jc-grid button[aria-pressed=true]::after {
+  content: '✓'; background: var(--brand); color: #fff;
+}
+
+.jl-compose .jc-sheet { height: min(76dvh, 720px); }
+.jl-compose .jc-sheet input[type=search] {
+  width: auto; margin: 12px 16px; flex: none;
+  background: var(--paper); color: var(--navy); border: 1px solid var(--line);
+  border-radius: var(--radius-sm); padding: 10px 12px; -webkit-appearance: none; appearance: none;
+}
+.jl-compose .jc-sheet input[type=search]::placeholder { color: var(--muted); opacity: 1; }
+.jl-compose .jc-groups, .jl-compose .jc-grid, .jl-compose .jc-history div {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0 16px 16px;
+  align-content: start; overflow: auto; overscroll-behavior: contain; flex: 1;
+}
+.jl-compose .jc-groups strong {
+  grid-column: 1 / -1; border-left: 3px solid var(--brand); padding-left: 9px;
+  margin: 10px 0 2px; color: var(--navy);
+}
+.jl-compose .jc-groups button {
+  display: flex; align-items: center; justify-content: space-between;
+  border: 1px solid var(--line); background: var(--surface-soft); color: var(--navy);
+  border-radius: var(--radius-sm); padding: 12px; text-align: left;
+}
+.jl-compose .jc-groups button:hover { background: var(--brand-soft); color: var(--brand-ink); border-color: var(--brand); }
+.jl-compose .jc-groups button::after { content: '›'; color: var(--muted); }
+.jl-compose .filters { flex-wrap: nowrap; padding: 0 16px 10px; scrollbar-width: none; }
+.jl-compose .filters button { flex: none; }
+.jl-compose .jc-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: max-content; padding-top: 6px; }
+.jl-compose .jc-grid button { height: auto; max-height: none; }
+.jl-compose .jc-grid img { height: 96px; }
+
+.jl-compose .tray {
+  justify-content: flex-start; font-size: var(--text-xs); min-height: 62px;
+  overflow-x: auto; white-space: nowrap; background: var(--paper);
+}
+.jl-compose .tray strong { position: sticky; left: 0; background: var(--paper); color: var(--navy); padding: 6px; z-index: 1; flex: none; }
+.jl-compose .tray button { flex: 0 0 42px; padding: 0; }
+.jl-compose .tray img { height: 40px; }
+.jl-compose .tray button::after { width: 15px; line-height: 15px; }
+.jl-compose .pages { background: var(--paper); border-top: 1px solid var(--line); }
+.jl-compose .pages button {
+  font-size: var(--text-xs); padding: 6px 10px; border-radius: var(--radius-sm);
+  border: 1px solid var(--line); background: var(--paper); color: var(--navy);
+}
+.jl-compose .jc-history div { padding-top: 12px; }
+.jl-compose .jc-history img { height: 140px; object-fit: cover; }
+
+:root[data-theme="dark"] .jl-compose :is(.picked, .tray, .jc-grid) button img { background: #fff; }
+:root[data-theme="dark"] .jl-compose .edit { background: var(--surface-soft); color: var(--navy); border: 1px solid var(--line); }
+
+@container (min-width: 740px) {
+  .jl-compose .jc-scroll {
+    display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 32cqw, 420px);
+    gap: 24px; align-items: start;
+  }
+  .jl-compose .jc-preview { position: sticky; top: 12px; }
+  .jl-compose .jc-stage { height: clamp(320px, 45cqw, 65dvh); }
+  .jl-compose .picked { flex-wrap: wrap; }
+  .jl-compose .picked button:not(:only-child) { flex-basis: calc((100% - 16px) / 3); }
+  .jl-compose .jc-options label { padding-top: 0; }
+}
+@container (max-width: 739px) {
+  .jl-compose .jc-scroll { padding: 12px; }
+  .jl-compose .jc-options footer { position: sticky; bottom: 0; z-index: 1; }
+  .jl-compose > header { padding: 8px; gap: 4px; }
+  .jl-compose > header button { font-size: 13px; }
+}
+@media (max-width: 680px) {
+  .jl-compose :is(.jc-sheet, .jc-history) {
+    width: 100vw; margin: auto 0 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+  .jl-compose .jc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .jl-compose footer:has(.edit:not([hidden])) { flex-wrap: wrap; }
+  .jl-compose footer:has(.edit:not([hidden])) small { flex-basis: 100%; text-align: center; }
+  .jl-compose footer:has(.edit:not([hidden])) button, .jl-compose footer a { flex: 1; }
+  .jl-compose .tray { padding-inline: 10px; gap: 4px; }
+}

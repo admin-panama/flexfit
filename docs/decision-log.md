@@ -288,3 +288,8 @@ Flexfit repeat leads require note or new attachment. Compare normalized phone, n
 - Assigned **Công ty Cổ phần Flexfit** (MST `0107295571`, `cskh@flexfit.vn`, `1900 633 588`, target domain `flexfit.vn`) as the data controller and moved **Công ty Cổ phần JEGA Việt Nam** to section 4 as the technical platform processor.
 - Aligned all policy/terms claims with the live Flexfit standalone experience: quick contact login (name/phone/email), exclusive Flexfit routing for consultations/quotes/vouchers, removal of disabled features (BOQ, AI chat, `Tải bản sao hồ sơ nhà` button), and explicit reference disclaimers for Lite/Standard/Premium budget estimates and Combo/Voucher pricing.
 - Styled `public/chinh-sach.html` and `public/js/consent.js` with Flexfit blue tokens, Flexfit favicon, and `flexfit-theme` dark mode support.
+
+## 2026-12-18 — Branch `thao-update`: Deduplicate budget VAT copy & port `Phối nhiều món`
+
+- Kept VAT disclosure in the budget flow to exactly two places: the `Đã gồm VAT` badge next to `Tổng ước tính` and the `Đã gồm:` breakdown line. Removed repeated VAT wording from the tier line and reference disclaimer.
+- Ported upstream `Phối nhiều món` (`#/tryon/compose`, 2–10 catalog items via Gemini `composeContent`, room + optional style reference, local IndexedDB history) from `JEGA-Living-Production` (`4765666` + `6143a54` catalog `TRY_CATS`) while adapting `public/css/compose-room.css` to Flexfit's blue light/dark token palette and hiding `#flexfit-mobile-cta` on `#/tryon/compose` to prevent mobile footer overlap.

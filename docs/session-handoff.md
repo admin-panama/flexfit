@@ -370,3 +370,11 @@ Desktop render setup header spacing halved, mobile unchanged. Build and tests pa
 - Updated `public/chinh-sach.html`, `public/js/consent.js`, `public/flexfit-template.html`, and `public/js/flows/home.js` (`v=20261218-policy1`).
 - Replaced JEGA pink styling and legal entity details with Flexfit blue + dark mode support and Công ty Cổ phần Flexfit legal info from `flexfit.vn` (JEGA Việt Nam listed as technical processor). Aligned all product/login/partner/disclaimer copy with live Flexfit standalone behavior.
 - Local `npm.cmd run build` and `npm.cmd test` run to verify syntax, partner, style, budget, and standalone checks. Local only, not deployed yet.
+
+## 2026-12-18 — Branch `thao-update`: Budget VAT cleanup & `Phối nhiều món`
+
+- Created branch `thao-update` from `main`.
+- Updated `public/js/flows/budget.js` and `public/js/data.js` (`v=20261218-vat1`) to show VAT only once at `Tổng ước tính` and once in `Đã gồm:`.
+- Ported `Phối nhiều món` (`#/tryon/compose`) from upstream `JEGA-Living-Production` (`4765666` + `6143a54`) across `public/js/flows/compose-room.js`, `public/js/tryon-guide.js`, `public/css/compose-room.css`, `public/js/flows/tryon.js`, `public/js/app.js`, `public/flexfit-template.html`, `public/tryon/rooms/rough-living-room.jpg`, `server/tryon.mjs`, `server/catalog.mjs`, and `tests/tryon.mjs` (`v=20261218-compose1`).
+- Adapted `compose-room.css` to Flexfit's CSS tokens and light/dark contrast requirements (`--brand-ink` on dark surfaces, white checkmarks on `--brand`, explicit search/select contrast, white thumbnail backing in dark mode, and hiding `#flexfit-mobile-cta` on `#/tryon/compose`).
+- Verified `npm run build` (153 files, 511 assets) and full `npm test` (partners, style-scoring, budget, tryon, standalone) all pass. Changes remain uncommitted/local on `thao-update` unless requested to commit/push/deploy.

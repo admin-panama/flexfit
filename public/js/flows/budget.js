@@ -79,8 +79,8 @@ function result(h, r) {
   <div class="card total" id="budget-result">
     <div class="tot-main"><small>Tổng ước tính ${tag('estimate', 'Đã gồm VAT')}</small><b>${approx(t.total.mid)}</b>
       ${areaLine(h, r.area)}
-      <span>Dòng ${LEVELS[b.level].label} · đã bao gồm VAT</span>
-      <span class="fine">Giá ước tính đã bao gồm VAT. Chưa phải báo giá chính thức.</span>
+      <span>Dòng ${LEVELS[b.level].label}</span>
+      <span class="fine">Chưa phải báo giá chính thức.</span>
       ${prev && prev.data.total && Math.round(t.total.mid - prev.data.total.mid) ? `<span class="delta">So với lần trước: ${diff(t.total.mid - prev.data.total.mid)}</span>` : ''}
       ${t.nodata.length ? `<span class="warnline">Chưa tính ${t.nodata.length} mục vì thiếu số đo</span>` : ''}</div>
     <p class="like-hint fine">${liked ? `♥ Ngân sách của bạn: <b>${esc(h.facts.budgetHint?.value || '')}</b>` : 'Bấm ♡ dòng hợp túi tiền'}</p>
