@@ -408,3 +408,8 @@ Merged thao-update 113d2ca and khai-toan-3D 8df2cfb into main with existing Look
 Render recovery: register V1 background promise with Vercel waitUntil. Build, full test suite and node --experimental-test-module-mocks tests/render-recovery.mjs passed (182s simulated). No live AI run.
 3D render: build, npm test, mocked render-checkpoint and render-recovery passed. Real provider latency remains unverified.
 Reverted cf11748 at user request. Start in light mode on every page load. Desktop taste styles follow the explicit website toggle only.
+
+## 2026-12-21 — training-update
+
+Style now displays “Nên nhờ chuyên gia tư vấn”. The training branch retains combo, dossier, Style and sticky-budget changes. Ordinary 3D rendering and try-on use their pre-session behavior.
+Merged training-update 99ed3dd into main, kept both documentation histories. Build, npm test and both mocked render recovery tests passed.

@@ -23,7 +23,7 @@ function compass(kua) {
   const wedges = DIR_ORDER.map((d, i) => {
     const s = kua.dirs[d], a0 = i * 45 - 22.5, a1 = i * 45 + 22.5;
     const [lx, ly] = pt(i * 45, 70).split(' '), [sx, sy] = pt(i * 45, 46).split(' ');
-    const [starFirst, ...starRest] = String(s.star || '').split(/\s+/);
+    const [starFirst, ...starRest] = String(s.good ? s.star : 'Cân nhắc').split(/\s+/);
     return `<g class="${s.good ? 'good' : 'bad'}"><path d="M ${c} ${c} L ${pt(a0, R)} A ${R} ${R} 0 0 1 ${pt(a1, R)} Z"/>
       <text x="${lx}" y="${ly}" class="cd">${SHORT[d]}</text><text x="${sx}" y="${sy}" class="cs"><tspan x="${sx}" dy="-4">${esc(starFirst || '')}</tspan><tspan x="${sx}" dy="9">${esc(starRest.join(' '))}</tspan></text></g>`;
   }).join('');
@@ -31,7 +31,7 @@ function compass(kua) {
 }
 
 const yearRow = (y) => `<div class="hm-year ${y.ok ? 'ok' : 'warn'}"><div><b>${y.year}</b><small>${esc(y.canChi)} · ${y.age} tuổi</small></div>
-  <span class="hm-badge">${y.ok ? '✓ Tuổi đẹp' : esc(y.bad.join(' · '))}</span></div>`;
+  <span class="hm-badge">${y.ok ? '✓ Tuổi đẹp' : '💡 Nên nhờ chuyên gia tư vấn'}</span></div>`;
 
 export function homeMap(x, fs) {
   if (!x) return '';
@@ -50,7 +50,7 @@ export function homeMap(x, fs) {
     <div class="hm-grid">
       ${dirTile}
       <div class="hm-tile hm-years"><h4>Năm làm nhà</h4>${x.years.map(yearRow).join('')}
-        <p class="fine">${y0.ok ? 'Năm nay hợp để sửa sang, làm nội thất.' : 'Phạm tuổi: có thể mượn tuổi người thân.'}</p>
+        <p class="fine">${y0.ok ? 'Năm nay hợp để sửa sang, làm nội thất.' : 'Nếu gia đình coi trọng phong tục, bạn có thể chọn ngày phù hợp hoặc mượn tuổi người thân để an tâm khởi công.'}</p>
         <button class="hm-cta" data-a="ctaPro" data-args="${attr({ type: 'architect', from: 'homemap' })}">Nhờ Flexfit tư vấn chọn ngày đẹp →</button></div>
       <div class="hm-tile hm-mat"><h4>Hợp mệnh ${esc(x.element)}</h4>
         ${fs ? `<span class="sw">${fs.colors.map((c) => `<i style="background:${c}"></i>`).join('')}</span>` : ''}

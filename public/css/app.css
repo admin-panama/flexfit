@@ -6241,3 +6241,4 @@ p.google-alt { display: block; text-align: center; }
 .admin-side summary::-webkit-details-marker { display: none; }
 .admin-side summary::after { content: '▾'; float: right; }
 .admin-side details:not([open]) summary::after { content: '▸'; }
+#budget-result.total { position: sticky; top: 0; z-index: 4; }

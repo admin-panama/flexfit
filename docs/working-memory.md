@@ -267,3 +267,7 @@ Admin uses auth/admin/me and auth/admin/logout, separate from customer me and au
 - Placed the `Chia sẻ hồ sơ` button in two locations: directly beneath `Xem đầy đủ: thông tin nhà, tài liệu →` inside the global `Hồ sơ nhà` popover (`#journey` in `public/js/app.js`), and in the full `Hồ sơ nhà` page header (`#/home` in `public/js/flows/home.js`).
 - Added `public/js/dossier-share.js`, wired `shareDossier()` in `public/js/share.js`, updated `server/v1/share.mjs` (`KINDS.dossier`, `MAX_IMGS = 8`, Flexfit logo & brand color on `/s/<id>`), styled `.jp-foot`, `.jp-share`, and `.dossier-*` in `public/css/app.css`, and bumped cache keys to `v=20261218-dossier1`.
 - Added dossier share HTTP checks to `tests/standalone.mjs`. `npm run build` (158 files, 511 assets) and full `npm test` passed. Local only, not pushed or deployed.
+
+## 2026-12-21 — training-update
+
+Combo floor-plan rendering, dossier sharing, the sticky budget result and Style updates are included. The ordinary render and try-on modules are handled on another branch.

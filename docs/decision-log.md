@@ -314,3 +314,7 @@ Use exact project captions for results and render prompts. Legacy scoring labels
 - Placed the button directly under `Xem đầy đủ: thông tin nhà, tài liệu →` in the `#journey` popover (reachable from every screen) and also at the top of `#/home` for consistency. Applied Flexfit brand color (`#0b2b4c`) and Flexfit logo on `/s/<id>` pages.
 V1 function cap 300s, render running window 240s, client poll 255s. Check existing job before retry. Wait screen avoids synthetic completion indicators.
 3D workspace jobs checkpoint the cutaway and layout before rooms to avoid re-billing completed steps on retry. Image budgets 100s each, layout 40s, interruption 275s, browser 290s, function 300s.
+
+## 2026-12-21 — training-update
+
+Keep the combo flow and its shared scale reference. Remove this session’s ordinary render and try-on changes at the team’s request.

@@ -1,7 +1,9 @@
 // Nhánh "Trọn gói, dọn vào ngay" — khách chọn loại căn → mức tiền → xem combo → thử AI → nhận voucher.
 import * as S from '../store.js';
 import { on as moduleOn, partner } from '../partner.js';
-import { A } from '../actions.js';
+import { A, hasPlan, spaceFile } from '../actions.js';
+import { PLANS, plansReady } from '../plans-index.js';
+import { bedsOf } from '../plan-lib.js';
 import { api, net, loggedIn, ensureSession, msgOf } from '../api.js';
 import { sessionLost } from '../gate.js';
 import { LOCATIONS } from '../data.js';
@@ -83,6 +85,11 @@ export const CB = {
   house: null,             // nhà phố: { bedrooms, living, baths } khách khai trên trang chi tiết
   // Thử combo AI (popup kiểu Thử đồ lẻ tối giản)
   tryIntent: false, pendingTryOpen: false,
+  planIntent: false,
+  planOpen: false, planComboId: '',
+  planImg: null, planPreviewUrl: '', planHomeActive: null, planHomePlans: [], planSamples: [],
+  planBusy: false, planPhase: '', planStatus: '',
+  planTop: null, planRooms: [], planRoomToken: '', planActiveTab: 'plan', planSaved: false,
   tryOpen: false, tryComboId: '', trySetId: '', trySampleFilter: '',
   tryRoom: null, tryPreviewUrl: '', tryHomeRooms: [],
   tryBusy: false, tryStatus: '', tryResult: null, tryCompare: false, tryComparePos: 50, tryShowBefore: false,
@@ -141,6 +148,7 @@ export async function loadDetail(id) {
   if (CB.detailId === id && (CB.detail || CB.detailLoading)) return;
   const openTryNow = CB.pendingTryOpen;
   CB.pendingTryOpen = false;
+  if (CB.planComboId && CB.planComboId !== id) A.comboPlanClose();
   CB.detailId = id; CB.detailLoading = true; CB.detail = null; CB.slideIdx = 0; CB.addonId = ''; CB.addonsExpanded = false;
   CB.tryOpen = !!openTryNow; CB.tryResult = null; CB.tryStatus = ''; CB.tryShowBefore = false;
   S.touch('ui');
@@ -1138,6 +1146,29 @@ function renderDetailPage(id) {
       <p class="fine">${checkedLabel ? `Giá tham khảo ngày ${checkedLabel} · ` : ''}Giao trong ${item.deliveryDays} ngày · Đồ rời có sẵn</p>
     </div>
 
+    <section class="card cb-plan-banner">
+      <div class="cb-plan-banner-text">
+        <span class="tag">AI 3D theo mặt bằng</span>
+        <h2>Ốp combo này lên mặt bằng 2D của bạn</h2>
+        <p class="fine">${hasPlan(S.home())
+          ? `Đã có sẵn mặt bằng <b>${esc(S.home().flows.space?.source?.name || 'nhà bạn')}</b> trong hồ sơ → bấm dựng ngay <b>3D Top-view</b> và <b>ảnh 3D cho từng phòng</b>.`
+          : 'Tải 1 ảnh mặt bằng 2D → AI dựng ngay ảnh <b>3D Top-view toàn căn</b> và <b>ảnh 3D cho từng phòng</b> bằng đúng bộ nội thất của combo này.'}</p>
+      </div>
+      <div class="cb-plan-banner-acts">
+        ${hasPlan(S.home()) ? `
+          <button type="button" class="primary cb-plan-open-btn" data-a="comboPlanOpen" data-args="${attr({ comboId: item.id, useHomePlan: true })}">
+            ${AI_SPARK_SVG}
+            <span>Ốp lên mặt bằng nhà tôi</span>
+          </button>
+          <button type="button" class="ghost small" data-a="comboPlanOpen" data-args="${attr({ comboId: item.id, useHomePlan: false })}">Chọn mặt bằng khác</button>
+        ` : `
+          <button type="button" class="primary cb-plan-open-btn" data-a="comboPlanOpen" data-args="${attr({ comboId: item.id })}">
+            ${AI_SPARK_SVG}
+            <span>Dựng 3D từ mặt bằng 2D</span>
+          </button>
+        `}
+      </div>
+    </section>
     ${isHouse(item) ? renderHouseAsk() : ''}
 
     <section class="card cb-rooms-list">
@@ -1181,6 +1212,635 @@ function renderDetailPage(id) {
 }
 
 // ---------- Popup Thử combo vào phòng (giống Thử đồ lẻ nhưng 1 bước tối giản) ----------
+let planRunSeq = 0;
+
+function planTargetCombo() {
+  if (CB.planComboId) {
+    if (CB.detail?.item?.id === CB.planComboId) return CB.detail.item;
+    const b = CB.bundles.find((x) => x.id === CB.planComboId);
+    if (b) return b;
+    const s = CB.sets.find((x) => x.id === CB.planComboId);
+    if (s) return s;
+  }
+  return CB.detail?.item || null;
+}
+
+function planTargetSets() {
+  const item = planTargetCombo();
+  if (!item) return [];
+  const base = item.kind === 'bundle' ? (item.sets || []) : [item];
+  const addon = (CB.detail?.item?.id === item.id && CB.addonId)
+    ? (CB.detail?.bathAddons || []).find((x) => x.id === CB.addonId)
+    : null;
+  return labelRooms([...base, ...(addon ? [addon] : [])]);
+}
+
+async function loadHomePlanPhotos() {
+  const h = S.home();
+  const src = hasPlan(h) ? h.flows.space?.source : null;
+  if (src) {
+    let url = '';
+    if (src.type === 'library' && src.file) url = '/' + String(src.file).replace(/^\/+/, '');
+    else if (src.docId) { try { url = await fileUrl(src.docId); } catch {} }
+    CB.planHomeActive = { name: src.name || 'Mặt bằng nhà bạn', url, isPdf: !!src.isPdf, src };
+  } else {
+    CB.planHomeActive = null;
+  }
+  const docs = (h?.docs || []).filter((d) => /^image\//.test(d.type || '') && (d.kind === 'plan' || /mặt bằng|plan|layout/i.test(d.name || '')));
+  const out = [];
+  for (const d of docs.slice(-6).reverse()) {
+    if (src?.docId && d.id === src.docId) continue;
+    try {
+      const url = await fileUrl(d.id);
+      if (url) out.push({ id: d.id, name: d.name || 'Mặt bằng của bạn', url });
+    } catch {}
+  }
+  CB.planHomePlans = out;
+  S.touch('ui');
+}
+
+// Lưu ngược mặt bằng 2D vào Hồ sơ nhà nếu hồ sơ chưa có mặt bằng (để sang Tư vấn mặt bằng / Tạo ảnh 3D không phải tải lại)
+async function syncPlanToHome(blob, name, sample = null) {
+  const h = S.home();
+  if (hasPlan(h)) return;
+  try {
+    if (sample?.id) {
+      const libPlan = PLANS.find((p) => p.id === sample.id);
+      if (libPlan) {
+        S.mutate('Chọn mặt bằng từ Combo 3D', { via: 'combo', target: libPlan.name }, (hh) => {
+          hh.flows.space.source = { type: 'library', planId: libPlan.id, file: libPlan.file, name: `${libPlan.project} · ${libPlan.name}` };
+          const b = bedsOf(libPlan);
+          if (b != null && S.F('bedrooms', hh) == null) S.setFact('bedrooms', b, 'doc', {}, hh);
+          if (libPlan.area && S.F('areaApartment', hh) == null) S.setFact('areaApartment', libPlan.area, 'doc', {}, hh);
+        });
+        return;
+      }
+    }
+    if (!blob) return;
+    const docId = S.uid('file');
+    await putFile(docId, blob);
+    S.mutate('Lưu mặt bằng 2D vào hồ sơ nhà', { via: 'combo', target: name || 'Mặt bằng 2D' }, (hh) => {
+      hh.docs.push({ id: docId, name: name || 'Mặt bằng 2D.jpg', type: blob.type || 'image/jpeg', size: blob.size || 0, kind: 'plan', at: Date.now() });
+      hh.flows.space.source = { type: 'upload', docId, name: name || 'Mặt bằng 2D' };
+    });
+  } catch { /* bỏ qua nếu bộ nhớ đầy */ }
+}
+
+// Lưu trọn bộ ảnh 3D (Top-view + từng phòng) vào Hồ sơ nhà & Thư viện kết quả (S.saveResult('render', ...))
+async function saveComboPlanResultToHome(combo) {
+  if (!CB.planTop?.image || CB.planSaved) return;
+  try {
+    const h = S.home();
+    const docs = [];
+    const topBlob = await (await fetch(CB.planTop.image)).blob();
+    const topId = S.uid('file');
+    await putFile(topId, topBlob);
+    docs.push({ id: topId, kind: 'top', label: '3D Top-view toàn căn', name: `3D Top-view · ${combo?.name || 'Combo'}.png`, type: topBlob.type || 'image/png', size: topBlob.size });
+    const doneRooms = CB.planRooms.filter((r) => r.status === 'done' && r.image);
+    for (const r of doneRooms) {
+      const b = await (await fetch(r.image)).blob();
+      const id = S.uid('file');
+      await putFile(id, b);
+      docs.push({ id, kind: 'room', label: r.name, name: `3D ${r.name} · ${combo?.name || 'Combo'}.png`, type: b.type || 'image/png', size: b.size });
+    }
+    S.mutate('Lưu bộ ảnh 3D theo combo', { via: 'combo', target: combo?.name || 'Combo 3D', homeId: h.id }, (hh) => {
+      for (const d of docs) hh.docs.push({ id: d.id, name: d.name, type: d.type, size: d.size, kind: 'render', at: Date.now() });
+      S.saveResult(
+        'render',
+        {
+          docId: docs[0].id,
+          images: docs.map((d) => ({ docId: d.id, kind: d.kind, label: d.label })),
+          rooms: doneRooms.map((r) => r.name),
+          room: 'Toàn nhà',
+          style: combo?.name || 'Combo nội thất',
+          comboId: combo?.id || null,
+          comboName: combo?.name || '',
+          ai: true,
+        },
+        `Combo 3D · ${combo?.name || 'Toàn căn'} (Top-view + ${doneRooms.length} phòng)`,
+        { home: hh },
+      );
+    });
+    CB.planSaved = true;
+  } catch { /* bỏ qua nếu IndexedDB đầy */ }
+}
+
+async function loadSamplePlansForCombo(combo) {
+  try { await plansReady; } catch {}
+  const wantBeds = { studio: 0, '1pn': 1, '2pn': 2, '3pn': 3 }[combo?.unitType];
+  const list = Array.isArray(PLANS) ? PLANS.filter((p) => p?.file) : [];
+  const matched = wantBeds != null ? list.filter((p) => p.bedrooms === wantBeds) : [];
+  const pool = matched.length >= 4 ? matched : list;
+  // Chọn tối đa 6 mẫu đa dạng dự án để khách bấm thử 1 chạm
+  const picked = [];
+  const seenProj = new Set();
+  for (const p of pool) {
+    if (picked.length >= 6) break;
+    if (seenProj.has(p.project) && pool.length > 6) continue;
+    seenProj.add(p.project);
+    picked.push(p);
+  }
+  for (const p of pool) {
+    if (picked.length >= 6) break;
+    if (!picked.includes(p)) picked.push(p);
+  }
+  CB.planSamples = picked.map((p) => ({
+    id: p.id,
+    name: p.name || p.project || 'Mặt bằng mẫu',
+    project: p.project || '',
+    beds: p.bedrooms,
+    area: p.area,
+    url: '/' + String(p.file).replace(/^\/+/, ''),
+  }));
+  S.touch('ui');
+}
+
+A.comboPlanOpen = async ({ comboId, useHomePlan = false } = {}) => {
+  const targetId = comboId || CB.detail?.item?.id || '';
+  if (CB.planComboId !== targetId) A.comboPlanReset();
+  CB.planComboId = targetId;
+  CB.planOpen = true;
+  CB.planStatus = '';
+  const combo = planTargetCombo();
+  await loadHomePlanPhotos();
+  loadSamplePlansForCombo(combo);
+  S.touch('ui');
+  if ((useHomePlan || CB.planIntent) && hasPlan(S.home())) {
+    CB.planIntent = false;
+    return A.comboPlanUseHome();
+  }
+  return {};
+};
+
+A.comboPlanUseHome = async () => {
+  const h = S.home();
+  if (!hasPlan(h)) { CB.planStatus = 'Hồ sơ nhà chưa có mặt bằng 2D.'; S.touch('ui'); return {}; }
+  CB.planStatus = 'Đang đọc mặt bằng từ hồ sơ nhà bạn…';
+  S.touch('ui');
+  try {
+    const file = await spaceFile(h.flows.space.source, { image: true });
+    if (!file?.data) throw new Error('Không đọc được mặt bằng');
+    const previewUrl = `data:${file.mime};base64,${file.data}`;
+    CB.planImg = { mime: file.mime, data: file.data, w: file.w || 0, h: file.h || 0 };
+    CB.planPreviewUrl = previewUrl;
+    CB.planTop = null;
+    CB.planRooms = [];
+    CB.planRoomToken = '';
+    CB.planSaved = false;
+    CB.planStatus = '';
+    CB.planActiveTab = 'plan';
+    S.touch('ui');
+    return A.comboPlanRun();
+  } catch (e) {
+    CB.planStatus = e?.message || 'Chưa đọc được mặt bằng từ hồ sơ nhà.';
+    S.touch('ui');
+    return {};
+  }
+};
+
+A.comboPlanClose = () => {
+  planRunSeq += 1;
+  CB.planOpen = false;
+  CB.planBusy = false;
+  CB.planPhase = '';
+  S.touch('ui');
+  return {};
+};
+
+A.comboPlanReset = () => {
+  planRunSeq += 1;
+  CB.planImg = null;
+  CB.planPreviewUrl = '';
+  CB.planBusy = false;
+  CB.planPhase = '';
+  CB.planStatus = '';
+  CB.planTop = null;
+  CB.planRooms = [];
+  CB.planRoomToken = '';
+  CB.planActiveTab = 'plan';
+  S.touch('ui');
+  return {};
+};
+
+A.comboPlanTab = ({ tab }) => {
+  if (!tab) return {};
+  CB.planActiveTab = tab;
+  S.touch('ui');
+  return {};
+};
+
+A.comboPlanStep = ({ delta = 1 } = {}) => {
+  const tabs = ['plan', 'top', ...CB.planRooms.map((r) => r.id)];
+  if (tabs.length < 2) return {};
+  const idx = tabs.indexOf(CB.planActiveTab);
+  const next = idx < 0 ? 0 : (idx + delta + tabs.length) % tabs.length;
+  CB.planActiveTab = tabs[next];
+  S.touch('ui');
+  return {};
+};
+
+A.comboPlanToVoucher = () => {
+  const comboId = CB.planComboId;
+  CB.planOpen = false;
+  if (comboId && CB.detail?.item?.id === comboId) {
+    S.touch('ui');
+    return A.comboVoucherOpen();
+  }
+  if (comboId) location.hash = '/combo/' + encodeURIComponent(comboId);
+  S.touch('ui');
+  return {};
+};
+
+A.comboPlanFile = async ({ files }) => {
+  const f = files?.[0];
+  if (!f) return {};
+  if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size > 20e6) {
+    CB.planStatus = 'Chọn ảnh mặt bằng JPG, PNG hoặc WebP dưới 20 MB nhé.'; S.touch('ui'); return {};
+  }
+  try {
+    const { payload, previewUrl } = await blobToRoomPayload(f);
+    CB.planImg = payload;
+    CB.planPreviewUrl = previewUrl;
+    CB.planTop = null;
+    CB.planRooms = [];
+    CB.planRoomToken = '';
+    CB.planSaved = false;
+    CB.planStatus = '';
+    CB.planActiveTab = 'plan';
+    S.touch('ui');
+    void syncPlanToHome(f, f.name);
+    return A.comboPlanRun();
+  } catch {
+    CB.planStatus = 'Không đọc được ảnh mặt bằng này, bạn chọn ảnh khác nhé.';
+    S.touch('ui');
+    return {};
+  }
+};
+
+A.comboPlanPickSample = async ({ url, sampleId } = {}) => {
+  if (!url) return {};
+  try {
+    const { payload, previewUrl } = await imageUrlToRoomPayload(url);
+    CB.planImg = payload;
+    CB.planPreviewUrl = previewUrl;
+    CB.planTop = null;
+    CB.planRooms = [];
+    CB.planRoomToken = '';
+    CB.planSaved = false;
+    CB.planStatus = '';
+    CB.planActiveTab = 'plan';
+    S.touch('ui');
+    if (sampleId) void syncPlanToHome(null, '', { id: sampleId });
+    return A.comboPlanRun();
+  } catch {
+    CB.planStatus = 'Không nạp được ảnh mặt bằng mẫu.';
+    S.touch('ui');
+    return {};
+  }
+};
+
+async function runSingleComboPlanRoom(room, runId) {
+  if (!CB.planTop?.data || !room) return;
+  room.status = 'running';
+  room.error = '';
+  S.touch('ui');
+  try {
+    const resp = await fetch('/api/render?mode=combo-plan-room', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        top: CB.planTop.send || { mime: CB.planTop.mime, data: CB.planTop.data },
+        room: {
+          id: room.id, name: room.name, roomTypes: room.roomTypes, box: room.box,
+          shape: room.shape, door: room.door, windows: room.windows,
+          furniture: room.furniture, stand: room.stand, ahead: room.ahead, left: room.left, right: room.right,
+          setIds: room.setIds,
+        },
+        roomToken: CB.planRoomToken || undefined,
+      }),
+      signal: AbortSignal.timeout(120_000),
+    });
+    if (runId !== planRunSeq) return;
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || !data.image) {
+      room.status = 'error';
+      room.error = data.message || 'Chưa tạo được ảnh 3D phòng này.';
+    } else {
+      room.status = 'done';
+      room.image = data.image;
+      room.error = '';
+    }
+  } catch (e) {
+    if (runId !== planRunSeq) return;
+    room.status = 'error';
+    room.error = e.name === 'TimeoutError' ? 'Tạo ảnh lâu quá, bạn bấm thử lại phòng này nhé.' : 'Chưa kết nối được AI.';
+  }
+  S.touch('ui');
+}
+
+A.comboPlanRetryRoom = async ({ roomId }) => {
+  const room = CB.planRooms.find((r) => r.id === roomId);
+  if (!room || room.status === 'running' || !CB.planTop?.data) return {};
+  const runId = planRunSeq;
+  await runSingleComboPlanRoom(room, runId);
+  return {};
+};
+
+A.comboPlanRun = async () => {
+  if (CB.planBusy || !CB.planImg) return {};
+  const combo = planTargetCombo();
+  const sets = planTargetSets();
+  if (!sets.length) {
+    CB.planStatus = 'Không tìm thấy bộ nội thất trong combo này.'; S.touch('ui'); return {};
+  }
+  const runId = ++planRunSeq;
+  CB.planBusy = true;
+  CB.planSaved = false;
+  CB.planPhase = 'top';
+  CB.planStatus = 'Bước 1/2: AI đang dựng ảnh 3D Top-view từ mặt bằng 2D và combo của bạn…';
+  CB.planTop = null;
+  CB.planRooms = [];
+  CB.planRoomToken = '';
+  CB.planActiveTab = 'top';
+  S.touch('ui');
+
+  try {
+    if (net.available && !loggedIn()) await ensureSession().catch(() => null);
+    const resp = await fetch('/api/render?mode=combo-plan-top', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        plan: CB.planImg,
+        bundleId: combo?.kind === 'bundle' ? combo.id : undefined,
+        setIds: sets.map((x) => x.id),
+      }),
+      signal: AbortSignal.timeout(130_000),
+    });
+    if (runId !== planRunSeq) return {};
+    const data = await resp.json().catch(() => ({}));
+    if (resp.status === 401) {
+      CB.planBusy = false; CB.planPhase = ''; CB.planStatus = ''; S.touch('ui');
+      return sessionLost('render', () => A.comboPlanRun());
+    }
+    if (!resp.ok || !data.top?.image) {
+      CB.planBusy = false;
+      CB.planPhase = '';
+      CB.planStatus = data.message || 'Chưa dựng được ảnh 3D tổng thể. Bạn thử lại nhé.';
+      S.touch('ui');
+      return {};
+    }
+
+    const base64 = String(data.top.image).split(',')[1] || '';
+    CB.planTop = { image: data.top.image, mime: data.top.mime || 'image/png', data: base64 };
+    // Bản nén (≤1600px JPEG) để gửi lại cho bước từng phòng — ảnh gốc 2K có thể vượt trần 4,5 MB của Vercel.
+    try {
+      const { payload } = await blobToRoomPayload(await (await fetch(data.top.image)).blob());
+      CB.planTop.send = { mime: payload.mime, data: payload.data };
+    } catch { /* gửi ảnh gốc */ }
+    CB.planRoomToken = data.roomToken || '';
+    CB.planRooms = (Array.isArray(data.rooms) ? data.rooms : []).map((r, i) => ({
+      ...r,
+      id: r.id || `room-${i + 1}`,
+      status: 'pending',
+      image: null,
+      error: '',
+    }));
+    CB.planPhase = 'rooms';
+    CB.planStatus = CB.planRooms.length
+      ? `Bước 2/2: Đã xong 3D Top-view! Đang dựng ảnh 3D cho ${CB.planRooms.length} phòng…`
+      : '';
+    CB.planActiveTab = 'top';
+    S.touch('ui');
+
+    // Chạy song song tối đa 2 phòng một lúc để nhanh mà không quá tải API
+    const queue = [...CB.planRooms];
+    const worker = async () => {
+      while (queue.length && runId === planRunSeq) {
+        const next = queue.shift();
+        if (next) await runSingleComboPlanRoom(next, runId);
+      }
+    };
+    await Promise.all([worker(), worker()]);
+    if (runId !== planRunSeq) return {};
+
+    const doneCount = CB.planRooms.filter((r) => r.status === 'done').length;
+    CB.planPhase = 'done';
+    CB.planStatus = doneCount
+      ? `Hoàn tất: 1 ảnh 3D Top-view + ${doneCount}/${CB.planRooms.length} ảnh 3D từng phòng (đã lưu vào Hồ sơ nhà).`
+      : 'Đã xong ảnh 3D Top-view. Bạn có thể bấm thử lại từng phòng bên trái.';
+    void saveComboPlanResultToHome(combo);
+    S.track('value', 'combo_plan_3d');
+  } catch (e) {
+    if (runId !== planRunSeq) return {};
+    CB.planStatus = e.name === 'TimeoutError' ? 'Tạo ảnh mất hơi lâu. Bạn bấm thử lại nhé.' : 'Chưa kết nối được AI.';
+  } finally {
+    if (runId === planRunSeq) {
+      CB.planBusy = false;
+      S.touch('ui');
+    }
+  }
+  return {};
+};
+// ---------- Popup Ốp combo lên mặt bằng 2D → 3D Top-view + 3D từng phòng ----------
+function renderPlanModal() {
+  if (!CB.planOpen) return '';
+  const combo = planTargetCombo();
+  const sets = planTargetSets();
+  // Gộp ảnh đại diện các bộ duy nhất để khách thấy rõ input combo
+  const uniqueSets = [];
+  const seen = new Set();
+  for (const s of sets) {
+    if (!s?.id || seen.has(s.id)) continue;
+    seen.add(s.id);
+    uniqueSets.push(s);
+  }
+  const hasPlan = !!CB.planPreviewUrl;
+
+  if (!hasPlan) {
+    return `<div class="cb-try-modal cb-plan-modal" role="dialog" aria-modal="true" aria-label="Ốp combo lên mặt bằng 2D">
+      <button type="button" class="cb-tm-close" aria-label="Đóng" data-a="comboPlanClose">×</button>
+      <div class="cb-tm-home">
+        <div class="cb-tm-brand">
+          <b>Flexfit</b>
+          <span>Ốp combo lên mặt bằng 2D · 3D Top-view &amp; từng phòng</span>
+        </div>
+        <div class="cb-tm-cols">
+          <div class="cb-tm-left">
+            <h1>Tải mặt bằng 2D của <em>bạn</em></h1>
+            <p class="cb-pm-lead">AI sẽ ốp trọn bộ <b>${esc(combo?.name || 'combo đã chọn')}</b> vào đúng bố cục mặt bằng, trả về <b>1 ảnh 3D Top-view</b> và <b>ảnh 3D cho từng phòng</b>.</p>
+            ${uniqueSets.length ? `<div class="cb-pm-combo-strip">
+              ${uniqueSets.map((s) => `<div class="cb-pm-set-chip">
+                <img src="${esc(comboThumb(s.image))}" alt="${esc(s.name)}" decoding="async">
+                <span><b>${esc(s.displayRoomLabel || s.roomLabel || '')}</b><small>${esc(s.name)}</small></span>
+              </div>`).join('')}
+            </div>` : ''}
+            ${CB.planHomeActive ? `<div class="cb-pm-home-active">
+              ${CB.planHomeActive.url && !CB.planHomeActive.isPdf ? `<img src="${esc(CB.planHomeActive.url)}" alt="${esc(CB.planHomeActive.name)}">` : ''}
+              <div>
+                <small>Mặt bằng đang lưu trong hồ sơ nhà bạn</small>
+                <b>${esc(CB.planHomeActive.name)}</b>
+              </div>
+              <button type="button" class="primary small" data-a="comboPlanUseHome">Dùng mặt bằng này</button>
+            </div>` : ''}
+            <label class="cb-tm-drop" id="cb-pm-dropzone">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <rect x="6" y="8" width="36" height="32" rx="3"/>
+                <path d="M6 22h18v18M24 22h18M24 8v14"/>
+              </svg>
+              <strong>Chọn hoặc kéo thả ảnh mặt bằng 2D</strong>
+              <small>Tự động dựng 3D Top-view và ảnh 3D cho từng phòng · JPG, PNG, WebP</small>
+              <input type="file" hidden accept="image/jpeg,image/png,image/webp" data-a="comboPlanFile">
+            </label>
+            ${CB.planStatus ? `<p class="cb-tm-err">${esc(CB.planStatus)}</p>` : ''}
+            ${CB.planHomePlans.length ? `<div class="cb-tm-home-pics">
+              <small>Mặt bằng đã lưu trong hồ sơ nhà bạn</small>
+              <div class="cb-tm-mini-grid">
+                ${CB.planHomePlans.map((p) => `<button type="button" data-a="comboPlanPickSample" data-args="${attr({ url: p.url })}"><img src="${esc(p.url)}" alt="${esc(p.name)}"><span>${esc(p.name)}</span></button>`).join('')}
+              </div>
+            </div>` : ''}
+          </div>
+          <div class="cb-tm-right">
+            <h2>Hoặc thử với mặt bằng 2D mẫu</h2>
+            <div class="cb-tm-rooms cb-pm-samples">
+              ${CB.planSamples.map((p) => `<button type="button" data-a="comboPlanPickSample" data-args="${attr({ url: p.url, sampleId: p.id })}">
+                <img src="${esc(p.url)}" alt="${esc(p.name)}" loading="lazy" decoding="async">
+                <span>${esc(p.project || p.name)}</span>
+                <small>${esc(p.name)}${p.area ? ` · ${p.area} m²` : ''}</small>
+              </button>`).join('') || '<p class="fine">Đang tải thư viện mặt bằng mẫu…</p>'}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  // Màn hình kết quả: Sidebar danh sách view (2D gốc, 3D Top-view, 3D từng phòng) + Stage chính
+  const activeTab = CB.planActiveTab || 'top';
+  const activeRoom = CB.planRooms.find((r) => r.id === activeTab) || null;
+  const activeSet = activeTab.startsWith('set:')
+    ? uniqueSets.find((s) => s.id === activeTab.slice(4)) || null
+    : null;
+  const mainTabs = ['plan', 'top', ...CB.planRooms.map((r) => r.id)];
+  const mainIdx = mainTabs.indexOf(activeTab);
+  const viewCounter = mainIdx >= 0 ? `${mainIdx + 1}/${mainTabs.length} · ` : '';
+
+  let stageImg = CB.planPreviewUrl;
+  let stageLabel = `${viewCounter}Mặt bằng 2D gốc`;
+  let stageWorking = false;
+  let stageWorkingMsg = '';
+  let stageError = '';
+  let downloadName = 'jega-mat-bang-2d.jpg';
+  let canDownload = true;
+
+  if (activeSet) {
+    stageImg = comboStageImg(activeSet.image);
+    stageLabel = `Ảnh mẫu combo · ${activeSet.displayRoomLabel || activeSet.roomLabel || ''} · ${activeSet.name}`;
+    downloadName = `jega-combo-${activeSet.id}.jpg`;
+    canDownload = false;
+  } else if (activeTab === 'top') {
+    stageLabel = `${viewCounter}3D Top-view toàn căn`;
+    downloadName = 'flexfit-combo-3d-topview.png';
+    if (CB.planTop?.image) {
+      stageImg = CB.planTop.image;
+    } else if (CB.planPhase === 'top' && CB.planBusy) {
+      stageImg = CB.planPreviewUrl;
+      stageWorking = true;
+      stageWorkingMsg = 'AI đang dựng ảnh 3D Top-view từ mặt bằng 2D và bộ combo…';
+    } else if (CB.planStatus) {
+      stageError = CB.planStatus;
+      canDownload = false;
+    }
+  } else if (activeRoom) {
+    stageLabel = `${viewCounter}3D · ${activeRoom.name}`;
+    downloadName = `flexfit-combo-3d-${activeRoom.id}.png`;
+    if (activeRoom.image) {
+      stageImg = activeRoom.image;
+    } else if (activeRoom.status === 'running' || activeRoom.status === 'pending') {
+      stageImg = CB.planTop?.image || CB.planPreviewUrl;
+      stageWorking = true;
+      stageWorkingMsg = activeRoom.status === 'running'
+        ? `AI đang dựng góc nhìn 3D cho ${activeRoom.name}…`
+        : `${activeRoom.name} đang chờ tới lượt dựng 3D…`;
+    } else if (activeRoom.status === 'error') {
+      stageImg = CB.planTop?.image || CB.planPreviewUrl;
+      stageError = activeRoom.error || `Chưa tạo được ảnh 3D cho ${activeRoom.name}.`;
+      canDownload = false;
+    }
+  }
+
+  const badgeOf = (status) => status === 'done' ? '<em class="ok">Xong</em>'
+    : status === 'running' ? '<em class="run">Đang dựng…</em>'
+    : status === 'error' ? '<em class="err">Lỗi</em>'
+    : '<em>Chờ</em>';
+  const showFootbar = !stageWorking && !stageError && !activeSet && CB.planBusy && CB.planStatus;
+
+  return `<div class="cb-try-modal cb-plan-modal" role="dialog" aria-modal="true" aria-label="Kết quả 3D từ mặt bằng 2D">
+    <button type="button" class="cb-tm-close" aria-label="Đóng" data-a="comboPlanClose">×</button>
+    <div class="cb-tm-editor">
+      <aside class="cb-tm-sidebar">
+        <header>
+          <b>3D từ mặt bằng 2D</b>
+          <small>${esc(combo?.name || 'Combo nội thất')}</small>
+        </header>
+        <div class="cb-tm-side-body">
+          <div class="cb-pm-views">
+            <small>Các góc nhìn (${1 + (CB.planTop ? 1 : 0) + CB.planRooms.filter((r) => r.status === 'done').length} ảnh)</small>
+            <div class="cb-pm-view-list">
+              <button type="button" class="cb-pm-view-btn ${activeTab === 'plan' ? 'on' : ''}" data-a="comboPlanTab" data-args="${attr({ tab: 'plan' })}">
+                <img src="${esc(CB.planPreviewUrl)}" alt="Mặt bằng 2D gốc">
+                <span><b>Mặt bằng 2D gốc</b><small>Đầu vào</small></span>
+              </button>
+              <button type="button" class="cb-pm-view-btn ${activeTab === 'top' ? 'on' : ''}" data-a="comboPlanTab" data-args="${attr({ tab: 'top' })}">
+                <img src="${esc(CB.planTop?.image || CB.planPreviewUrl)}" alt="3D Top-view" class="${CB.planTop?.image ? '' : 'is-pending'}">
+                <span><b>3D Top-view tổng thể</b>${CB.planTop?.image ? '<em class="ok">Xong</em>' : CB.planBusy ? '<em class="run">Đang dựng…</em>' : '<em class="err">Chưa có</em>'}</span>
+              </button>
+              ${CB.planRooms.map((r) => `<button type="button" class="cb-pm-view-btn ${activeTab === r.id ? 'on' : ''}" data-a="comboPlanTab" data-args="${attr({ tab: r.id })}">
+                <img src="${esc(r.image || CB.planTop?.image || CB.planPreviewUrl)}" alt="${esc(r.name)}" class="${r.image ? '' : 'is-pending'}">
+                <span><b>${esc(r.name)}</b>${badgeOf(r.status)}</span>
+              </button>`).join('')}
+            </div>
+          </div>
+
+          ${uniqueSets.length ? `<div class="cb-tm-other-rooms cb-pm-sets-block">
+            <small>Combo đang ốp lên mặt bằng <span class="cb-pm-hint">(bấm để xem ảnh)</span></small>
+            <div class="cb-pm-mini-sets">
+              ${uniqueSets.map((s) => `<button type="button" class="cb-pm-mini-set ${activeTab === `set:${s.id}` ? 'on' : ''}" data-a="comboPlanTab" data-args="${attr({ tab: `set:${s.id}` })}">
+                <img src="${esc(comboThumb(s.image))}" alt="${esc(s.name)}" loading="lazy" decoding="async">
+                <span><b>${esc(s.displayRoomLabel || s.roomLabel || '')}</b><small>${esc(s.name)}</small></span>
+              </button>`).join('')}
+            </div>
+          </div>` : ''}
+        </div>
+        <footer>
+          <button type="button" class="primary cb-tm-voucher-btn" data-a="comboPlanToVoucher">Nhận voucher combo này</button>
+        </footer>
+      </aside>
+
+      <main class="cb-tm-canvas cb-pm-canvas">
+        <div class="cb-tm-toolbar cb-pm-toolbar">
+          <button type="button" data-a="comboPlanReset" ${CB.planBusy ? 'disabled' : ''}>← Đổi mặt bằng</button>
+          <label class="cb-tm-tb-upload">Tải mặt bằng khác<input type="file" hidden accept="image/jpeg,image/png,image/webp" data-a="comboPlanFile"></label>
+          ${activeRoom && CB.planTop?.data ? `<button type="button" data-a="comboPlanRetryRoom" data-args="${attr({ roomId: activeRoom.id })}" ${activeRoom.status === 'running' ? 'disabled' : ''}>Dựng lại phòng này</button>` : ''}
+          ${!activeRoom && !activeSet ? `<button type="button" data-a="comboPlanRun" ${CB.planBusy ? 'disabled' : ''}>Dựng lại toàn bộ</button>` : ''}
+          ${stageImg && !stageWorking && canDownload ? `<a class="cb-tm-dl" href="${esc(stageImg)}" download="${esc(downloadName)}">Tải ảnh này</a>` : ''}
+        </div>
+
+        <div class="cb-tm-stage cb-pm-stage ${showFootbar ? 'has-foot' : ''}">
+          <span class="cb-pm-stage-pill">${esc(stageLabel)}</span>
+          <img class="cb-tm-img-main" src="${esc(stageImg)}" alt="${esc(stageLabel)}">
+          ${mainTabs.length > 1 && !activeSet ? `
+            <button type="button" class="cb-pm-arrow prev" aria-label="Ảnh trước" data-a="comboPlanStep" data-args="${attr({ delta: -1 })}">‹</button>
+            <button type="button" class="cb-pm-arrow next" aria-label="Ảnh sau" data-a="comboPlanStep" data-args="${attr({ delta: 1 })}">›</button>
+          ` : ''}
+        </div>
+
+        ${stageWorking ? `<div class="cb-tm-working"><span></span><b>${esc(stageWorkingMsg)}</b><small>Thường mất khoảng 25–45 giây mỗi ảnh</small></div>` : ''}
+        ${!stageWorking && stageError ? `<div class="cb-tm-status">${esc(stageError)}</div>` : ''}
+        ${showFootbar ? `<div class="cb-pm-footbar">${esc(CB.planStatus)}</div>` : ''}
+      </main>
+    </div>
+  </div>`;
+}
 function renderTryModal() {
   if (!CB.tryOpen) return '';
   const combo = tryTargetCombo();
@@ -1318,6 +1978,7 @@ function bindModalListeners() {
   if (modalListenersBound || typeof document === 'undefined') return;
   modalListenersBound = true;
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && CB.planOpen) A.comboPlanClose();
     if (e.key === 'Escape' && CB.tryOpen) A.comboTryClose();
   });
   document.addEventListener('input', (e) => {
@@ -1328,22 +1989,22 @@ function bindModalListeners() {
     if (stage) stage.style.setProperty('--cb-cmp', `${pos}%`);
   });
   document.addEventListener('dragover', (e) => {
-    const dz = e.target?.closest?.('#cb-tm-dropzone');
+    const dz = e.target?.closest?.('#cb-tm-dropzone, #cb-pm-dropzone');
     if (!dz) return;
     e.preventDefault();
     dz.classList.add('dragging');
   });
   document.addEventListener('dragleave', (e) => {
-    const dz = e.target?.closest?.('#cb-tm-dropzone');
+    const dz = e.target?.closest?.('#cb-tm-dropzone, #cb-pm-dropzone');
     if (dz) dz.classList.remove('dragging');
   });
   document.addEventListener('drop', (e) => {
-    const dz = e.target?.closest?.('#cb-tm-dropzone');
+    const dz = e.target?.closest?.('#cb-tm-dropzone, #cb-pm-dropzone');
     if (!dz) return;
     e.preventDefault();
     dz.classList.remove('dragging');
     const files = [...(e.dataTransfer?.files || [])];
-    if (files.length) void A.comboTryFile({ files });
+    if (files.length) void (dz.id === 'cb-pm-dropzone' ? A.comboPlanFile : A.comboTryFile)({ files });
   });
 }
 
@@ -1354,9 +2015,9 @@ export function render(r = 'combo') {
   if (!CB.loaded && !CB.loading) loadList();
   if (id) {
     if (CB.detailId !== id) loadDetail(id);
-    return renderDetailPage(id) + renderTryModal();
+    return renderDetailPage(id) + renderTryModal() + renderPlanModal();
   }
-  return renderListPage() + renderTryModal();
+  return renderListPage() + renderTryModal() + renderPlanModal();
 }
 
 export function mount(ws, r = 'combo') {
