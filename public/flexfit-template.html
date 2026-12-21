@@ -40,11 +40,25 @@
   <link rel="stylesheet" href="css/compose-room.css?v=20261218-compose1">
   <link rel="stylesheet" href="css/estimate3d.css?v=20261218-e3d5">
   <script defer src="vendor/welcome/home-question.js?v=20261201a"></script>
-<script defer src="/js/consent.js?v=20261218-policy1"></script>
+<script defer src="/js/consent.js?v=contrast2"></script>
 <link rel="stylesheet" href="css/ff-showcase.css?v=32"></head>
 <body>
   <noscript>Flexfit cần JavaScript để hoạt động.</noscript>
-  <script type="module" src="js/app.js?v=render-progress3"></script>
+  <script type="importmap">
+    {"imports":{"./js/remote-jobs.js":"./js/remote-jobs.js?v=render-progress3"}}
+  </script>
+  <script>
+    setTimeout(() => {
+      if (document.querySelector('#ws > *')) return;
+      const notice = document.createElement('section');
+      notice.setAttribute('role','alert');
+      notice.style.cssText = 'position:fixed;top:15%;left:50%;transform:translateX(-50%);width:min(90%,380px);padding:20px;border-radius:16px;text-align:center;background:#fff;color:#0b2b4c;z-index:10000';
+      notice.innerHTML = '<p>Flexfit đang tải lâu hơn dự kiến.</p><button type="button" style="background:#0b2b4c;color:white">Tải lại trang</button>';
+      notice.querySelector('button').onclick = () => location.reload();
+      document.body.appendChild(notice);
+    }, 15000);
+  </script>
+  <script type="module" src="js/app.js?v=render-progress4"></script>
 </body>
 </html>
 

@@ -407,3 +407,4 @@ Room suggestions use 24 matched Lookbook images and three existing style illustr
 Merged thao-update 113d2ca and khai-toan-3D 8df2cfb into main with existing Lookbook and render updates. Build and full npm test passed including estimate3d, budget, compose and dossier.
 Render recovery: register V1 background promise with Vercel waitUntil. Build, full test suite and node --experimental-test-module-mocks tests/render-recovery.mjs passed (182s simulated). No live AI run.
 3D render: build, npm test, mocked render-checkpoint and render-recovery passed. Real provider latency remains unverified.
+Home startup: pin remote-jobs via import map for all consumers, add 15s reload notice, dark analytics contrast. Build and npm test passed. Original blank screen not reproduced.
