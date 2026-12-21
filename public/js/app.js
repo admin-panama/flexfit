@@ -800,6 +800,14 @@ document.addEventListener('click', (e) => { const b = e.target.closest?.('button
 let liveT = null;
 document.addEventListener('input', (e) => {
   const el = e.target;
+  if (el.form?.dataset.form === 'styleDob' && ['d', 'm'].includes(el.name) && !e.isComposing && !e.inputType?.startsWith('delete')) {
+    const max = el.name === 'd' ? 31 : 12;
+    if (/^\d{1,2}$/.test(el.value) && +el.value > 0 && +el.value <= max && (el.value.length === 2 || +el.value * 10 > max)) {
+      const next = el.form.elements.namedItem(el.name === 'd' ? 'm' : 'y');
+      next.focus();
+      next.select();
+    }
+  }
   if (!el.dataset?.a || !('live' in el.dataset)) return;
   clearTimeout(liveT);
   liveT = setTimeout(() => run(el.dataset.a, { ...(el.dataset.args ? JSON.parse(el.dataset.args) : {}), value: el.value }, 'button'), 250);

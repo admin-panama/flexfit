@@ -400,3 +400,7 @@ Desktop render setup header spacing halved, mobile unchanged. Build and tests pa
 - Added the `Chia sẻ hồ sơ` button right below `Xem đầy đủ: thông tin nhà, tài liệu →` in `#journey` (`public/js/app.js`) and in the `#/home` header (`public/js/flows/home.js`), styled in `public/css/app.css` with cache keys bumped to `v=20261218-dossier1`.
 - Updated `server/v1/share.mjs` to support `kind: 'dossier'`, up to 8 embedded images, and Flexfit branding on `/s/<id>`.
 - Verified `npm run build` (158 files, 511 assets) and full `npm test` (including new `dossier` share checks in `tests/standalone.mjs`) all pass. Local only, not committed/pushed/deployed.
+
+## 2026-12-21 — training-update
+
+Style now displays “Nên nhờ chuyên gia tư vấn”. The training branch retains combo, dossier, Style and sticky-budget changes. Ordinary 3D rendering and try-on use their pre-session behavior.

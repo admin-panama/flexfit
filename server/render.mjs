@@ -104,7 +104,7 @@ export function roomMap(b) {
 }
 
 // Mốc kích thước thật để đồ vật không bị phóng to/thu nhỏ so với phòng.
-const SCALE = `Real-world scale anchors (use them, together with any dimension figures printed on the plan in millimetres, to size every object relative to its room):
+export const SCALE = `Real-world scale anchors (use them, together with any dimension figures printed on the plan in millimetres, to size every object relative to its room):
 - interior doors 0.8–0.9 m wide, 2.1 m high; ceiling about 2.8 m; walls about 0.1–0.2 m thick
 - double bed 1.6–1.8 m × 2.0 m; single bed 1.0–1.2 m × 2.0 m; bedside table 0.45 m
 - sofa seat depth about 0.9 m; dining chair about 0.45 m wide; kitchen counter 0.6 m deep, 0.85 m high

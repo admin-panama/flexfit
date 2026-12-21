@@ -56,6 +56,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/s/:id", "destination": "/api/page?share=:id" },
     {
       "source": "/api/v1/(.*)",
       "destination": "/api/v1?__path=$1"

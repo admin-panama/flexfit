@@ -311,3 +311,7 @@ Flexfit repeat leads require note or new attachment. Compare normalized phone, n
 - Reused the existing `/api/v1/shares` + `/s/<id>` sandboxed snapshot pipeline instead of introducing a separate public-link mechanism, adding `kind: 'dossier'` and raising `MAX_IMGS` to 8 so both uploaded floor plans and 3D render images fit in one shareable page.
 - Prioritized 3D render images as `images[0]` so Zalo/Facebook `og:image` previews display the 3D visual first, while rendering sections in logical order (Overview → Mặt bằng → Phong cách → Ảnh 3D sơ bộ → Dự toán ngân sách).
 - Placed the button directly under `Xem đầy đủ: thông tin nhà, tài liệu →` in the `#journey` popover (reachable from every screen) and also at the top of `#/home` for consistency. Applied Flexfit brand color (`#0b2b4c`) and Flexfit logo on `/s/<id>` pages.
+
+## 2026-12-21 — training-update
+
+Keep the combo flow and its shared scale reference. Remove this session’s ordinary render and try-on changes at the team’s request.

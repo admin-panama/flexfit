@@ -10,6 +10,7 @@ import * as EXPERTS from './server/experts.mjs';
 import * as CATALOG from './server/catalog.mjs';
 import { matchItems } from './server/catalog-match.mjs';
 import { fetchImage } from './server/img-proxy.mjs';
+import { generateTop, generateRoom, verifyRoomToken } from './server/combo-plan.mjs';
 import * as TRYON from './server/tryon.mjs';
 import { handle as V1 } from './server/v1/index.mjs';
 import { requireLogin } from './server/require-login.mjs';
@@ -96,6 +97,30 @@ export async function api(req, res, pathname) {
     return res.end(JSON.stringify(r.body ?? {}));
   }
   if (pathname === '/api/copilot/status' && req.method === 'GET') return json(res, 200, API.status());
+  const query = new URL(req.url, 'http://localhost').searchParams;
+  const mode = query.get('mode');
+  if (pathname === '/api/render' && req.method === 'POST' && ['combo-plan-top', 'combo-plan-room'].includes(mode)) {
+    const off = await denyFeature(Object.fromEntries(query), 'combo');
+    if (off) return json(res, off.status, off.body);
+    const ip = clientIp(req);
+    if (await API.limited(ip)) return json(res, 429, { message: 'Bạn thử lại sau ít phút nhé.' });
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of req) {
+      size += chunk.length;
+      if (size > MAX_BOQ_BODY) return json(res, 413, { message: 'Ảnh quá lớn.' });
+      chunks.push(chunk);
+    }
+    let body;
+    try { body = JSON.parse(Buffer.concat(chunks)); } catch { return json(res, 400, { error: 'bad_json' }); }
+    const top = mode === 'combo-plan-top';
+    if (top || !verifyRoomToken(body?.roomToken)) {
+      const deny = await requireLogin(req.headers, top ? { trial: 'combo_plan', ip } : {});
+      if (deny) return json(res, deny.status, deny.body);
+    }
+    const result = await (top ? generateTop : generateRoom)(body, { ip });
+    return json(res, result.status, result.body);
+  }
   // Thử nội thất (Meta Muse) — giống api/render.js ?mode=tryon.
   if (pathname === '/api/render' && req.method === 'POST' && new URL(req.url, 'http://x').searchParams.get('mode') === 'tryon') {
     const off = await denyFeature(Object.fromEntries(new URL(req.url, 'http://x').searchParams), 'tryon'); if (off) { req.resume(); return json(res, off.status, off.body); }
