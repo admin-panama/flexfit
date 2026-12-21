@@ -31,7 +31,7 @@ import * as Admin from './admin.js';
 import * as Claim from './claim.js';
 import * as Gate from './gate.js';
 import { knownPhone } from './contact-form.js';
-import { paintWait } from './wait.js?v=20261218-e3d6';
+import { paintWait } from './wait.js?v=render-wait2';
 import { enterThroughDoor } from './entry-door.js';
 import * as Welcome from './welcome.js';
 import * as Share from './share.js?v=20261218-dossier4';
@@ -371,7 +371,9 @@ function shell(r, body) {
       <button class="ghost small" data-a="undo" ${S.canUndo() ? '' : 'disabled'} title="Hoàn tác thay đổi gần nhất" aria-label="Hoàn tác">${icon('undo')}</button>
       <button class="ghost small hide-m" data-ui="expand" title="${S.ui.chatCollapsed ? 'Hiện trò chuyện' : 'Mở rộng vùng làm việc'}" aria-label="${S.ui.chatCollapsed ? 'Hiện trò chuyện' : 'Mở rộng vùng làm việc'}">${icon('expand')}</button>
     </div></div>
-    ${t ? `<div class="taskbar ${t.state}">${t.state === 'running' ? `<span class="spin"></span>${esc(t.label)}` : `⚠ ${esc(t.msg)} ${btn('Thử lại', t.retry === 'space' ? 'spaceAnalyze' : 'boqGenerate', {}, 'small')}`}</div>` : ''}
+    ${t ? `<div class="taskbar ${t.state}">${t.state === 'running' ? `<span class="spin"></span>${esc(t.label)}` : `⚠ ${esc(t.msg)} ${r === 'render' && job.remoteId && job.state !== 'stale'
+      ? `<button class="small" data-ui="retryRemoteJob" data-id="${esc(job.id)}">Thử lại</button>`
+      : btn('Thử lại', r === 'render' ? 'renderGenerate' : t.retry === 'space' ? 'spaceAnalyze' : 'boqGenerate', {}, 'small')}`}</div>` : ''}
     <section class="canvas" aria-label="Không gian làm việc">${body}</section>`;
 }
 

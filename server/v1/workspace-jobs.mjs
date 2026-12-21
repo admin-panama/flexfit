@@ -9,6 +9,8 @@ import * as Gemini from "../providers/gemini.mjs";
 import { record } from "../usage.mjs";
 import { saveRender } from "../render-log.mjs";
 
+// A 3D render runs two image generations plus layout analysis and persistence.
+export const jobWindowMs = kind => kind === "render" ? 240_000 : 150_000;
 let ready;
 const ensure = () =>
   (ready ||= q(`create table if not exists workspace_jobs (
@@ -228,7 +230,7 @@ export async function get(c, id, query = {}) {
   }
   if (
     job.state === "running" &&
-    Date.now() - new Date(job.created_at).getTime() > 150000
+    Date.now() - new Date(job.created_at).getTime() >= jobWindowMs(job.kind)
   ) {
     job.state = "interrupted";
     job.message =
@@ -247,7 +249,7 @@ export async function retry(c, id, body) {
   if (
     job.state === "done" ||
     (job.state === "running" &&
-      Date.now() - new Date(job.created_at).getTime() < 150000)
+      Date.now() - new Date(job.created_at).getTime() < jobWindowMs(job.kind))
   )
     return { body: { id, state: job.state } };
   return start(c, {

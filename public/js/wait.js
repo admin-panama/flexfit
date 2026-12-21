@@ -69,6 +69,11 @@ const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 function tick(el, k) {
   const box = el.querySelector('.wt-steps'); if (!box) return;
   const sec = Math.floor((Date.now() - t0) / 1000), steps = STEPS[k], total = steps.reduce((a, x) => a + x[1], 0);
+  if (k === 'render') {
+    box.textContent = 'Đang tạo ảnh 3D. Bạn có thể ẩn cửa sổ này và tiếp tục làm việc.';
+    el.querySelector('.wt-time').textContent = 'Đã chờ ' + mmss(sec);
+    return;
+  }
   let acc = 0, cur = steps.length - 1;
   for (let i = 0; i < steps.length; i++) { acc += steps[i][1]; if (sec < acc) { cur = i; break; } }
   box.innerHTML = steps.map(([t], i) => `<li class="${i < cur ? 'done' : i === cur ? 'on' : ''}">${i < cur ? '✓' : i === cur ? '◌' : '·'} ${t}</li>`).join('');

@@ -94,7 +94,7 @@ export async function launchJob(
 export function watch(home, job) {
   if (watching.has(job.id)) return watching.get(job.id);
   const pending = (async () => {
-    const deadline = Date.now() + 165_000;
+    const deadline = Date.now() + (job.kind === "render" ? 255_000 : 165_000);
     let interval = 1500;
     while (Date.now() < deadline) {
       const response = await api("workspace-jobs/" + job.remoteId + "?compact=1", {
@@ -173,7 +173,11 @@ export async function retryJob(id, home = S.home()) {
   const job = home.jobs.find((j) => j.id === id);
   if (!job || watching.has(job.id)) return;
   const latest = check(await api("workspace-jobs/" + job.remoteId));
-  if (["done", "running"].includes(latest.state)) return watch(home, job);
+  if (["done", "running"].includes(latest.state)) {
+    job.state = "running";
+    S.touch("task", home);
+    return watch(home, job);
+  }
   const retryId = job.retryId || "remote-" + crypto.randomUUID();
   job.retryId = retryId;
   S.touch("task", home);

@@ -1,6 +1,7 @@
 // Máy chủ cục bộ: phục vụ public/ và endpoint Copilot (khóa API giữ phía server). Trên Vercel dùng api/*.js thay file này.
 // Chạy: OPENAI_API_KEY=... node server.mjs → http://127.0.0.1:4320
 import http from 'node:http';
+import { waitUntil } from '@vercel/functions';
 import { collection } from './server/collection.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -90,6 +91,7 @@ export async function api(req, res, pathname) {
     }
     const u = new URL(req.url, 'http://x');
     const r = await V1({ method: req.method, path: pathname.slice(8), query: Object.fromEntries(u.searchParams), body, headers: req.headers, ip: clientIp(req) });
+    if (r.background) waitUntil(r.background);
     if (r.redirect) { res.writeHead(303, { Location: r.redirect, 'Cache-Control': 'no-store', ...(r.cookies?.length ? { 'Set-Cookie': r.cookies } : {}) }); return res.end(); }
     if (r.raw) { res.writeHead(r.status, { 'Content-Type': r.type, 'Cache-Control': r.cache || 'private, max-age=3600', ...(r.filename ? { 'Content-Disposition': `attachment; filename="${r.filename}"` } : {}) }); return res.end(r.raw); }
     res.writeHead(r.status, { 'Content-Type': TYPES.json, 'Cache-Control': 'no-store', ...(r.cookies?.length ? { 'Set-Cookie': r.cookies } : {}) });
