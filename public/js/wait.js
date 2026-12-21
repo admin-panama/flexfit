@@ -70,7 +70,7 @@ function tick(el, k) {
   const box = el.querySelector('.wt-steps'); if (!box) return;
   const sec = Math.floor((Date.now() - t0) / 1000), steps = STEPS[k], total = steps.reduce((a, x) => a + x[1], 0);
   if (k === 'render') {
-    box.textContent = 'Đang tạo ảnh 3D. Bạn có thể ẩn cửa sổ này và tiếp tục làm việc.';
+    box.textContent = 'Bạn có thể ẩn cửa sổ này và tiếp tục làm việc.';
     el.querySelector('.wt-time').textContent = 'Đã chờ ' + mmss(sec);
     return;
   }
@@ -84,12 +84,19 @@ function tick(el, k) {
 }
 
 // kind: 'space' | 'render' | 'boq' | 'estimate3d' | null
-export function paintWait(kind, detail = '') {
+function showCutaway(el, preview) {
+  const side = el.querySelector('.wt-right');
+  if (!preview || !side || side.querySelector('.wt-cutaway')) return;
+  side.innerHTML = '<small class="wt-tag">Ảnh cắt mái đã lưu</small><button type="button" class="wt-cutaway zoomable" style="padding:0;border:0"><img alt="Xem ảnh cắt mái" style="width:100%;max-height:50dvh;object-fit:contain;display:block"></button>';
+  side.querySelector('img').src = preview;
+}
+export function paintWait(kind, detail = '', preview) {
   let el = document.getElementById('wait');
   if (!el) { el = document.createElement('div'); el.id = 'wait'; document.body.appendChild(el); el.addEventListener('click', (e) => { if (e.target.closest('[data-wait-retry]')) { location.reload(); return; } if (e.target.closest('[data-wait-close]')) { clearInterval(timer); hidden = shown; shown = null; anim?.destroy(); anim = null; el.className = ''; el.innerHTML = ''; } }); }
   if (kind !== hidden) hidden = null;
   const k = kind && kind !== hidden ? kind : null;
   if (k === shown) {
+    if (k === 'render') showCutaway(el, preview);
     if (k && detail) {
       const sub = el.querySelector('.wt-detail');
       if (sub && sub.textContent !== detail) sub.textContent = detail;
@@ -106,6 +113,7 @@ export function paintWait(kind, detail = '') {
     <div class="wt-left">${stage}<p class="wt-msg">AI đang làm<span class="wt-dots"><i>.</i><i>.</i><i>.</i></span></p><p class="wt-detail fine"></p><ol class="wt-steps"></ol><p class="wt-time fine"></p></div>
     <div class="wt-right"><small class="wt-tag">Kết quả mẫu</small>${EX[k]}</div>
   </div>`;
+  if (k === 'render') showCutaway(el, preview);
   if (detail) el.querySelector('.wt-detail').textContent = detail;
   playScene(el.querySelector('.wt-scene'));
   tick(el, k); timer = setInterval(() => tick(el, k), 1000);

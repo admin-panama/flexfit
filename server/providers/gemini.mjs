@@ -126,6 +126,7 @@ export async function image(prompt, refs = [], opts = {}) {
 }
 async function imageWith(key, prompt, refs, { aspectRatio = '4:3', imageSize = IMAGE_SIZE, thinkingLevel = '', timeoutMs = 55_000 } = {}) {
   const parts = [...refs.filter((r) => r?.data && /^image\//.test(r.mime)).map((r) => ({ inline_data: { mime_type: r.mime, data: r.data } })), { text: prompt }];
+  const signal = AbortSignal.timeout(timeoutMs);
   const run = async (size, think) => {
     const imageConfig = { aspectRatio, ...(size ? { imageSize: size } : {}) };
     const generationConfig = { responseModalities: ['IMAGE'], imageConfig, ...(think ? { thinkingConfig: { thinkingLevel: think } } : {}) };
@@ -133,7 +134,7 @@ async function imageWith(key, prompt, refs, { aspectRatio = '4:3', imageSize = I
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig }),
-      signal: AbortSignal.timeout(timeoutMs),
+      signal,
     });
     const j = await res.json().catch(() => ({}));
     return { res, j };

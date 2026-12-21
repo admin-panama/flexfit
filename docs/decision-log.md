@@ -313,3 +313,4 @@ Use exact project captions for results and render prompts. Legacy scoring labels
 - Prioritized 3D render images as `images[0]` so Zalo/Facebook `og:image` previews display the 3D visual first, while rendering sections in logical order (Overview → Mặt bằng → Phong cách → Ảnh 3D sơ bộ → Dự toán ngân sách).
 - Placed the button directly under `Xem đầy đủ: thông tin nhà, tài liệu →` in the `#journey` popover (reachable from every screen) and also at the top of `#/home` for consistency. Applied Flexfit brand color (`#0b2b4c`) and Flexfit logo on `/s/<id>` pages.
 V1 function cap 300s, render running window 240s, client poll 255s. Check existing job before retry. Wait screen avoids synthetic completion indicators.
+3D workspace jobs checkpoint the cutaway and layout before rooms to avoid re-billing completed steps on retry. Image budgets 100s each, layout 40s, interruption 275s, browser 290s, function 300s.

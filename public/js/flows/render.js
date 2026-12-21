@@ -73,7 +73,7 @@ A.renderGenerate = async (_, via) => {
   // Khách mới được 1 lượt AI dùng thử (chung với mặt bằng/thử đồ) — dùng cho ảnh 3D cũng được.
   const trial = trialOk('render');
   if (!trial) { const g = needLogin('render', () => run('renderGenerate', {}, via)); if (g) return g; }
-  if (busy) return { msg: 'Ảnh đang được tạo, bạn chờ chút nhé.' };
+  if (busy || S.home().jobs?.some(j => j.kind === "render" && j.state === "running")) return { msg: 'Ảnh đang được tạo, bạn chờ chút nhé.' };
   const h = S.home(), input = renderInput(h);
   if (!hasPlan(h)) return { msg: 'Tải mặt bằng trước nhé.' };
   busy = true; h.flows.render.started = true; S.ui.renderMsg = null; S.ui.renderNeedStyle = false; S.touch();

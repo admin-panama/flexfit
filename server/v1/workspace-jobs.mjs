@@ -10,7 +10,7 @@ import { record } from "../usage.mjs";
 import { saveRender } from "../render-log.mjs";
 
 // A 3D render runs two image generations plus layout analysis and persistence.
-export const jobWindowMs = kind => kind === "render" ? 240_000 : 150_000;
+export const jobWindowMs = kind => kind === "render" ? 275_000 : 150_000;
 let ready;
 const ensure = () =>
   (ready ||= q(`create table if not exists workspace_jobs (
@@ -59,10 +59,18 @@ async function compress(output) {
   } else if (output.image) output.image = await shrink(output.image);
   return output;
 }
-async function execute(c, job) {
+async function execute(c, job, resume) {
   try {
     let result;
-    if (job.kind === "render") result = await API.render(job.input, c.ip);
+    if (job.kind === "render") result = await API.render(job.input, c.ip, {
+      resume,
+      async checkpoint(top, stage) {
+        const image = resume?.image || (await compress({ image: top.image })).image;
+        resume = { ...top, image };
+        await q("update workspace_jobs set output=$2::jsonb where id=$1 and state='running'",
+          [job.id, json({ stage, top: resume })]);
+      },
+    });
     else if (job.kind === "space")
       result = await API.spaceAnalyze(job.input, c.ip);
     else if (job.kind === "boq") {
@@ -152,7 +160,7 @@ async function execute(c, job) {
     );
   }
 }
-export async function start(c, body) {
+export async function start(c, body, resume) {
   const account = owner(c);
   if (
     !/^[\w-]{1,100}$/.test(body.id || "") ||
@@ -213,7 +221,7 @@ export async function start(c, body) {
   }
   return {
     body: { id: job.id, state: "running" },
-    background: execute(c, job),
+    background: execute(c, job, resume),
   };
 }
 export async function get(c, id, query = {}) {
@@ -224,6 +232,11 @@ export async function get(c, id, query = {}) {
     [account, id],
   );
   if (!job) fail(404, "not_found");
+  if (job.kind === "render" && job.state !== "done") {
+    job.stage = job.output?.stage || "top";
+    if (query.seenTop !== "1") job.preview = job.output?.top?.image;
+    delete job.output;
+  }
   if (job.state === "done" && job.output?.images?.length) {
     if (query.compact === "1") delete job.output.image;
     else job.output.image ??= job.output.images[0].image;
@@ -242,7 +255,7 @@ export async function retry(c, id, body) {
   const account = owner(c);
   await ensure();
   const job = await one(
-    "select project_key,kind,input,state,created_at from workspace_jobs where account_id=$1 and id=$2",
+    "select project_key,kind,input,state,output,created_at from workspace_jobs where account_id=$1 and id=$2",
     [account, id],
   );
   if (!job) fail(404, "not_found");
@@ -257,5 +270,5 @@ export async function retry(c, id, body) {
     projectId: job.project_key,
     kind: job.kind,
     input: job.input,
-  });
+  }, job.kind === "render" ? job.output?.top : undefined);
 }

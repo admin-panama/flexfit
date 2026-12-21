@@ -5,6 +5,9 @@ import { hashOf } from "./engines.js";
 
 const handlers = new Map();
 const watching = new Map();
+// Keep transient image data out of localStorage and workspace sync.
+const previews = new Map();
+export const renderPreview = job => previews.get(job?.id);
 export const registerJobResult = (kind, fn) => handlers.set(kind, fn);
 export const applyJobChange = (home, job, label, fn) =>
   S.inTurn(
@@ -85,7 +88,7 @@ export async function launchJob(
       jobState: job.state,
     };
   } catch (error) {
-    job.state = job.remoteId ? "interrupted" : "error";
+    job.state = error.jobState || (job.remoteId ? "interrupted" : "error");
     job.message = error.message;
     S.touch("task", home);
     throw error;
@@ -94,14 +97,20 @@ export async function launchJob(
 export function watch(home, job) {
   if (watching.has(job.id)) return watching.get(job.id);
   const pending = (async () => {
-    const deadline = Date.now() + (job.kind === "render" ? 255_000 : 165_000);
+    const deadline = Date.now() + (job.kind === "render" ? 290_000 : 165_000);
     let interval = 1500;
     while (Date.now() < deadline) {
-      const response = await api("workspace-jobs/" + job.remoteId + "?compact=1", {
+      const response = await api("workspace-jobs/" + job.remoteId + "?compact=1" + (previews.has(job.id) ? "&seenTop=1" : ""), {
         signal: AbortSignal.timeout(8000),
       });
       const transient = !response.ok && (response.status === 0 || response.status === 429 || response.status >= 500);
       const remote = transient ? { state: "running" } : check(response);
+      if (job.kind === "render" && remote.stage && (remote.preview || job.stage !== remote.stage)) {
+        if (remote.preview) previews.set(job.id, remote.preview);
+        job.stage = remote.stage;
+        job.label = ({ top: "Đang dựng ảnh cắt mái…", layout: "Đang phân tích bố trí phòng…", rooms: "Đang dựng phối cảnh các phòng…" })[remote.stage];
+        S.touch("task", home);
+      }
       if (remote.state === "done") {
         if (job.applied) return remote.output;
         const handler = handlers.get(job.kind);
@@ -110,6 +119,7 @@ export function watch(home, job) {
             "Kết quả đã lưu trên máy chủ, chờ mở công cụ để nhận.",
           );
         const applied = await handler(home, job, remote.output);
+        previews.delete(job.id);
         job.applied = true;
         job.state = applied?.stale ? "stale" : "done";
         job.finishedAt = Date.now();
@@ -169,10 +179,17 @@ export function watch(home, job) {
   watching.set(job.id, pending);
   return pending;
 }
+const retrying = new Set();
 export async function retryJob(id, home = S.home()) {
+  if (retrying.has(id)) return;
+  retrying.add(id);
+  try { return await retryOnce(id, home); }
+  finally { retrying.delete(id); }
+}
+async function retryOnce(id, home) {
   const job = home.jobs.find((j) => j.id === id);
   if (!job || watching.has(job.id)) return;
-  const latest = check(await api("workspace-jobs/" + job.remoteId));
+  const latest = check(await api("workspace-jobs/" + job.remoteId + "?compact=1"));
   if (["done", "running"].includes(latest.state)) {
     job.state = "running";
     S.touch("task", home);

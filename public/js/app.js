@@ -15,7 +15,7 @@ import * as Style from './flows/style.js?v=20261218-rooms1';
 import * as Budget from './flows/budget.js?v=20261218-budget4';
 import * as Estimate3D from './flows/estimate3d.js?v=20261218-e3d5';
 import * as Tryon from './flows/tryon.js?v=20261218-compose1';
-import * as Render from './flows/render.js?v=20261218-names1';
+import * as Render from './flows/render.js?v=render-progress3';
 import * as Rooms from './flows/rooms.js';
 import * as Experts from './flows/experts.js?v=20261217-inquiry3';
 import * as Boq from './flows/boq.js';
@@ -31,14 +31,14 @@ import * as Admin from './admin.js';
 import * as Claim from './claim.js';
 import * as Gate from './gate.js';
 import { knownPhone } from './contact-form.js';
-import { paintWait } from './wait.js?v=render-wait2';
+import { paintWait } from './wait.js?v=render-progress3';
 import { enterThroughDoor } from './entry-door.js';
 import * as Welcome from './welcome.js';
 import * as Share from './share.js?v=20261218-dossier4';
 import * as Help from './help.js';
 import { open as openGallery } from './zoom.js?v=20261217-photos1';
 import * as Cloud from './cloud-sync.js';
-import { resumeJobs, retryJob } from './remote-jobs.js';
+import { resumeJobs, retryJob, renderPreview } from './remote-jobs.js';
 import './analysis-jobs.js';
 import { confirmSend } from './send-preview.js';
 import { resultCards, renderCards, documentCards } from './chat-content.js';
@@ -361,6 +361,7 @@ function directoryView(r, m) {
 function shell(r, body) {
   const f = FLOWS.find((x) => x.id === r);
   const job = S.home().jobs?.filter(j=>j.kind===r).at(-1);
+  const preview = r === 'render' && renderPreview(job);
   const t = job && job.state==='running' ? {state:'running',label:job.label} : job && ['error','interrupted','stale'].includes(job.state) ? {state:'error',msg:job.message,retry:r} : null;
   const m = MILESTONES.find((x) => x.flow === r && x.id !== 'needs') || MILESTONES.find((x) => x.flow === r);
   const st = S.journey().find((x) => x.id === m.id);
@@ -372,8 +373,9 @@ function shell(r, body) {
       <button class="ghost small hide-m" data-ui="expand" title="${S.ui.chatCollapsed ? 'Hiện trò chuyện' : 'Mở rộng vùng làm việc'}" aria-label="${S.ui.chatCollapsed ? 'Hiện trò chuyện' : 'Mở rộng vùng làm việc'}">${icon('expand')}</button>
     </div></div>
     ${t ? `<div class="taskbar ${t.state}">${t.state === 'running' ? `<span class="spin"></span>${esc(t.label)}` : `⚠ ${esc(t.msg)} ${r === 'render' && job.remoteId && job.state !== 'stale'
-      ? `<button class="small" data-ui="retryRemoteJob" data-id="${esc(job.id)}">Thử lại</button>`
+      ? `<button class="small" data-ui="retryRemoteJob" data-id="${esc(job.id)}">${preview ? 'Thử lại phần phòng' : 'Thử lại'}</button>`
       : btn('Thử lại', r === 'render' ? 'renderGenerate' : t.retry === 'space' ? 'spaceAnalyze' : 'boqGenerate', {}, 'small')}`}</div>` : ''}
+    ${preview ? `<div class="card"><b>Ảnh cắt mái đã lưu</b><button class="render-view zoomable" type="button"><img src="${esc(preview)}" alt="Ảnh cắt mái" style="max-height:60dvh;object-fit:contain"></button></div>` : ''}
     <section class="canvas" aria-label="Không gian làm việc">${body}</section>`;
 }
 
@@ -441,7 +443,8 @@ function renderWelcome(force) {
 function renderWait() {
   const run = (S.home().jobs || []).filter((j) => j.state === 'running');
   // Tác vụ nền (remoteId) vẫn giữ popup tới khi xong — trước đây bị ẩn ngay khi tạo tác vụ nên popup chỉ lóe lên rồi tắt.
-  paintWait(Render.isBusy() || run.some((j) => j.kind === 'render') ? 'render' : S.ui.e3dBusy ? 'estimate3d' : run.some((j) => j.kind === 'space') ? 'space' : run.some((j) => j.kind === 'boq' && (j.remoteId || /^AI/.test(j.label))) ? 'boq' : null, S.ui.e3dBusy ? S.ui.e3dProgress : '');
+  const renderJob = run.find(j => j.kind === 'render');
+  paintWait(Render.isBusy() || run.some((j) => j.kind === 'render') ? 'render' : S.ui.e3dBusy ? 'estimate3d' : run.some((j) => j.kind === 'space') ? 'space' : run.some((j) => j.kind === 'boq' && (j.remoteId || /^AI/.test(j.label))) ? 'boq' : null, renderJob?.label || (S.ui.e3dBusy ? S.ui.e3dProgress : ''), renderPreview(renderJob));
 }
 
 // ---------- Copilot ----------
@@ -616,7 +619,15 @@ const UI = {
   cancelQueuedChat(el){const h=S.home();h.queuedChat=(h.queuedChat || []).filter(item=>item.id!==el.dataset.id);S.touch('chat',h);},
   cloudField(el) { Cloud.chooseConflictField(el.dataset.field,el.dataset.remote==='true'); },
   cloudApply() { return Cloud.resolveConflict(null); },
-  async retryRemoteJob(el) {const h=S.home();try{await retryJob(el.dataset.id,h);}catch(e){S.pushChat({role:'ai',text:e.message},h);}},
+  async retryRemoteJob(el) {
+    const h = S.home(), render = h.jobs.find(j => j.id === el.dataset.id)?.kind === 'render';
+    if (render) S.ui.renderMsg = null;
+    try { await retryJob(el.dataset.id,h); }
+    catch(e) {
+      if (render) S.ui.renderMsg = e.message;
+      S.pushChat({role:'ai',text:e.message},h);
+    }
+  },
   preferencesLocal() {Cloud.resolvePreferences(false);},
   preferencesRemote() {Cloud.resolvePreferences(true);},
   viewRecovered(el) {const r=S.home().recoveredResults?.find(r=>r.jobId===el.dataset.id);if(r)dialog(`<h2>Kết quả từ đầu vào trước</h2><p>${esc(r.output.summary || '')}</p>${r.kind==='space'?(r.output.options || []).map(o=>`<p><b>${esc(o.name)}</b> ${esc(o.summary || '')}</p>`).join(''):(r.output.items || []).map(i=>`<p>${esc(i.desc || i.name || '')} · ${esc(i.qty ?? 'Chưa xác định')} ${esc(i.unit || '')}</p>`).join('')}<button data-ui="close">Đóng</button>`);},

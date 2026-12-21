@@ -212,7 +212,7 @@ async function describeRooms(body, top, plan, ip, budgetMs = 40_000, chosen = RE
   const useGemini = !forceOpenAI && gemini.configured();
   const fallback = openai.configured() ? openai : provider();
   if (!useGemini && !fallback) return [];
-  const started = Date.now(), limit = (ms) => new Promise((res) => setTimeout(() => res(null), Math.max(0, ms)));
+  const started = Date.now(), limit = (ms) => new Promise((res) => setTimeout(() => res(null), Math.max(0, ms)).unref?.());
   const parts = RENDER.layoutParts(body, top, plan, chosen);
   // Lượt quá budgetMs bị bỏ chờ nhưng vẫn ghi token khi nhà cung cấp trả về muộn (vẫn bị tính tiền).
   const call = (p, opts) => {
@@ -239,7 +239,7 @@ async function describeRooms(body, top, plan, ip, budgetMs = 40_000, chosen = RE
     return RENDER.cleanLayouts(body, BOQ.parseJson(r.body.text), chosen);
   } catch (e) { console.error('render layouts', e); return []; }
 }
-export async function render(body, ip) {
+export async function render(body, ip, { resume, checkpoint } = {}) {
   const g = gemini.configured() && process.env.AI_PROVIDER !== 'off', o = !g && openai.configured() && process.env.AI_PROVIDER !== 'off';
   if (!g && !o) return { status: 503, body: { error: 'config', message: 'Tạo ảnh 3D chưa được cấu hình trên server.' } };
   // Không có ảnh mặt bằng hợp lệ (thiếu, sai loại, quá lớn) → từ chối trước khi gọi AI, không tạo ảnh bịa bố cục.
@@ -248,29 +248,34 @@ export async function render(body, ip) {
   if (!RENDER.validInput(body)) return { status: 400, body: { error: 'bad_input', message: 'Cần phong cách (hoặc mô tả mong muốn).' } };
   if (await limited(ip)) return { status: 429, body: { error: 'rate_limit', message: 'Bạn tạo ảnh hơi nhiều trong ít phút, thử lại sau nhé.' } };
   try {
-    if (o) {
-      // OpenAI: gửi kèm ảnh mặt bằng (images.edit) để giữ đúng bố cục nhà khách.
-      const chosen = RENDER.pickRooms(body);
-      const [top, rooms] = await Promise.all([openai.image(RENDER.topPrompt(body, { hasPlan: true }), [plan]).then((r) => track(r, { route: 'render', step: 'top', provider: 'openai-image', ip })), openai.image(RENDER.roomsPrompt(body, { hasPlan: true, chosen }), [plan]).then((r) => track(r, { route: 'render', step: 'rooms', provider: 'openai-image', ip }))]);
-      if (top.status !== 200) return top;
-      return { status: 200, body: { image: top.body.image, images: [{ kind: 'top', image: top.body.image }, ...(rooms.status === 200 ? [{ kind: 'rooms', image: rooms.body.image }] : [])], rooms: RENDER.roomsOf(body, chosen), model: top.body.model } };
+    const provider = g ? gemini : openai;
+    const draw = async (step, prompt, refs, options) => track(
+      await provider.image(prompt, refs, { ...options, timeoutMs: 100_000 }),
+      { route: 'render', step, provider: g ? 'gemini' : 'openai-image', ip });
+    let top = resume;
+    if (!top) {
+      const result = await draw('top', RENDER.topPrompt(body, { hasPlan: true }), [plan], {
+        aspectRatio: RENDER.aspectOf(plan.w, plan.h), imageSize: gemini.IMAGE_SIZE, thinkingLevel: TOP_THINKING,
+      });
+      if (result.status !== 200) return result;
+      top = { image: result.body.image, model: result.body.model };
+      await checkpoint?.(top, 'layout');
     }
-    const hasPlan = true, t0 = Date.now();
-    // Ảnh toàn cảnh lấy đúng tỷ lệ khung của bản vẽ, độ phân giải 2K và mức suy nghĩ sâu để đọc đúng tường/cửa/thiết bị WC.
-    const top = await track(await gemini.image(RENDER.topPrompt(body, { hasPlan }), plan ? [plan] : [], { aspectRatio: plan ? RENDER.aspectOf(plan.w, plan.h) : '4:3', imageSize: gemini.IMAGE_SIZE, thinkingLevel: TOP_THINKING }), { route: 'render', step: 'top', provider: 'gemini', ip });
-    if (top.status !== 200) return top;
-    // Đọc ảnh toàn cảnh → mô tả từng phòng + chỗ đứng chụp; chậm/lỗi thì bỏ qua, vẫn tạo ảnh 4 phòng như cũ.
-    // Hàm Vercel tối đa 120 giây: giữ ~55 giây cho ảnh 4 phòng + 10 giây dự phòng; còn lại (tối đa 40 giây) cho bước đọc ảnh.
-    const left = 110_000 - (Date.now() - t0) - 55_000;
-    // Phòng do hệ thống tự chọn từ bản vẽ (khách không chọn); bản vẽ chưa được đọc thì bước đọc ảnh tự chọn 4 phòng.
+    // Only server-owned checkpoints can supply a previous cutaway.
+    const reference = { mime: top.image.split(';')[0].slice(5), data: top.image.split(',')[1] };
     const picked = RENDER.pickRooms(body);
-    const layouts = left >= 8_000 ? await describeRooms(body, top.body, plan, ip, Math.min(40_000, left), picked) : (console.error('render layouts: bỏ qua, hết thời gian'), []);
-    const chosen = picked.length ? picked : layouts.map((L) => ({ name: L.room }));
-    // Bảng tham chiếu: cắt từng phòng trên ảnh toàn cảnh, đúng thứ tự 4 ô (không gọi AI, không vẽ mũi tên — chỗ đứng tả bằng lời).
-    const board = layouts.length ? await refBoard(top.body, RENDER.roomsOf(body, chosen).map((r) => layouts.find((L) => L.room === r) || null)) : null;
-    // Chỉ một nguồn chuẩn là ảnh toàn cảnh vừa tạo: không gửi mặt bằng 2D ở bước này (tránh 2 nguồn mâu thuẫn).
-    const rooms = await track(await gemini.image(RENDER.roomsPrompt(body, { hasPlan: false, hasTop: true, layouts, chosen, board: board?.cells }), [{ mime: top.body.mime, data: top.body.data }, ...(board ? [{ mime: board.mime, data: board.data }] : [])], { aspectRatio: '4:3', imageSize: gemini.IMAGE_SIZE, thinkingLevel: ROOMS_THINKING }), { route: 'render', step: 'rooms', provider: 'gemini', ip });
-    if (rooms.status !== 200) console.error('render rooms', rooms.body);
-    return { status: 200, body: { image: top.body.image, images: [{ kind: 'top', image: top.body.image }, ...(rooms.status === 200 ? [{ kind: 'rooms', image: rooms.body.image }] : [])], rooms: RENDER.roomsOf(body, chosen), model: top.body.model } };
+    const layouts = top.layouts ?? await describeRooms(body, reference, plan, ip, 40_000, picked);
+    const chosen = picked.length ? picked : layouts.map(L => ({ name: L.room }));
+    const names = RENDER.roomsOf(body, chosen);
+    const board = layouts.length ? await refBoard(reference, names.map(r => layouts.find(L => L.room === r) || null)) : null;
+    await checkpoint?.({ ...top, layouts }, 'rooms');
+    const rooms = await draw('rooms',
+      RENDER.roomsPrompt(body, { hasPlan: false, hasTop: true, layouts, chosen, board: board?.cells }),
+      [reference, ...(board ? [{ mime: board.mime, data: board.data }] : [])],
+      { aspectRatio: '4:3', imageSize: gemini.IMAGE_SIZE, thinkingLevel: ROOMS_THINKING });
+    if (rooms.status !== 200 && checkpoint) return rooms;
+    const images = [{ kind: 'top', image: top.image }];
+    if (rooms.status === 200) images.push({ kind: 'rooms', image: rooms.body.image });
+    return { status: 200, body: { image: top.image, images, rooms: names, model: top.model } };
   } catch (e) { console.error(e); return { status: 500, body: { error: 'server', message: 'Lỗi máy chủ khi tạo ảnh.' } }; }
 }

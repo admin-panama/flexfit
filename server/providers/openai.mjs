@@ -141,9 +141,9 @@ async function extractWith(apiKey, system, parts, schema, name, opts) {
 // Ảnh phối cảnh 3D minh họa (bước "Tạo ảnh 3D"). Chỉ OpenAI có model tạo ảnh; Claude không có nên endpoint trả 503 và trình duyệt dùng ảnh tham khảo.
 export const IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2';
 // refs: ảnh tham chiếu [{ mime, data(base64) }] (vd mặt bằng) → dùng images.edit để model nhìn thấy ảnh.
-export const image = (prompt, refs = []) => rotate((apiKey) => imageWith(apiKey, prompt, refs));
-async function imageWith(apiKey, prompt, refs) {
-  const client = new OpenAI({ apiKey });
+export const image = (prompt, refs = [], { timeoutMs } = {}) => rotate((apiKey) => imageWith(apiKey, prompt, refs, timeoutMs));
+async function imageWith(apiKey, prompt, refs, timeoutMs) {
+  const client = new OpenAI({ apiKey, ...(timeoutMs ? { timeout: timeoutMs, maxRetries: 0 } : {}) });
   try {
     const opts = { model: IMAGE_MODEL, prompt, size: '1536x1024', quality: process.env.OPENAI_IMAGE_QUALITY || 'medium', n: 1 };
     const r = refs.length
