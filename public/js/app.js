@@ -600,7 +600,6 @@ const UI = {
   toggleTheme(el) {
     const dark = document.documentElement.dataset.theme !== 'dark';
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    try { localStorage.setItem('flexfit-theme', dark ? 'dark' : 'light'); } catch {}
     const label = `Chuyển sang giao diện ${dark ? 'sáng' : 'tối'}`;
     el.textContent = dark ? '☀' : '☾';
     el.setAttribute('aria-label', label);

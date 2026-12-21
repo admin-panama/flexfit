@@ -82,11 +82,11 @@
   .entry .groups section.need-group .need-card { min-height: 88px; padding: 13px 12px; gap: 3px 10px; }
   .entry-foot { flex-direction: column; }
 }
-@media (width > 600px) and (prefers-color-scheme: dark) {
-  :root { --cream: #171517; --paper: #211f21; --surface-soft: #2b282b; --line: #383438; --navy: #f3eff2; --navy2: #d2cdd1; --muted: #b6afb5; }
-  .entry-foot .button:first-child { color: var(--paper); }
-  .entry .group-heading h2, .entry .need-card b { color: var(--navy); }
-  .entry .need-card small { color: var(--muted); }
+@media (width > 600px) {
+  :root[data-theme="dark"] { --cream: #171517; --paper: #211f21; --surface-soft: #2b282b; --line: #383438; --navy: #f3eff2; --navy2: #d2cdd1; --muted: #b6afb5; }
+  :root[data-theme="dark"] .entry-foot .button:first-child { color: var(--paper); }
+  :root[data-theme="dark"] .entry .group-heading h2, :root[data-theme="dark"] .entry .need-card b { color: var(--navy); }
+  :root[data-theme="dark"] .entry .need-card small { color: var(--muted); }
 }
 
 /* Tooltip thanh đầu trang: hiện nhanh khi rê chuột/focus bàn phím; màn cảm ứng không có hover nên bỏ qua */

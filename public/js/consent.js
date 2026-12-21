@@ -70,10 +70,6 @@
     '.jg-consent p{margin:0 0 10px}.jg-consent a{color:var(--brand-ink,var(--brand,#0b2b4c))}' +
     '.jg-consent-btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}' +
     '.jg-consent button{font:inherit;font-weight:600;min-height:40px;padding:8px 18px;border-radius:999px;cursor:pointer;border:1px solid var(--brand-ink,var(--brand,#0b2b4c));background:var(--paper,#ffffff);color:var(--brand-ink,var(--brand,#0b2b4c))}' +
-    ':root[data-theme="dark"] .jg-consent{background:#1c2b39;color:#f5f9ff;border-color:#708da7}' +
-    ':root[data-theme="dark"] .jg-consent a{color:#b9dfff;text-decoration:underline}' +
-    ':root[data-theme="dark"] .jg-consent button{background:#20394f;border-color:#a8ccec;color:#fff}' +
-    ':root[data-theme="dark"] .jg-consent button:is(:hover,:focus-visible){background:#365f84;color:#fff}' +
     '.jg-consent button:hover{background:var(--brand,#0b2b4c);border-color:var(--brand,#0b2b4c);color:#ffffff}';
 
   function hide() { if (box) { box.remove(); box = null; } }
