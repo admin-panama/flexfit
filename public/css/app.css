@@ -4463,8 +4463,6 @@ dialog {
 }
 :root[data-theme="dark"] {
   --brand: #28578a; --brand-hover: #21486f; --brand-soft: #1d3247; --brand-ink: #b8d4ef; --gold: #75a8d5; --gold-d: #a8cdef;
-  .need-group { background: #202a34; border-color: #42576c; }
-  .need-group.post { background: var(--paper); border-color: var(--line); }
   .group-heading h2 { color: #b8d4ef; }
   .need-space { --tile-bg: #253849; --tile-border: #3e5b75; --tile-accent: #0b2b4c; }
   .need-style { --tile-bg: #29384a; --tile-border: #465f7b; --tile-accent: #315f91; }
