@@ -3,7 +3,7 @@
 import * as S from './store.js';
 import * as Mod from './partner.js';
 import {planningNote} from './project-context.js';
-import { pickedProduct, pickLabel, CATALOG, PRODUCTS, CAT_LABEL, SAMPLE_ROOMS, SCOPES, LEVELS, FLOWS, MILESTONES, BOQ_CATS, boqCats, catOfGroup, STYLE_STEPS, isTiered, HANDOVER_TO_TIERED, HANDOVER_TO_FLAT } from './data.js';
+import { pickedProduct, pickLabel, CATALOG, PRODUCTS, CAT_LABEL, SAMPLE_ROOMS, SCOPES, LEVELS, FLOWS, MILESTONES, BOQ_CATS, boqCats, catOfGroup, STYLE_STEPS, STYLE_QUESTIONS, isTiered, HANDOVER_TO_TIERED, HANDOVER_TO_FLAT } from './data.js';
 const UNLOCK = ['feeling', 'photos', 'palette'];
 import { PLANS } from './plans-index.js';
 import { planArea, planLabel, regionOf } from './plan-lib.js';
@@ -633,7 +633,7 @@ export const A = {
     const st = fl('style');
     if (dir > 0) {
       const step = STYLE_STEPS[st.step];
-      if (step === 'feeling' && !st.answers.feeling) return { msg: 'Bạn chọn cảm giác mong muốn trước nhé.' };
+      if (step === 'feeling' && !STYLE_QUESTIONS[0].options.some(o => o.v === st.answers.feeling)) return { msg: 'Bạn chọn cảm giác mong muốn trước nhé.' };
       if (step === 'photos' && !(st.answers.photos || []).length) return { msg: 'Bạn chọn 1–3 công trình Flexfit nhé.' };
       if (step === 'photos' && (st.answers.photos || []).length > 3) return { msg: 'Bỏ bớt ảnh, chỉ giữ tối đa 3 công trình nhé.' };
       if (step === 'palette' && !st.answers.palette) return { msg: 'Bạn chọn một bảng màu trước nhé.' };

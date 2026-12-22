@@ -12,9 +12,13 @@ close(oneProject.scores['Hiện đại'], STYLE_SCORE_WEIGHTS.projects);
 close(threeSameProjects.scores['Hiện đại'], STYLE_SCORE_WEIGHTS.projects);
 close(threeSameProjects.scores['Đương đại'], STYLE_SCORE_WEIGHTS.projects / 2);
 
-const feelingOnly = styleScore({ feeling: 'calm' });
-close(feelingOnly.scores.Japandi, STYLE_SCORE_WEIGHTS.feeling);
-close(feelingOnly.scores.Zen, STYLE_SCORE_WEIGHTS.feeling / 2);
+assert.equal(STYLE_QUESTIONS[0].options.length, 9);
+for (const [i, option] of STYLE_QUESTIONS[0].options.entries()) {
+  const scores = styleScore({ feeling: option.v }).scores;
+  assert.ok(existsSync('public/' + option.file));
+  close(scores[Object.keys(FLEXFIT_PROJECTS[i].styles)[0]], STYLE_SCORE_WEIGHTS.feeling);
+  close(scores[Object.keys(option.styles)[1]], STYLE_SCORE_WEIGHTS.feeling / 3);
+}
 
 const palette = PALETTES.find((x) => x.v === 'industrial');
 assert.ok(palette);
@@ -68,7 +72,7 @@ for (const project of FLEXFIT_PROJECTS) {
 const farmhouse = { photos: ['ff-project-farmhouse'] };
 assert.equal(stylePortrait(farmhouse, {}, {primary:'Mộc mạc'}).primary, 'Farmhouse');
 assert.equal(stylePortrait(farmhouse, {}, {primary:'Japandi'}).primary, 'Japandi');
-const blend = stylePortrait({photos:['ff-project-wabi-sabi','ff-project-farmhouse'], feeling:'playful'}, {});
+const blend = stylePortrait({photos:['ff-project-wabi-sabi','ff-project-farmhouse'], feeling:'scandinavian'}, {});
 assert.ok(['Farmhouse','Wabi-sabi'].includes(blend.primary));
 assert.equal(lookbookFor('Vintage', ['ff-project-modern']).fallback, true);
 assert.equal(lookbookFor('Vintage', []), null);

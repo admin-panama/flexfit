@@ -198,6 +198,7 @@
   .ff-chat header span,.ff-chat + .powered-jega { display:none }
   .ff-chat header { padding-block:5px }
 }
+.qbox:has(.feeling-grid) { max-width:1200px; margin-inline:auto }
 .qcards.feeling-grid {
   width:100%; max-width:1200px; margin-inline:auto;
   display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px;

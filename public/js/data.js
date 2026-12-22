@@ -855,17 +855,17 @@ export const INSPIRATION = [
 // nhu cầu sinh hoạt (số người, trẻ nhỏ, lưu trữ…) hỏi ở bước Nhu cầu của Tư vấn mặt bằng.
 export const STYLE_STEPS = ['feeling', 'photos', 'palette', 'portrait'];
 export const STYLE_QUESTIONS = [
-  { id: 'feeling', kind: 'cards', q: 'Về nhà, bạn muốn cảm thấy thế nào?', why: '',
+  { id: 'feeling', kind: 'cards', q: 'Mở cửa về nhà, bạn muốn cảm thấy thế nào?', why: '',
     options: [
-      { v: 'calm', label: 'Yên tĩnh, thư thái', file: 'assets/styles3d/zen-2.jpg', photo: 8251914, styles: { Japandi: 2, Zen: 1, 'Tối giản': 1 } },
-      { v: 'cozy', label: 'Ấm cúng, gần gũi', photo: 26546549, styles: { Scandinavian: 2, 'Mộc mạc': 2, Japandi: 1 } },
-      { v: 'fresh', label: 'Sáng sủa, gọn gàng', file: 'assets/styles3d/feel-fresh.jpg', photo: 29012619, styles: { 'Tối giản': 2, 'Đài Loan': 2, 'Hiện đại': 1 } },
-      { v: 'refined', label: 'Sang trọng, tinh tế', file: 'assets/styles3d/mclassic-1.jpg', photo: 8135492, styles: { 'Sang trọng': 2, 'Sang trọng hiện đại': 2, 'Tân cổ điển': 2, 'Tân cổ điển hiện đại': 2 } },
-      { v: 'heritage', label: 'Hoài cổ, đậm chất Việt', file: 'assets/styles3d/indochine-1.jpg', photo: 33012598, styles: { Indochine: 3, Vintage: 2, Retro: 1 } },
-      { v: 'nature', label: 'Gần thiên nhiên', photo: 15124841, styles: { 'Nhiệt đới': 2, Zen: 1, 'Mộc mạc': 1 } },
-      { v: 'modern', label: 'Hiện đại, tiện nghi', file: 'assets/styles3d/taiwan-1.jpg', photo: 33452539, styles: { 'Hiện đại': 2, 'Đài Loan': 2, 'Đương đại': 1 } },
-      { v: 'bold', label: 'Cá tính, mạnh mẽ', file: 'assets/styles3d/industrial-1.jpg', photo: 33537442, styles: { 'Công nghiệp': 2, 'Art Deco': 2, 'Đương đại': 1 } },
-      { v: 'playful', label: 'Tươi vui, nhiều màu', file: 'assets/styles3d/retro-1.jpg', photo: 19239905, styles: { Retro: 2, Vintage: 1, 'Nhiệt đới': 1 } },
+      { v: 'modern', label: 'Tiện nghi, chủ động', file: 'assets/feelings/feel-modern.webp', styles: { 'Hiện đại': 3, 'Tối giản': 1 } },
+      { v: 'modern-luxury', label: 'Tự thưởng, tận hưởng', file: 'assets/feelings/feel-modern-luxury.webp', styles: { 'Sang trọng hiện đại': 3, 'Hiện đại': 1 } },
+      { v: 'modern-classic', label: 'Tự hào, trang trọng', file: 'assets/feelings/feel-modern-classic.webp', styles: { 'Tân cổ điển hiện đại': 3, 'Sang trọng hiện đại': 1 } },
+      { v: 'minimalism', label: 'Thoáng đãng, nhẹ nhõm', file: 'assets/feelings/feel-minimalism.webp', styles: { 'Tối giản': 3, 'Hiện đại': 1 } },
+      { v: 'mid-century', label: 'Phóng khoáng, cá tính', file: 'assets/feelings/feel-mid-century.webp', styles: { 'Retro': 3, 'Scandinavian': 1 } },
+      { v: 'scandinavian', label: 'Vui tươi, tràn năng lượng', file: 'assets/feelings/feel-scandinavian.webp', styles: { 'Scandinavian': 3, 'Tối giản': 1 } },
+      { v: 'wabi-sabi', label: 'Mộc mạc, an yên', file: 'assets/feelings/feel-wabi-sabi.webp', styles: { 'Zen': 3, 'Japandi': 1 } },
+      { v: 'japandi', label: 'Êm ái, được vỗ về', file: 'assets/feelings/feel-japandi.webp', styles: { 'Japandi': 3, 'Zen': 1 } },
+      { v: 'farmhouse', label: 'Ấm áp, quây quần', file: 'assets/feelings/feel-farmhouse.webp', styles: { 'Mộc mạc': 3, 'Scandinavian': 1 } },
     ] },
   { id: 'photos', kind: 'photos', q: 'Bạn thích những ảnh nào?', why: '' },
   { id: 'palette', kind: 'palette', q: 'Bạn thích bảng màu nào?', why: '' },

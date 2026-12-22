@@ -78,7 +78,7 @@ function question(h, q) {
   let opts = '';
   if (q.kind === 'cards') {
     const options = q.options;
-    opts = `<div class="qcards feeling-grid">${options.map((o) => `
+    opts = `<p class="img-note">Chọn một cảm giác gần với bạn nhất.</p><div class="qcards feeling-grid">${options.map((o) => `
       <div class="feeling-option">
         <button class="qcard photo ${on(o.v) ? 'on' : ''}" aria-pressed="${on(o.v)}" data-a="styleAnswer" data-args="${attr({ q: q.id, v: o.v })}">
           <img draggable="false" title="Nhấn giữ để xem ảnh lớn" src="${esc(o.file || px(o.photo))}" alt="" decoding="async">

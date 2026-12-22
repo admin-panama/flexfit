@@ -414,3 +414,4 @@ Reverted cf11748 at user request. Start in light mode on every page load. Deskto
 Style now displays “Nên nhờ chuyên gia tư vấn”. The training branch retains combo, dossier, Style and sticky-budget changes. Ordinary 3D rendering and try-on use their pre-session behavior.
 Merged training-update 99ed3dd into main, kept both documentation histories. Build, npm test and both mocked render recovery tests passed.
 Flexfit Living web logos and favicon assets from supplied ZIP. Responsive rules in public/assets/brand/chen-logo.css. Build and npm test passed.
+Step 1 uses nine Flexfit feeling photos and 3:1 style affinities. Existing results retained. Build and npm test passed.
