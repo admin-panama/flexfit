@@ -2,7 +2,7 @@
 // và ảnh khách đã đưa vào (mặt bằng, ảnh tham khảo, phối cảnh, ảnh phong cách đã thích). Ảnh nén JPEG ≤ ~400 KB ngay trên trình duyệt.
 // Đối tác thấy toàn bộ phần này; số điện thoại/email chỉ hiện khi đã mở khóa (server che).
 import { getBlob, toDataUrl } from './files.js';
-import { INSPIRATION, PALETTES, STYLE_QUESTIONS } from './data.js';
+import { INSPIRATION, savedPalette, STYLE_QUESTIONS } from './data.js';
 import { destinyNote } from './destiny.js';
 
 const MAX_MEDIA = 10, MAX_LEN = 440_000;
@@ -42,7 +42,7 @@ export function styleTaste(h, p) {
   const st = h.flows.style?.answers || {};
   const liked = (st.photos || []).filter((id) => !(st.rejected || []).includes(id)).map((id) => INSPIRATION.find((x) => x.id === id)).filter(Boolean)
     .slice(0, 12).map((x) => ({ src: local(x.file), caption: x.caption || null })).filter((x) => x.src);
-  const pal = PALETTES.find((x) => x.v === st.palette);
+  const pal = savedPalette(st.palette);
   return {
     liked, feeling: label('feeling', st.feeling), palette: pal ? { label: pal.label, colors: pal.colors } : null,
     dislike: (st.dislike || []).map((v) => label('dislike', v)).filter(Boolean),

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { FLEXFIT_PROJECTS, PALETTES, STYLE_QUESTIONS } from '../public/js/data.js';
+import { FLEXFIT_PROJECTS, PALETTES, palettesFor, STYLE_QUESTIONS } from '../public/js/data.js';
 import { STYLE_SCORE_WEIGHTS, styleScore } from '../public/js/engines.js';
 
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-8, `${actual} != ${expected}`);
@@ -20,8 +20,19 @@ for (const [i, option] of STYLE_QUESTIONS[0].options.entries()) {
   close(scores[Object.keys(option.styles)[1]], STYLE_SCORE_WEIGHTS.feeling / 3);
 }
 
-const palette = PALETTES.find((x) => x.v === 'industrial');
-assert.ok(palette);
+assert.equal(PALETTES.length,18);
+assert.deepEqual(palettesFor([]),[]);
+for (const project of FLEXFIT_PROJECTS) {
+  const options = palettesFor([project.id]);
+  assert.equal(options.length,2);
+  for (const option of options) {
+    assert.ok(existsSync('public/' + option.file));
+    assert.equal(option.colors.length,4);
+    close(styleScore({palette:option.v}).scores[Object.keys(project.styles)[0]],STYLE_SCORE_WEIGHTS.palette);
+  }
+}
+for (const count of [1,2,3]) assert.equal(palettesFor(FLEXFIT_PROJECTS.slice(0,count).map(p=>p.id)).length,2*count);
+const palette = { v:'industrial' };
 const paletteOnly = styleScore({ palette: palette.v });
 close(paletteOnly.scores['Công nghiệp'], STYLE_SCORE_WEIGHTS.palette);
 

@@ -1,12 +1,12 @@
 import * as S from './store.js';
 import { A, run, go } from './actions.js';
-import { STYLE_QUESTIONS, INSPIRATION, PALETTES, FLOWS, STYLE_STEPS } from './data.js';
+import { STYLE_QUESTIONS, FLEXFIT_PROJECTS, palettesFor, FLOWS, STYLE_STEPS } from './data.js';
 export { STYLE_STEPS };
 // Tên bước cũ vẫn nhận; nhu cầu sinh hoạt nay thuộc Tư vấn mặt bằng nên không còn bước riêng ở đây.
 const STEP_ALIAS={needs:'dislike'};
 // Màn trợ lý được mở: đọc FLOWS lúc gọi (partner.js đã bỏ module đang tắt, kể cả khi admin đổi giữa phiên).
 export const ROUTES={has:(f)=>['entry','home','requests'].includes(f)||FLOWS.some(x=>x.id===f)};
-export function styleChoices(){return Object.fromEntries(STYLE_QUESTIONS.filter(q=>q.options||['photos','palette'].includes(q.id)).map(q=>[q.id,q.id==='photos'?INSPIRATION.filter(p=>p.pick).map(p=>({value:p.id,label:p.caption})):q.id==='palette'?PALETTES.map(p=>({value:p.v,label:p.label})):q.options.map(p=>({value:p.v,label:p.label}))]));}
+export function styleChoices(){return Object.fromEntries(STYLE_QUESTIONS.filter(q=>q.options||['photos','palette'].includes(q.id)).map(q=>[q.id,q.id==='photos'?FLEXFIT_PROJECTS.map(p=>({value:p.id,label:p.caption})):q.id==='palette'?palettesFor(S.home()?.flows.style.answers.photos).map(p=>({value:p.v,label:p.label})):q.options.map(p=>({value:p.v,label:p.label}))]));}
 A.agentRemember=({goal,scope,aspect,preference},via)=>{
   S.mutate('Ghi nhớ nhu cầu',{via,target:scope||'Ngôi nhà'},h=>{
     h.agent ||= {goal:null,preferences:[]};

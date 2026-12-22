@@ -3,7 +3,7 @@
 import * as S from './store.js';
 import * as Mod from './partner.js';
 import {planningNote} from './project-context.js';
-import { pickedProduct, pickLabel, CATALOG, PRODUCTS, CAT_LABEL, SAMPLE_ROOMS, SCOPES, LEVELS, FLOWS, MILESTONES, BOQ_CATS, boqCats, catOfGroup, STYLE_STEPS, STYLE_QUESTIONS, isTiered, HANDOVER_TO_TIERED, HANDOVER_TO_FLAT } from './data.js';
+import { pickedProduct, pickLabel, CATALOG, PRODUCTS, CAT_LABEL, SAMPLE_ROOMS, SCOPES, LEVELS, FLOWS, MILESTONES, BOQ_CATS, boqCats, catOfGroup, STYLE_STEPS, STYLE_QUESTIONS, palettesFor, isTiered, HANDOVER_TO_TIERED, HANDOVER_TO_FLAT } from './data.js';
 const UNLOCK = ['feeling', 'photos', 'palette'];
 import { PLANS } from './plans-index.js';
 import { planArea, planLabel, regionOf } from './plan-lib.js';
@@ -619,10 +619,12 @@ export const A = {
   // ---------- Luồng 2: Chân dung không gian ----------
   styleAnswer({ q, v, multi }, via) {
     const st = fl('style');
+    if (q === 'palette' && !palettesFor(st.answers.photos).some(p => p.v === v)) return { msg: 'Bạn chọn bảng màu theo công trình nhé.' };
     if (multi && q === 'photos' && !(st.answers[q] || []).includes(v) && (st.answers[q] || []).length >= 3) return { msg: 'Bạn chọn tối đa 3 công trình nhé.' };
     S.mutate('Trả lời câu hỏi phong cách', { via, target: 'Chân dung không gian' }, () => {
       if (multi) { const s = new Set(st.answers[q] || []); s.has(v) ? s.delete(v) : s.add(v); st.answers[q] = [...s]; }
       else st.answers[q] = v;
+      if (q === 'photos' && !palettesFor(st.answers.photos).some(p => p.v === st.answers.palette)) delete st.answers.palette;
       // Trả lời lại phần quyết định gu thì bỏ phong cách đã chốt để kết quả tính lại theo câu trả lời mới.
       if (UNLOCK.includes(q)) { delete st.overrides.primary; delete st.overrides.secondary; }
     });
@@ -636,7 +638,7 @@ export const A = {
       if (step === 'feeling' && !STYLE_QUESTIONS[0].options.some(o => o.v === st.answers.feeling)) return { msg: 'Bạn chọn cảm giác mong muốn trước nhé.' };
       if (step === 'photos' && !(st.answers.photos || []).length) return { msg: 'Bạn chọn 1–3 công trình Flexfit nhé.' };
       if (step === 'photos' && (st.answers.photos || []).length > 3) return { msg: 'Bỏ bớt ảnh, chỉ giữ tối đa 3 công trình nhé.' };
-      if (step === 'palette' && !st.answers.palette) return { msg: 'Bạn chọn một bảng màu trước nhé.' };
+      if (step === 'palette' && !palettesFor(st.answers.photos).some(p => p.v === st.answers.palette)) return { msg: 'Bạn chọn một bảng màu trước nhé.' };
     }
     st.step = Math.max(0, st.step + dir);
     S.touch();

@@ -309,3 +309,13 @@
   .ff-lookbook { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ff-lookbook > button:first-of-type { grid-column: 1 / -1; }
 }
+
+.qbox:has(.project-palettes) { max-width:1200px; margin-inline:auto }
+.pals.project-palettes { grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(8px,1vw,14px) }
+@media (min-width:701px) {
+  .pals.project-palettes.six { grid-template-columns:repeat(3,minmax(0,1fr)) }
+}
+.project-palettes .pal { display:flex; min-width:0; justify-content:flex-start; white-space:normal }
+.project-palettes .pal img { width:100%; height:auto; aspect-ratio:3/2; object-fit:contain }
+.project-palettes .pal .sw { width:100%; height:56px; flex:none }
+.project-palettes .pal b { line-height:1.4; padding:10px }

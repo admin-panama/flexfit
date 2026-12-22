@@ -11,7 +11,7 @@ import { FLOWS, MILESTONES, px, NEED_TAGS, NEED_PHOTOS } from './data.js';
 import { appliedArea, budgetCompute, spaceAnalysis, stylePortrait, hashOf } from './engines.js';
 import * as Home from './flows/home.js?v=20261218-dossier1';
 import * as Space from './flows/space.js?v=20261215-space-library-no-description1';
-import * as Style from './flows/style.js?v=feel1';
+import * as Style from './flows/style.js?v=palette1';
 import * as Budget from './flows/budget.js?v=20261218-budget4';
 import * as Estimate3D from './flows/estimate3d.js?v=20261218-e3d5';
 import * as Tryon from './flows/tryon.js?v=20261218-compose1';

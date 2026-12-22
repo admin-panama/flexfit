@@ -874,6 +874,30 @@ export const STYLE_QUESTIONS = [
   { id: 'fengshui', kind: 'fengshui', q: 'Ngày sinh gia chủ', why: '' },
 ];
 export const PALETTES = [
+  { v: 'modern-1', project: 'ff-project-modern', label: 'Trắng kem & gỗ nâu', file: 'assets/palettes/pal-modern-1.webp', colors: ['#f1ebe2', '#d7c2a9', '#956e4d', '#5b4334'], styles: { 'Hiện đại': 2 } },
+  { v: 'modern-2', project: 'ff-project-modern', label: 'Ghi sáng, gỗ sồi & đen', file: 'assets/palettes/pal-modern-2.webp', colors: ['#ece7df', '#bbb1a7', '#c9a77f', '#292521'], styles: { 'Hiện đại': 2 } },
+  { v: 'modern-luxury-1', project: 'ff-project-modern-luxury', label: 'Nâu trầm & đất nung', file: 'assets/palettes/pal-modern-luxury-1.webp', colors: ['#e5d4c1', '#a68f7d', '#a16649', '#3d3631'], styles: { 'Sang trọng hiện đại': 2 } },
+  { v: 'modern-luxury-2', project: 'ff-project-modern-luxury', label: 'Xám khói & ánh đồng', file: 'assets/palettes/pal-modern-luxury-2.webp', colors: ['#cfc4bb', '#8a7d78', '#b06f58', '#2a2729'], styles: { 'Sang trọng hiện đại': 2 } },
+  { v: 'modern-classic-1', project: 'ff-project-modern-classic', label: 'Trắng, ghi & xanh navy', file: 'assets/palettes/pal-modern-classic-1.webp', colors: ['#f0eee9', '#b9b7b4', '#3f6b7c', '#24344a'], styles: { 'Tân cổ điển hiện đại': 2 } },
+  { v: 'modern-classic-2', project: 'ff-project-modern-classic', label: 'Trắng ngà & vàng ánh kim', file: 'assets/palettes/pal-modern-classic-2.webp', colors: ['#f1ece3', '#d5baa8', '#d0a868', '#372319'], styles: { 'Tân cổ điển hiện đại': 2 } },
+  { v: 'minimalism-1', project: 'ff-project-minimalism', label: 'Xám đá & đen', file: 'assets/palettes/pal-minimalism-1.webp', colors: ['#ece6e0', '#a39b93', '#605952', '#252422'], styles: { 'Tối giản': 2 } },
+  { v: 'minimalism-2', project: 'ff-project-minimalism', label: 'Trắng & xám nhạt', file: 'assets/palettes/pal-minimalism-2.webp', colors: ['#f5f3f0', '#d8d5d2', '#a9a7a6', '#413f3d'], styles: { 'Tối giản': 2 } },
+  { v: 'mid-century-1', project: 'ff-project-mid-century', label: 'Kem, xanh ô liu & nâu gỗ', file: 'assets/palettes/pal-mid-century-1.webp', colors: ['#ede2d2', '#8a8a45', '#654126', '#322b23'], styles: { 'Retro': 2 } },
+  { v: 'mid-century-2', project: 'ff-project-mid-century', label: 'Nâu da, cam đỏ & xanh lục', file: 'assets/palettes/pal-mid-century-2.webp', colors: ['#d9c7ac', '#c2411f', '#8a4a2b', '#2f5a35'], styles: { 'Retro': 2 } },
+  { v: 'scandinavian-1', project: 'ff-project-scandinavian', label: 'Trắng, xanh bơ & hồng san hô', file: 'assets/palettes/pal-scandinavian-1.webp', colors: ['#f7f3ec', '#b9bd5c', '#e08f7c', '#805635'], styles: { 'Scandinavian': 2 } },
+  { v: 'scandinavian-2', project: 'ff-project-scandinavian', label: 'Trắng, xanh lá nhạt & cam đào', file: 'assets/palettes/pal-scandinavian-2.webp', colors: ['#f3eee6', '#a9b08c', '#e5b98f', '#6b4a35'], styles: { 'Scandinavian': 2 } },
+  { v: 'wabi-sabi-1', project: 'ff-project-wabi-sabi', label: 'Màu cát, vàng mật ong & đen', file: 'assets/palettes/pal-wabi-sabi-1.webp', colors: ['#e8e0d6', '#cbb69b', '#c08f55', '#332f2a'], styles: { 'Zen': 2 } },
+  { v: 'wabi-sabi-2', project: 'ff-project-wabi-sabi', label: 'Kem vàng & nâu đất', file: 'assets/palettes/pal-wabi-sabi-2.webp', colors: ['#eadccf', '#ccb498', '#a87a55', '#7a5a42'], styles: { 'Zen': 2 } },
+  { v: 'japandi-1', project: 'ff-project-japandi', label: 'Be sữa & nâu caramel', file: 'assets/palettes/pal-japandi-1.webp', colors: ['#efe6db', '#cebaa1', '#b5774a', '#714e33'], styles: { 'Japandi': 2 } },
+  { v: 'japandi-2', project: 'ff-project-japandi', label: 'Trắng sữa, hồng phấn & gỗ sáng', file: 'assets/palettes/pal-japandi-2.webp', colors: ['#f3ece3', '#e3c3ae', '#be9771', '#6b5348'], styles: { 'Japandi': 2 } },
+  { v: 'farmhouse-1', project: 'ff-project-farmhouse', label: 'Trắng kem & xanh lá dịu', file: 'assets/palettes/pal-farmhouse-1.webp', colors: ['#f4f1ea', '#ddcfbd', '#7f9a70', '#8f7355'], styles: { 'Mộc mạc': 2 } },
+  { v: 'farmhouse-2', project: 'ff-project-farmhouse', label: 'Kem, gỗ sồi & xanh bạc hà', file: 'assets/palettes/pal-farmhouse-2.webp', colors: ['#f0e6d6', '#c9965f', '#6f9a8d', '#785030'], styles: { 'Mộc mạc': 2 } },
+];
+export const palettesFor = photos => PALETTES.filter(p => Array.isArray(photos) && photos.includes(p.project));
+
+// Retain previous colors for portraits saved before project-specific palettes.
+export const savedPalette = value => PALETTES.find(p => p.v === value) || previousPalettes.find(p => p.v === value);
+const previousPalettes = [
   { v: 'warm', el: ['Thổ', 'Mộc'], label: 'Gỗ ấm & kem', photo: 35373121, colors: ['#efe7d6', '#d6c2a4', '#b08a62', '#5b4636'], styles: { Japandi: 2, Zen: 1, Scandinavian: 1 } },
   { v: 'mono', el: ['Kim'], label: 'Trắng & ghi', file: 'assets/styles3d/mb-mclassic-sw.jpg', photo: 6970049, colors: ['#f6f5f1', '#d6d4ce', '#9a9893', '#3a3b3c'], styles: { 'Tân cổ điển hiện đại': 2, 'Tối giản': 1, 'Hiện đại': 1 } },
   { v: 'cream', el: ['Thổ', 'Kim'], label: 'Kem & trắng ngà', file: 'assets/styles3d/mb-mluxe-cream-sw.jpg', photo: 19836836, colors: ['#f7f2ea', '#eadfcd', '#cdb894', '#8a7354'], styles: { 'Sang trọng hiện đại': 2, 'Tân cổ điển': 1 } },

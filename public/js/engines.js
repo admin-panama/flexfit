@@ -1,7 +1,7 @@
 // Engine nghiệp vụ thuần (không chạm DOM/lưu trữ) — dùng chung cho nút, chat và kiểm thử.
 // Đây là luật xác định (rule-based) thay cho dịch vụ AI chưa kết nối; mọi đầu ra đều mang giả định đi kèm.
 import { destiny, destinyNote } from './destiny.js';
-import { FLEXFIT_PROJECTS, flexfitName, STYLES, STYLE_DETAIL, STYLE_QUESTIONS, PALETTES, INSPIRATION, LEVELS, RATE_SOURCE, RATE_MARKET, RATE_REF, BOQ_GROUPS, catOfGroup, ROOM_TYPES, roomBase, isTiered } from './data.js';
+import { FLEXFIT_PROJECTS, flexfitName, STYLES, STYLE_DETAIL, STYLE_QUESTIONS, savedPalette, INSPIRATION, LEVELS, RATE_SOURCE, RATE_MARKET, RATE_REF, BOQ_GROUPS, catOfGroup, ROOM_TYPES, roomBase, isTiered } from './data.js';
 import { productProfile } from './product-types.js';
 import { stableJson } from './stable-json.js';
 import { nearArea } from './lead-access.js';
@@ -303,7 +303,7 @@ export function styleScore(answers = {}) {
     (why[style] ||= []).push(...projectWhy[style]);
   }
 
-  const pal = PALETTES.find((x) => x.v === answers.palette);
+  const pal = savedPalette(answers.palette);
   if (pal) addSignal(pal.styles, STYLE_SCORE_WEIGHTS.palette, `Bạn thích bảng màu “${pal.label.toLowerCase()}”`);
 
   // Các màn “không thích” và loại ảnh đã bỏ khỏi bài hỏi 3 bước, không tiếp tục ngầm tác động điểm phong cách.
@@ -331,7 +331,7 @@ export function stylePortrait(answers, facts, overrides = {}) {
   const score = Object.fromEntries(ranked), runner = ranked.find(([s]) => s !== primary);
   const secondary = overrides.secondary !== undefined ? (overrides.secondary || null) : (runner && runner[1] >= 0.75 * (score[primary] || ranked[0][1]) ? runner[0] : null);
   const st = STYLES[primary];
-  const pal = PALETTES.find((x) => x.v === answers.palette);
+  const pal = savedPalette(answers.palette);
   const priorities = [];
   const needs = new Set(facts.needs?.value || []);
   // Đồ cần cất: hỏi ở Tư vấn mặt bằng (bản cũ hỏi ở màn phong cách, vẫn đọc để không mất dữ liệu).

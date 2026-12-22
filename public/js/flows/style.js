@@ -3,7 +3,7 @@
 import { lookbookFor, roomPhoto } from '../lookbook.js?v=20261218-rooms1';
 import * as S from '../store.js';
 import { A, AUTO } from '../actions.js';
-import { STYLE_QUESTIONS, STYLE_STEPS as SEQ, INSPIRATION, FLEXFIT_PROJECTS, PALETTES, STYLES, STYLE_DETAIL, px } from '../data.js';
+import { STYLE_QUESTIONS, STYLE_STEPS as SEQ, INSPIRATION, FLEXFIT_PROJECTS, palettesFor, STYLES, STYLE_DETAIL, px } from '../data.js';
 import { stylePortrait, briefText, homeLine, FENGSHUI, fengshuiFor, menhOf } from '../engines.js';
 import { esc, btn, attr, img, when, download, iconBtn, autoSaved } from '../ui.js';
 import { fbBar } from '../feedback.js';
@@ -93,7 +93,16 @@ function question(h, q) {
       ${n ? `<p class="pick-count" aria-live="polite">Đã chọn ${n}/3 công trình</p>` : ''}`;
   }
   if (q.kind === 'multi') opts = `<div class="chips">${q.options.map((o) => `<button class="chip ${on(o.v) ? 'on' : ''}" data-a="styleAnswer" data-args="${attr({ q: q.id, v: o.v, multi: true })}" aria-pressed="${on(o.v)}">${esc(o.label)}</button>`).join('')}</div>`;
-  if (q.kind === 'palette') opts = `<div class="pals">${PALETTES.map((p) => `<button class="pal ${on(p.v) ? 'on' : ''}" data-a="styleAnswer" data-args="${attr({ q: 'palette', v: p.v })}"><span class="sw">${p.colors.map((c) => `<i style="background:${c}"></i>`).join('')}</span><b>${esc(p.label)}</b></button>`).join('')}</div>`;
+  if (q.kind === 'palette') {
+    const palettes = palettesFor(h.flows.style.answers.photos);
+    opts = `<p class="img-note">Màu lấy từ công trình cùng phong cách bạn vừa chọn.</p>
+      <div class="pals project-palettes ${palettes.length === 6 ? 'six' : ''}">${palettes.map(p => `
+        <button class="pal ${on(p.v) ? 'on' : ''}" aria-pressed="${on(p.v)}" data-a="styleAnswer" data-args="${attr({ q: 'palette', v: p.v })}">
+          <img src="${esc(p.file)}" alt="" width="900" height="600" decoding="async">
+          <span class="sw">${p.colors.map(c => `<i style="background:${c}"></i>`).join('')}</span>
+          <b>${esc(p.label)}</b>
+        </button>`).join('')}</div>`;
+  }
   const stepNum = SEQ.indexOf(q.id) + 1;
   const back = stepNum > 1 ? `<div class="row">${btn('Quay lại', 'styleNav', { dir: -1 }, 'small')}</div>` : '';
   return `<div class="qbox">${back}<small class="eyebrow">Bước ${stepNum} / 3</small><h2>${esc(q.q)}</h2>${opts}</div>${navBar(q.id)}`;

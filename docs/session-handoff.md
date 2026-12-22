@@ -415,3 +415,4 @@ Style now displays “Nên nhờ chuyên gia tư vấn”. The training branch r
 Merged training-update 99ed3dd into main, kept both documentation histories. Build, npm test and both mocked render recovery tests passed.
 Flexfit Living web logos and favicon assets from supplied ZIP. Responsive rules in public/assets/brand/chen-logo.css. Build and npm test passed.
 Step 1 uses nine Flexfit feeling photos and 3:1 style affinities. Existing results retained. Build and npm test passed.
+Style step 3 now offers two palettes per selected project. Retained previous palette data for saved portraits. Build and npm test passed.
