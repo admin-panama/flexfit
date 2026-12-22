@@ -60,7 +60,6 @@ function prefetchNext(key) {
   fetched.add(key);
   const files = key === 'feeling' ? STYLE_QUESTIONS[0].options.map((p) => p.file || px(p.photo))
     : key === 'photos' ? FLEXFIT_PROJECTS.map((p) => p.file)
-    : key === 'palette' ? PALETTES.map((p) => p.file || px(p.photo))
     : key === 'dislike' ? Object.values(STYLES).map((x) => x.moodboard).filter(Boolean) : [];
   if (!files.length) return;
   const go = () => files.forEach((f) => { const i = new Image(); i.decoding = 'async'; i.src = key === 'feeling' ? f : small(f); });
