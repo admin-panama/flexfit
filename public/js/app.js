@@ -905,7 +905,7 @@ function bootPortal() {
   document.body.classList.add('pro-mode', 'portal-page');
   document.body.innerHTML = `<header id="top" class="top"></header><main id="ws" class="ws po-page" tabindex="-1"></main><div id="toast" class="toast" role="status"></div><dialog id="dlg"></dialog>`;
   $('#dlg').addEventListener('click', (e) => { if (e.target.id === 'dlg') closeDialog(); });
-  const top = () => { $('#top').innerHTML = `<a class="po-brand" href="${Portal.adminUrl(c.slug)}">${c.logo ? `<img class="po-logo" src="${esc(c.logo)}" alt="">` : ''}<b>${esc(c.name)}</b><span class="crumb">Quản trị</span></a>
+  const top = () => { $('#top').innerHTML = `<a class="po-brand" href="${Portal.adminUrl(c.slug)}">${c.slug === "flexfit" ? `<img class="po-logo" src="/assets/brand/logo-ngang-mau.svg" alt="Flexfit Living">` : c.logo ? `<img class="po-logo" src="${esc(c.logo)}" alt="">` : ''}<b>${esc(c.name)}</b><span class="crumb">Quản trị</span></a>
     <div class="grow"></div>${Net.loggedIn() ? `<span class="fine hide-m">${esc(Net.net.me.username || Net.net.me.email || Net.net.me.phone || '')}</span>` : ''}
     ${themeToggleButton()}
     ${Net.loggedIn() ? '<button class="small ghost" data-ui="portalLogout">Đăng xuất</button>' : ''}`; };

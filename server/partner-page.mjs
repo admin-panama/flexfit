@@ -41,7 +41,7 @@ export async function partnerPage(pathname, indexHtml) {
     .replace(/(<meta property="og:description" content=")[^"]*"/, `$1${esc(desc)}"`)
     .replace(/(<meta name="description" content=")[^"]*"/, `$1${esc(desc)}"`)
     .replace(/(<link rel="canonical" href=")[^"]*"/, `$1${SITE}/${slug}"`);
-  if (/^https:\/\//.test(p.logo || '')) html = html.replace(/(<meta property="og:image" content=")[^"]*"/, `$1${esc(p.logo)}"`);
+  if (slug !== 'flexfit' && /^https:\/\//.test(p.logo || '')) html = html.replace(/(<meta property="og:image" content=")[^"]*"/, `$1${esc(p.logo)}"`);
   // JSON trong thẻ script không bao giờ chứa "</" (chặn đóng thẻ sớm).
   const cfg = JSON.stringify(v).replace(/</g, '\\u003c');
   html = html.replace('</head>', `${css ? `  <style id="partner-brand">${css}</style>\n` : ''}  <script id="partner-config" type="application/json">${cfg}</script>\n</head>`);

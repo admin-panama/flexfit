@@ -63,7 +63,7 @@ export function download(name, text, type = 'text/csv') {
 // Trang đối tác white-label: ảnh logo đối tác (đối tác tự tải ảnh đã gồm chữ “by JEGA Living”); chưa có logo → tên đối tác + “by JEGA Living”. Bản chung: logo JEGA.
 export function partnerLogo() {
   const p = partner; if (!p) return '';
-  const logo = p.slug === 'flexfit' ? '/assets/brand/flexfit.webp' : p.logo;
+  const logo = p.slug === 'flexfit' ? '/assets/brand/logo-ngang-mau.svg' : p.logo;
   return `<a class="logo partner-logo" href="#/" aria-label="${esc(p.name)} — trang chính">${logo ? `<img src="${esc(logo)}" alt="${esc(p.name)}">` : `<b>${esc(p.name)}</b><small class="by-jega">by JEGA Living</small>`}</a>`;
 }
 export const brandLogo = () => partnerLogo() || '<a class="logo" href="#/" aria-label="JEGA Living — trang chính"><img src="assets/brand/jega-logo.png" alt="JEGA"><span>LIVING</span></a>';

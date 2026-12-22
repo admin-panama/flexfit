@@ -165,7 +165,7 @@ try {
   assert.equal(sharePage.status, 200);
   const shareHtml = await sharePage.text();
   assert.ok(shareHtml.includes('Hồ sơ nhà'), 'trang chia sẻ hiển thị nhãn Hồ sơ nhà');
-  assert.ok(shareHtml.includes('/assets/brand/flexfit.webp'), 'trang chia sẻ dùng logo Flexfit');
+  assert.ok(shareHtml.includes('/assets/brand/logo-ngang-mau.svg'), 'trang chia sẻ dùng logo Flexfit');
   assert.ok(shareHtml.includes(`/api/v1/shares/${shareRes.body.id}/img/0`), 'ảnh đính kèm được thay đúng URL');
   const shareImg = await fetch(`${base}/api/v1/shares/${shareRes.body.id}/img/0`);
   assert.equal(shareImg.status, 200);

@@ -18,7 +18,7 @@ import {
 
 const CUSTOMER_BRAND = 'Flexfit';
 const CUSTOMER_BRAND_LIVING = 'Flexfit';
-const tryLogo = partner?.slug === 'flexfit' ? '<img class="cb-tm-brand-logo" src="/assets/brand/flexfit.webp" alt="Flexfit by JEGA Living">' : '';
+const tryLogo = partner?.slug === 'flexfit' ? '<img class="cb-tm-brand-logo" src="/assets/brand/logo-ngang-mau.svg" alt="Flexfit Living">' : '';
 const partnerCopy = (value) => partner?.slug === 'flexfit'
   ? String(value ?? '').replace(/JEGA\s+Living/gi, 'Flexfit').replace(/JEGA/gi, 'Flexfit')
   : String(value ?? '');

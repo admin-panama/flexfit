@@ -1,0 +1,61 @@
+/* Logo Flexfit Living cho living.flexfit.vn. Nạp SAU mọi file css khác. File ảnh đặt trong /assets/brand/ */
+
+/* 1. Đầu trang máy tính, máy tính bảng: bản ngang, rộng 180px */
+.top .partner-logo img, .portal-nav .partner-logo img {
+  content: url(/assets/brand/logo-ngang-mau.svg);
+  width: 180px; height: auto; max-width: none; max-height: none;
+  padding: 0; background: none; border-radius: 0; filter: none;
+}
+/* 2. Giao diện tối: bản âm bản, bỏ khung trắng */
+:root[data-theme="dark"] .top .partner-logo img, :root[data-theme="dark"] .portal-nav .partner-logo img {
+  content: url(/assets/brand/logo-ngang-am-ban.svg);
+  width: 180px; height: auto; max-width: none; padding: 0; background: none; border-radius: 0;
+}
+/* 3 + 4. Điện thoại: bản dọc, rộng 78px */
+@media (max-width: 600px) {
+  .top .partner-logo img, .top:has(.journey-btn) .partner-logo img {
+    content: url(/assets/brand/logo-doc-mau.svg);
+    width: 78px; height: auto; max-width: none; max-height: none;
+  }
+  :root[data-theme="dark"] .top .partner-logo img, :root[data-theme="dark"] .top:has(.journey-btn) .partner-logo img {
+    content: url(/assets/brand/logo-doc-am-ban.svg);
+    width: 78px; height: auto; max-width: none; max-height: none;
+  }
+}
+/* 5. Màn Thử combo vào phòng */
+.cb-tm-brand .cb-tm-brand-logo {
+  content: url(/assets/brand/logo-ngang-mau.svg);
+  width: 180px; height: auto; max-width: none; padding: 0; background: none; border-radius: 0;
+}
+:root[data-theme="dark"] .cb-tm-brand .cb-tm-brand-logo {
+  content: url(/assets/brand/logo-ngang-am-ban.svg);
+  width: 180px; height: auto; max-width: none; padding: 0; background: none; border-radius: 0;
+}
+/* 6. Cột trái khi ghép combo: bản dọc */
+:root .cb-tm-sidebar header .cb-tm-brand-logo {
+  content: url(/assets/brand/logo-doc-mau.svg);
+  width: 78px; height: auto; max-width: none; max-height: none; padding: 0; background: none; border-radius: 0;
+}
+:root[data-theme="dark"] .cb-tm-sidebar header .cb-tm-brand-logo {
+  content: url(/assets/brand/logo-doc-am-ban.svg);
+  width: 78px; height: auto; max-width: none; max-height: none; padding: 0; background: none; border-radius: 0;
+}
+/* 7. Trang quản trị: bản ngang, ẩn chữ "Flexfit" lặp lại */
+.po-brand .po-logo {
+  content: url(/assets/brand/logo-ngang-mau.svg);
+  width: 172px; height: auto; max-width: none;
+}
+:root[data-theme="dark"] .po-brand .po-logo { content: url(/assets/brand/logo-ngang-am-ban.svg); }
+.po-brand > b { display: none; }
+
+:root .vx-modal .vx-logo, :root[data-theme="dark"] .vx-modal .vx-logo {
+  width:fit-content;height:auto;padding:0;background:none;border:0;box-shadow:none;
+}
+:root .vx-modal .vx-logo img, :root[data-theme="dark"] .vx-modal .vx-logo img,
+:root .vx-modal .vx-sidebar header img, :root[data-theme="dark"] .vx-modal .vx-sidebar header img {
+  content:url(/assets/brand/logo-ngang-mau.svg); width:180px;max-width:100%;height:auto;background:none;padding:0;border:0;border-radius:0;box-shadow:none;
+}
+:root[data-theme="dark"] .vx-modal :is(.vx-logo,.vx-sidebar header) img {content:url(/assets/brand/logo-ngang-am-ban.svg)}
+@media(max-width:820px){
+  :root .top:has(.journey-btn) .partner-logo img { max-width:22vw; height:auto; }
+}

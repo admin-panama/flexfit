@@ -18,11 +18,11 @@
     modal.innerHTML=`
     <input class="vx-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
     <button class="vx-close" type="button" aria-label="Quay lại" title="Quay lại">←</button>
-    <main class="vx-home"><div class="vx-logo"><img src="/assets/brand/flexfit.webp" alt="Flexfit"></div><div class="vx-home-columns">
+    <main class="vx-home"><div class="vx-logo"><img src="/assets/brand/logo-ngang-mau.svg" alt="Flexfit"></div><div class="vx-home-columns">
       <section><h1>Thử nội thất <em>vào phòng của bạn</em></h1><div class="vx-upload-box"><button class="vx-drop" type="button">${icon('upload')}<strong>Tải ảnh phòng mới</strong><small>Kéo ảnh vào đây hoặc <u>chọn từ máy</u></small></button></div></section>
       <section class="vx-demo">${Array.isArray(hooks.rooms)&&hooks.rooms.length?'<h2>Ảnh của nhà bạn</h2><div class="vx-rooms vx-home-rooms"></div>':''}<h2>Hoặc chọn phòng mẫu</h2><nav class="vx-room-filters" aria-label="Lọc phòng mẫu"></nav><div class="vx-rooms vx-sample-rooms"></div></section>
     </div></main>
-    <section class="vx-editor" hidden><aside class="vx-sidebar"><header><img src="/assets/brand/flexfit.webp" alt="Flexfit"></header><div class="vx-current" hidden><div class="vx-current-info"></div><button class="vx-quote" type="button" hidden>Nhận báo giá</button></div>
+    <section class="vx-editor" hidden><aside class="vx-sidebar"><header><img src="/assets/brand/logo-ngang-mau.svg" alt="Flexfit"></header><div class="vx-current" hidden><div class="vx-current-info"></div><button class="vx-quote" type="button" hidden>Nhận báo giá</button></div>
       <div class="vx-filterbar"><div class="vx-furniture-filters"><label>Danh mục<select class="vx-category-filter" aria-label="Lọc theo danh mục sản phẩm"></select></label><label>Nhà cung cấp<select class="vx-subcategory-filter" aria-label="Lọc theo nhà cung cấp"></select></label></div>
       <div class="vx-catalog-tools"><button class="vx-search-toggle" type="button" aria-label="Tìm kiếm">${icon('search')}</button><button class="vx-list-mode active" type="button" aria-label="Xem dạng danh sách">${icon('list')}</button><button class="vx-grid-mode" type="button" aria-label="Xem dạng lưới">${icon('grid')}</button></div></div>
       <input class="vx-search" placeholder="Tìm sản phẩm" aria-label="Tìm sản phẩm" hidden><div class="vx-products" aria-label="Sản phẩm"></div><footer><button class="vx-disclaimer" type="button">Lưu ý</button></footer>

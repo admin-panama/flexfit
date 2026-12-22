@@ -69,7 +69,7 @@ export async function page(id, origin) {
   const body = cleanHtml(s.html).replace(/__SHARE_IMG_(\d+)__/g, (_, i) => imgUrl(i));
   // Ảnh xem trước khi dán link: ảnh riêng của khách (3D, mặt bằng) nếu có, không thì ảnh đầu tiên trên màn, cuối cùng là ảnh chung.
   const firstAsset = /<img[^>]+src="(assets\/[^"]+)"/.exec(s.html)?.[1];
-  const og = s.n > 0 ? imgUrl(0) : firstAsset ? `${origin}/${firstAsset}` : `${origin}/assets/brand/flexfit.webp`;
+  const og = s.n > 0 ? imgUrl(0) : firstAsset ? `${origin}/${firstAsset}` : 'https://living.flexfit.vn/assets/brand/anh-chia-se-1200x630.jpg';
   const partner = await partnerOf(s.partner);
   const brand = partner?.name || 'Flexfit';
   const isFlexfit = !partner || partner.slug === 'flexfit';
@@ -82,7 +82,7 @@ export async function page(id, origin) {
   const doc = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${FRAME_CSP}"><base href="${origin}/">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="css/app.css?v=20261218-dossier4"><link rel="stylesheet" href="css/taste.css">
-<style>:root{color-scheme:light;--cream:#f4f6f9;--paper:#ffffff;--surface-soft:#eef3f8;--line:#dce5ee;--navy:#173b5f;--navy2:#4c6175;--muted:#53677b;--brand:${esc(brandColor)};--brand-soft:#e7eff7;--brand-ink:${esc(brandColor)}}html,body{background:${isDossier ? 'transparent' : '#fff'};margin:0;color:var(--navy)}body{padding:${isDossier ? '0' : '16px'};overflow:hidden}*{pointer-events:none!important}a,button{cursor:default}</style></head>
+<style>:root{color-scheme:light;--cream:#f4f6f9;--paper:#ffffff;--surface-soft:#eef3f8;--line:#dce5ee;--navy:#173b5f;--navy2:#4c6175;--muted:#53677b;--brand:${esc(brandColor)};--brand-soft:#e7eff7;--brand-ink:${esc(brandColor)}}html,body{background:${isDossier ? 'transparent' : '#fff'};margin:0;color:var(--navy)}body{padding:${isDossier ? '0' : '16px'};overflow:hidden}*{pointer-events:none!important}a,button{cursor:default}</style><link rel="icon" href="/assets/brand/favicon.svg"></head>
 <body><section class="canvas shared">${body}</section></body></html>`;
   return { status: 200, html: `<!doctype html><html lang="vi"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -96,13 +96,13 @@ export async function page(id, origin) {
 :root{--brand:${esc(brandColor)};--ink:#242a28;--line:#e1e5e2}
 *{box-sizing:border-box}body{margin:0;font-family:"Be Vietnam Pro",system-ui,sans-serif;color:var(--ink);background:${bg}}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
-header img{height:30px;display:block}header .tag{font-size:13px;color:#66716b}
+header img{width:min(180px,48vw);height:auto;display:block}header .tag{font-size:13px;color:#66716b}
 main{max-width:920px;margin:0 auto;padding:16px 16px 120px}
 h1{font-size:22px;margin:4px 0 12px}iframe{width:100%;border:0;border-radius:16px;background:${isDossier ? 'transparent' : '#fff'};display:block;min-height:70vh}
 .cta{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;z-index:2}
 .cta a{display:block;width:100%;max-width:520px;text-align:center;background:var(--brand);color:#fff;text-decoration:none;font-weight:800;font-size:17px;padding:15px 20px;border-radius:999px}
 </style></head><body>
-<header><a href="${esc(cta)}">${isFlexfit ? '<img src="/assets/brand/flexfit.webp" alt="Flexfit">' : esc(brand)}</a><span class="tag">${esc(KINDS[s.kind])}</span></header>
+<header><a href="${esc(cta)}">${isFlexfit ? '<img src="/assets/brand/logo-ngang-mau.svg" alt="Flexfit">' : esc(brand)}</a><span class="tag">${esc(KINDS[s.kind])}</span></header>
 <main>${isDossier ? '' : `<h1>${esc(s.title || KINDS[s.kind])}</h1>`}
 <iframe id="f" sandbox="allow-same-origin" title="${esc(s.title || 'Kết quả')}" srcdoc="${esc(doc)}"></iframe></main>
 <div class="cta"><a href="${esc(cta)}">Làm cho nhà bạn — miễn phí →</a></div>
