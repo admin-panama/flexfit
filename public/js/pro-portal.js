@@ -83,16 +83,14 @@ function usageTable(rows, days) {
     const unit = route === 'space' ? 'lượt' : 'ảnh';
     return `<tr><td>${esc(ROUTE_VI[route] || route)}${unknown ? `<br><small>${unknown} lượt chưa rõ số ảnh</small>` : ''}</td>
       <td>${calls}</td><td>${priced ? units + ' ' + unit : '—'}</td>
-      <td>${price != null ? money(price) : route === 'copilot' ? 'Trong phí duy trì' : 'Chưa có giá'}</td>
+      <td>${price != null ? money(price) : route === 'copilot' ? 'Không tính riêng' : 'Chưa có giá'}</td>
       <td>${priced ? money(cost) : '—'}</td></tr>`;
   }).join('');
   return `<div style="overflow-x:auto"><table class="tbl" style="white-space:nowrap">
     <thead><tr><th>Tính năng</th><th>Lượt</th><th>Số lượng tính phí</th><th>Giá/lượt hoặc ảnh</th><th>Thành tiền</th></tr></thead>
     <tbody>${lines}</tbody><tfoot><tr><th colspan="4">Tổng tiền sử dụng · ${days} ngày (chưa VAT)</th><th>${money(total)}</th></tr>
-    ${days === 30 ? `<tr><td colspan="4">Phí duy trì 1 tháng (gồm trợ lý chat)</td><td>${money(350000000)}</td></tr>
-    <tr><th colspan="4">Tổng tháng ước tính (chưa VAT)</th><th>${money(total + 350000000)}</th></tr>` : ''}</tfoot></table></div>
-    <p class="fine">Chỉ tính lượt thành công có đơn giá và xác định được số lượng. Ảnh 3D không tính bước đọc bố cục.
-    ${days === 30 ? '' : 'Chưa gồm phí duy trì 3.500.000 đ/tháng (gồm trợ lý chat).'}</p>`;
+    </tfoot></table></div>
+    <p class="fine">Chỉ tính lượt thành công có đơn giá và xác định được số lượng. Ảnh 3D không tính bước đọc bố cục.</p>`;
 }
 const aiTable = (rows, withLast) => `<table class="tbl"><tr><th>Tính năng</th><th>Lượt</th>${withLast ? '<th>Lần gần nhất</th>' : ''}</tr>
   ${rows.map((x) => `<tr><td>${esc(ROUTE_VI[x.route] || x.route)}</td><td>${x.calls}</td>${withLast ? `<td>${day(x.lastAt)}</td>` : ''}</tr>`).join('')}</table>`;
