@@ -40,7 +40,7 @@ export async function partnerPage(pathname, indexHtml) {
     .replace(/(<meta property="og:title" content=")[^"]*"/, `$1${esc(title)}"`)
     .replace(/(<meta property="og:description" content=")[^"]*"/, `$1${esc(desc)}"`)
     .replace(/(<meta name="description" content=")[^"]*"/, `$1${esc(desc)}"`)
-    .replace(/(<link rel="canonical" href=")[^"]*"/, `$1${SITE}/${slug}"`);
+    .replace(/(<link rel="canonical" href=")[^"]*"/, slug === 'flexfit' ? '$1https://living.flexfit.vn/"' : `$1${SITE}/${slug}"`);
   if (slug !== 'flexfit' && /^https:\/\//.test(p.logo || '')) html = html.replace(/(<meta property="og:image" content=")[^"]*"/, `$1${esc(p.logo)}"`);
   // JSON trong thẻ script không bao giờ chứa "</" (chặn đóng thẻ sớm).
   const cfg = JSON.stringify(v).replace(/</g, '\\u003c');

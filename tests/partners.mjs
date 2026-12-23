@@ -76,7 +76,7 @@ await test('Trang /flexfit chèn cấu hình + tiêu đề; slug lạ, đã tắ
   PT.forget();
   const html = '<html><head><title>JEGA</title><meta property="og:title" content="x"><link rel="canonical" href="https://living.jega.asia/"></head><body></body></html>';
   const r = await partnerPage('/flexfit', html);
-  assert.match(r.html, /id="partner-config"/); assert.match(r.html, /<title>Flexfit · /); assert.match(r.html, /canonical" href="https:\/\/living.jega.asia\/flexfit"/);
+  assert.match(r.html, /id="partner-config"/); assert.match(r.html, /<title>Flexfit · /); assert.match(r.html, /canonical" href="https:\/\/living\.flexfit\.vn\/"/);
   assert.match(r.headers['Content-Security-Policy'], /frame-ancestors 'self'$/);
   assert.equal((await partnerPage('/khongco', html)).redirect, '/');
   assert.equal((await partnerPage('/flexfit/', html)).redirect, '/flexfit');

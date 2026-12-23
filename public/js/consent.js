@@ -5,9 +5,10 @@
 // Enhanced measurement → tắt "Page changes based on browser history events" (file này tự gửi page_view đã làm sạch).
 (function () {
   'use strict';
-  var GA_ID = 'G-KN90G48KD3'; // Mã đo lường GA4, dạng G-XXXXXXXXXX
+  var GA_ID = 'G-4RFLN3ZNDV'; // Mã đo lường GA4, dạng G-XXXXXXXXXX
   var KEY = 'jega-consent-analytics'; // 'granted' | 'denied', lưu trên trình duyệt của khách
-  if (!/^G-[A-Z0-9]+$/.test(GA_ID)) return;
+  if (!/^G-[A-Z0-9]+$/.test(GA_ID) || window.__ffConsentLoaded) return;
+  window.__ffConsentLoaded = true;
   // Trang nằm trong khung của chính JEGA Living (vd. /collection.html trong popup Thử nội thất):
   // trang cha đã hỏi cookie và đếm lượt xem → không hiện thanh thứ 2, không đếm trùng.
   // Khung trên web khác (trang đối tác white-label) đọc top.location sẽ lỗi → vẫn chạy bình thường.
@@ -19,39 +20,67 @@
   window.dataLayer = window.dataLayer || [];
   function gtag() { window.dataLayer.push(arguments); }
 
-  // Chỉ gửi đường dẫn trang + tên màn chính (#/pro, #/admin…); bỏ ?tham số và phần mã phía sau
-  // (vd. #/claim/<mã mời>) để không gửi dữ liệu cá nhân sang Google.
-  function pageLocation() {
-    var m = /^#\/([a-z-]{1,30})/i.exec(location.hash || '');
-    return location.origin + location.pathname + (m ? '#/' + m[1].toLowerCase() : '');
+  // Only fixed public screen names reach Google. Never copy document.title,
+  // document.referrer, query strings, user-defined names or identifier segments.
+  var pages = ['/', '/index.html', '/flexfit', '/collection.html', '/chinh-sach.html'];
+  var screens = ['space', 'style', 'render', 'budget', 'estimate3d', 'tryon', 'boq',
+    'combo', 'materials', 'rooms', 'experts', 'brief', 'help', 'welcome'];
+  var enabled = false, started = false, last = '';
+  function screenName() {
+    var route = location.hash.replace(/^#\/?/, '').split('?')[0];
+    var name = route.split('/')[0];
+    if (/^(admin|pro|claim|home|requests|metrics|account|share|s)$/i.test(name)) return '';
+    if (location.pathname === '/collection.html') return 'collection';
+    if (location.pathname === '/chinh-sach.html') return 'policy';
+    if (!route || route === 'start') return 'landing';
+    if (route === 'tryon/compose') return 'tryon-compose';
+    if (name === 'combo' && route.includes('/')) return 'combo-detail';
+    return screens.includes(name) ? name : '';
   }
 
-  var started = false, last = '';
   function pageView() {
-    var loc = pageLocation();
-    if (loc === last) return;
-    last = loc;
-    gtag('set', { page_location: loc, page_title: document.title });
-    gtag('event', 'page_view');
+    var name = screenName();
+    if (!enabled || !name) {
+      last = '';
+      window['ga-disable-' + GA_ID] = true;
+      return;
+    }
+    // Compare detail routes locally only. Never pass their IDs to gtag.
+    var key = name === 'combo-detail' ? location.hash.split('?')[0] : name;
+    if (key === last) return;
+    last = key;
+    window['ga-disable-' + GA_ID] = false;
+    var fields = {
+      page_location: 'https://living.flexfit.vn/' + (name === 'landing' ? '' :
+        name === 'collection' ? 'collection.html' : name === 'policy' ? 'chinh-sach.html' : '#/' + name),
+      page_referrer: '', page_title: 'Flexfit | ' + name
+    };
+    if (!started) {
+      started = true;
+      gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+      gtag('js', new Date());
+      gtag('config', GA_ID, Object.assign({ send_page_view: false, allow_google_signals: false,
+        allow_ad_personalization_signals: false, ignore_referrer: true }, fields));
+      var s = document.createElement('script');
+      s.async = true;
+      s.referrerPolicy = 'no-referrer';
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+      document.head.appendChild(s);
+    }
+    gtag('set', fields);
+    gtag('event', 'page_view', Object.assign({ send_to: GA_ID }, fields));
   }
 
   function start() {
-    if (started) return;
-    started = true;
-    gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
-    gtag('js', new Date());
-    gtag('config', GA_ID, { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false, page_location: pageLocation() });
-    var s = document.createElement('script');
-    s.async = true;
-    s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
-    document.head.appendChild(s);
-    pageView();
+    if (location.origin !== 'https://living.flexfit.vn' || !pages.includes(location.pathname)) return;
+    enabled = true;
     window.addEventListener('hashchange', pageView);
+    pageView();
   }
 
   // Từ chối: ngừng đo và xóa cookie thống kê (_ga, _ga_<mã>) trên tên miền hiện tại và tên miền gốc.
   function stop() {
-    if (started) gtag('consent', 'update', { analytics_storage: 'denied' });
+    enabled = false; last = ''; window['ga-disable-' + GA_ID] = true;
     var parts = location.hostname.split('.'), domains = ['', location.hostname];
     for (var i = 1; i < parts.length - 1; i++) domains.push('.' + parts.slice(i).join('.'));
     document.cookie.split(';').forEach(function (c) {
