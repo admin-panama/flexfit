@@ -318,3 +318,4 @@ V1 function cap 300s, render running window 240s, client poll 255s. Check existi
 ## 2026-12-21 — training-update
 
 Keep the combo flow and its shared scale reference. Remove this session’s ordinary render and try-on changes at the team’s request.
+AI report uses integer hundredths of VND. Exclude layout, failures and unknown quantities. Show one monthly fee only in the 30-day estimate.

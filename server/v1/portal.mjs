@@ -85,7 +85,13 @@ export async function statsOf(slug, days) {
           and (nullif(r.contact->>'phone', '') is not null or nullif(r.contact->>'email', '') is not null))) as contacts,
       (select count(*)::int from homes where source = $1 and deleted_at is null and ${w('created_at')}) as homes,
       (select count(*)::int from requests where partner = $1 and ${w('created_at')}) as requests`, a);
-  const ai = await q(`select route, count(*)::int as calls from ai_usage where partner = $1 and ${w('at')} group by 1 order by calls desc`, a);
+  const ai = await q(`select route, count(*)::int as calls,
+    sum(case when not ok then 0
+      when route = 'render' then case when step in ('top','rooms') then 1 else 0 end
+      when route in ('estimate3d','boq') then case when step ~ '^images:[0-9]{1,4}$' then split_part(step, ':', 2)::int else 0 end
+      else 1 end)::int as units,
+    count(*) filter (where ok and route in ('estimate3d','boq') and coalesce(step,'') !~ '^images:[0-9]{1,4}$')::int as unknown
+    from ai_usage where partner = $1 and ${w('at')} group by 1 order by calls desc`, a);
   return { ...s, ai, aiCalls: ai.reduce((x, r) => x + r.calls, 0) };
 }
 

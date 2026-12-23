@@ -16,6 +16,7 @@ import { one, configured as dbConfigured } from './db.mjs';
 
 // Ghi token thật của một lần gọi (kể cả lần lỗi nếu nhà cung cấp vẫn tính tiền) rồi bỏ usage khỏi phản hồi gửi trình duyệt.
 const pname = (p) => (p === openai ? 'openai' : p === anthropic ? 'anthropic' : 'gemini');
+const inputUnits = ({ files }) => files.every(f => f.mime.startsWith('image/')) ? 'images:' + files.length : 'document';
 async function track(r, { route, step = null, provider, ip }) {
   const usage = r?.body?.usage || r?.usage;
   if (usage) await record({ route, step, provider, model: r.body?.model || r.model, usage, ok: r.status === 200, ip });
@@ -111,7 +112,7 @@ export async function boqExtract(body, ip) {
   if (!BOQ.validInput(body)) return { status: 400, body: { error: 'bad_files', message: `Cần 1–${BOQ.MAX_FILES} tệp ảnh, PDF hoặc Excel.` } };
   try {
     const parts = BOQ.userParts(body);
-    const { r, used } = await withBackup(p, async (x) => track(await x.extract(BOQ.SYSTEM, parts, BOQ.SCHEMA), { route: 'boq', provider: pname(x), ip }));
+    const { r, used } = await withBackup(p, async (x) => track(await x.extract(BOQ.SYSTEM, parts, BOQ.SCHEMA), { route: 'boq', step: inputUnits(body), provider: pname(x), ip }));
     if (r.status !== 200) return r;
     const data = BOQ.parseJson(r.body.text);
     if (!data || !Array.isArray(data.items)) return { status: 502, body: { error: 'parse', message: 'AI trả kết quả không đúng định dạng.' } };
@@ -176,13 +177,13 @@ export async function estimate3dAnalyze(body, ip) {
     const parts = ESTIMATE3D.userParts(body), started = Date.now();
     let r = null, data = null, used = null;
     if (useGemini) {
-      r = await track(await gemini.extract(ESTIMATE3D.SYSTEM, parts, ESTIMATE3D.SCHEMA, 'estimate3d', { model: ESTIMATE3D_MODEL, thinkingLevel: ESTIMATE3D_THINKING, timeoutMs: 75_000 }), { route: 'estimate3d', provider: 'gemini', ip });
+      r = await track(await gemini.extract(ESTIMATE3D.SYSTEM, parts, ESTIMATE3D.SCHEMA, 'estimate3d', { model: ESTIMATE3D_MODEL, thinkingLevel: ESTIMATE3D_THINKING, timeoutMs: 75_000 }), { route: 'estimate3d', step: inputUnits(body), provider: 'gemini', ip });
       data = r.status === 200 ? BOQ.parseJson(r.body.text) : null;
       if (estimate3dOk(data)) used = gemini;
       else console.error('estimate3d (gemini)', r.status === 200 ? 'JSON không đúng định dạng' : r.body);
     }
     if (!used && fallback && Date.now() - started < 85_000) {
-      const b = await withBackup(fallback, async (x) => track(await x.extract(ESTIMATE3D.SYSTEM, parts, ESTIMATE3D.SCHEMA, 'estimate3d'), { route: 'estimate3d', provider: pname(x), ip }));
+      const b = await withBackup(fallback, async (x) => track(await x.extract(ESTIMATE3D.SYSTEM, parts, ESTIMATE3D.SCHEMA, 'estimate3d'), { route: 'estimate3d', step: inputUnits(body), provider: pname(x), ip }));
       r = b.r;
       data = r.status === 200 ? BOQ.parseJson(r.body.text) : null;
       if (estimate3dOk(data)) used = b.used;

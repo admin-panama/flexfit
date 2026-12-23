@@ -61,7 +61,7 @@ A.poNote = async ({ slug, id, note, stage }) => {
   return { msg: 'Đã lưu.' };
 };
 
-const ROUTE_VI = { copilot: 'Trợ lý chat', space: 'Đọc mặt bằng', render: 'Ảnh 3D', boq: 'Bóc tách khối lượng', detect: 'Nhận diện bản vẽ', match: 'Tìm mẫu tương tự', tryon: 'Thử nội thất' };
+const ROUTE_VI = { collection: 'Thay combo vào ảnh phòng', estimate3d: 'Khái toán từ ảnh 3D', 'combo-plan': 'Dựng combo từ mặt bằng', copilot: 'Trợ lý chat', space: 'Đọc mặt bằng', render: 'Ảnh 3D', boq: 'Bóc tách khối lượng', detect: 'Nhận diện bản vẽ', match: 'Tìm mẫu tương tự', tryon: 'Thử nội thất' };
 const dateFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
 const timeFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
 const day = (t) => (t ? dateFormat.format(new Date(t)) : '—');
@@ -70,6 +70,30 @@ const tile = (n, label) => `<div class="po-tile"><b>${n}</b><span>${label}</span
 // Đội vận hành JEGA (ops) vào xem như đối tác thấy, không đổi giai đoạn / ghi chú / xuất Excel (lead thuộc đối tác).
 const stageSel = (labels, slug, id, cur, ro) => ro ? `<span class="tag">${esc((labels.find(([k]) => k === cur) || [, cur])[1])}</span>` : `<select class="po-stage" data-a="poStage" data-args="${attr({ slug, id })}" aria-label="Giai đoạn">${labels.map(([k, l]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
 const tel = (p) => (p ? (p.includes('•') ? esc(p) : `<a href="tel:${esc(p)}">${esc(p)}</a>`) : '<span class="fine">chưa để lại SĐT</span>');
+// Hundredths of a đồng
+const rates = { space: 62863, render: 302500, boq: 44879, estimate3d: 44879, collection: 289515, tryon: 37500 };
+const money = n => (n / 100).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' đ';
+function usageTable(rows, days) {
+  let total = 0;
+  const lines = rows.map(({ route, calls, units, unknown }) => {
+    const price = Object.hasOwn(rates, route) ? rates[route] : null;
+    const priced = price != null && Number.isInteger(units);
+    const cost = priced ? price * units : 0;
+    total += cost;
+    const unit = route === 'space' ? 'lượt' : 'ảnh';
+    return `<tr><td>${esc(ROUTE_VI[route] || route)}${unknown ? `<br><small>${unknown} lượt chưa rõ số ảnh</small>` : ''}</td>
+      <td>${calls}</td><td>${priced ? units + ' ' + unit : '—'}</td>
+      <td>${price != null ? money(price) : route === 'copilot' ? 'Trong phí duy trì' : 'Chưa có giá'}</td>
+      <td>${priced ? money(cost) : '—'}</td></tr>`;
+  }).join('');
+  return `<div style="overflow-x:auto"><table class="tbl" style="white-space:nowrap">
+    <thead><tr><th>Tính năng</th><th>Lượt</th><th>Số lượng tính phí</th><th>Giá/lượt hoặc ảnh</th><th>Thành tiền</th></tr></thead>
+    <tbody>${lines}</tbody><tfoot><tr><th colspan="4">Tổng tiền sử dụng · ${days} ngày (chưa VAT)</th><th>${money(total)}</th></tr>
+    ${days === 30 ? `<tr><td colspan="4">Phí duy trì 1 tháng (gồm trợ lý chat)</td><td>${money(350000000)}</td></tr>
+    <tr><th colspan="4">Tổng tháng ước tính (chưa VAT)</th><th>${money(total + 350000000)}</th></tr>` : ''}</tfoot></table></div>
+    <p class="fine">Chỉ tính lượt thành công có đơn giá và xác định được số lượng. Ảnh 3D không tính bước đọc bố cục.
+    ${days === 30 ? '' : 'Chưa gồm phí duy trì 3.500.000 đ/tháng (gồm trợ lý chat).'}</p>`;
+}
 const aiTable = (rows, withLast) => `<table class="tbl"><tr><th>Tính năng</th><th>Lượt</th>${withLast ? '<th>Lần gần nhất</th>' : ''}</tr>
   ${rows.map((x) => `<tr><td>${esc(ROUTE_VI[x.route] || x.route)}</td><td>${x.calls}</td>${withLast ? `<td>${day(x.lastAt)}</td>` : ''}</tr>`).join('')}</table>`;
 
@@ -106,7 +130,7 @@ function list(slug) {
   ${d.partner.live ? '' : '<p class="notice">Trang đối tác đang tắt hoặc đã hết hạn hợp đồng — khách không vào được trang.</p>'}
   <div class="row po-period">${[7, 30, 90].map((n) => `<button class="tiny ${+f.days === n ? 'primary' : 'ghost'}" data-a="poFilter" data-args="${attr({ k: 'days', value: n })}">${n} ngày</button>`).join('')}</div>
   <div class="po-tiles">${tile(s.visitors, 'Khách vào trang')}${tile(s.accounts, 'Tài khoản mới')}${tile(s.contacts, 'Để lại liên hệ')}${tile(s.homes, 'Hồ sơ nhà')}${tile(s.requests, 'Yêu cầu gửi')}${tile(s.aiCalls, 'Lượt dùng AI')}</div>
-  ${s.ai.length ? `<details class="po-ai"><summary>Lượt dùng AI theo tính năng</summary>${aiTable(s.ai)}</details>` : ''}
+  ${s.ai.length ? `<details class="po-ai"><summary>Lượt dùng AI theo tính năng</summary>${usageTable(s.ai, d.days)}</details>` : ''}
   <div class="row po-filter">
     <div class="chips">${[['', 'Tất cả'], ...labels].map(([k, l]) => `<button class="chip ${f.stage === k ? 'on' : ''}" data-a="poFilter" data-args="${attr({ k: 'stage', value: k })}">${esc(l)}${k ? ` <small>${d.stages[k] || 0}</small>` : ''}</button>`).join('')}</div>
     <input type="search" id="po-q" class="lsearch" placeholder="Tìm tên, SĐT, khu vực" value="${esc(f.q)}" data-a="poFilter" data-live data-args="${attr({ k: 'q' })}" aria-label="Tìm khách">

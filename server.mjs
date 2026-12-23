@@ -20,7 +20,7 @@ import { page as sharePage } from './server/v1/share.mjs';
 import { configured } from './server/db.mjs';
 import { saveCspReport } from './server/csp-report.mjs';
 import { partnerFromQuery, denyFeature } from './server/partners.mjs';
-import { withPartner } from './server/usage.mjs';
+import { withPartner, record } from './server/usage.mjs';
 import { partnerPage } from './server/partner-page.mjs';
 
 // Header khai báo trong vercel.json (CSP chế độ chỉ ghi nhận…) cũng áp ở máy chủ chạy thử; luật sau đè luật trước như Vercel.
@@ -46,6 +46,9 @@ export async function api(req, res, pathname) {
     for await (const c of req) { size += c.length; if (size > 8000000) return json(res, 413, { message: 'Ảnh quá lớn.' }); chunks.push(c); }
     try {
       const r = await collection(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+      if (r.status === 200 && r.body?.image) await record({ route: 'collection', step: 'room',
+        provider: r.body.model?.startsWith('gpt') ? 'openai-image' : 'gemini', model: r.body.model || 'collection',
+        usage: r.body.usage || {}, ok: true, ip: clientIp(req) });
       return json(res, r.status, r.body);
     } catch { return json(res, 502, { message: 'Không xử lý được ảnh. Vui lòng thử lại.' }); }
   }

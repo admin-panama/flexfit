@@ -22,7 +22,7 @@ import * as Boq from './flows/boq.js';
 import * as Combo from './flows/combo.js?v=plan1';
 import * as Brief from './flows/brief.js';
 import * as Pro from './pro.js';
-  import * as Portal from './pro-portal.js?v=20261215-portal-otp-verification1';
+  import * as Portal from './pro-portal.js?v=portal-prices1';
 import './project.js';
 import * as Dir from './flows/directory.js';
 import * as Net from './api.js';
