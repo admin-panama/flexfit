@@ -321,3 +321,4 @@ Keep the combo flow and its shared scale reference. Remove this session’s ordi
 AI report uses integer hundredths of VND. Exclude layout, failures and unknown quantities. Show one monthly fee only in the 30-day estimate.
 Supersedes monthly estimate: all periods show AI usage only, excluding maintenance.
 Flexfit analytics only on the production origin after consent. Use fixed screen names and manual page_view. Allow crawling noindex paths. Keep public canonical URLs in server HTML.
+Set send_page_view false globally before js initialization and again in config. Testing only the application dataLayer missed an automatic first hit.

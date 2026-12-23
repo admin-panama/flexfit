@@ -418,3 +418,4 @@ Step 1 uses nine Flexfit feeling photos and 3:1 style affinities. Existing resul
 Style step 3 now offers two palettes per selected project. Retained previous palette data for saved portraits. Build and npm test passed.
 Flexfit AI usage report shows successful units, prices and pre-VAT totals. Collection tracking and estimate image counts begin with this release.
 GA4/SEO preview dpl_8MxFNAtWdfgUioKSmSRE5PwnSxkQ only. Preview has no env, dynamic routes redirect to root. Local seeded HTTP and GA4 simulation passed. Wait for explicit production approval.
+Production 440f3a4 rolled back to dpl_Aev5JGpwYuJNWkQWJo38chYdiWT3 after two initial GA requests. Corrective branch only. Real gtag isolated tests passed in three sessions with collection blocked.

@@ -58,6 +58,8 @@
     if (!started) {
       started = true;
       gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+      // Suppress the tag's automatic first view before initialization as well as in config.
+      gtag('set', Object.assign({ send_page_view: false }, fields));
       gtag('js', new Date());
       gtag('config', GA_ID, Object.assign({ send_page_view: false, allow_google_signals: false,
         allow_ad_personalization_signals: false, ignore_referrer: true }, fields));

@@ -41,6 +41,8 @@ for (const path of ['/', '/collection.html', '/chinh-sach.html', '/index.html', 
   assert.equal(app.views().length, 1);
   assert.equal(app.views()[0][2].send_to, id);
   assert.deepEqual(app.tags, ['https://www.googletagmanager.com/gtag/js?id=' + id]);
+  const init = app.log.findIndex(a => a[0] === 'js');
+  assert.ok(init > 0 && app.log.slice(0, init).some(a => a[0] === 'set' && a[1].send_page_view === false));
   assert.equal(app.log.find(a => a[0] === 'config')[2].send_page_view, false);
   assert.ok(!JSON.stringify(app.log).includes('PRIVATE'));
 }
