@@ -19,7 +19,8 @@
       "tryon": true,
       "budget": true,
       "render": true,
-      "experts": true
+      "experts": true,
+      "estimate3d": false
     },
     "projects": [],
     "province": "",
@@ -1438,6 +1439,7 @@
     "budget": true,
     "experts": true,
     "tryon": true,
+    "estimate3d": false,
     "boq": true,
     "combo": true,
     "chat": true

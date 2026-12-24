@@ -315,3 +315,9 @@ Flexfit repeat leads require note or new attachment. Compare normalized phone, n
 ## 2026-12-21 — training-update
 
 Keep the combo flow and its shared scale reference. Remove this session’s ordinary render and try-on changes at the team’s request.
+
+
+## 2026-12-23 — Temporarily hide `estimate3d` (`Tính giá sơ bộ từ 3D`)
+
+- Turned off `estimate3d` via the module/feature toggle (`defaultOn: false` in `public/js/modules.js` and `estimate3d: false` in Flexfit/site configs and seed) instead of removing code, so the card, direct route (`#/estimate3d`), and AI endpoints (`/api/estimate3d/*`) are hidden/blocked while development continues.
+- Made the Flexfit welcome survey (`Thi công`) and `Hồ sơ nhà` (`Đã lưu`) respect `isOn('estimate3d')` so no stale 3D-pricing wording or entry remains visible while the module is off.

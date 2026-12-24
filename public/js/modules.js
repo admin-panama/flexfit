@@ -13,7 +13,7 @@ export const MODULES = [
   { id: 'budget', label: 'Ước tính chi phí' },
   { id: 'experts', label: 'Gửi nhu cầu cho Flexfit', lead: 'pro' },
   { id: 'tryon', label: 'Sản phẩm & thử đồ', ai: true, lead: 'supplier' },
-  { id: 'estimate3d', label: 'Tính giá sơ bộ từ 3D (AI)', ai: true },
+  { id: 'estimate3d', label: 'Tính giá sơ bộ từ 3D (AI)', ai: true, defaultOn: false },
   { id: 'boq', label: 'Bóc tách & báo giá (AI)', ai: true, lead: 'supplier' },
   { id: 'combo', label: 'Combo trọn gói (cột trên trang chủ)', ai: true, lead: 'supplier', soft: true, defaultOn: false, partnerLabel: 'Combo trọn gói' },
   { id: 'chat', label: 'Trợ lý chat AI (tắt: ẩn khung chat, vào thẳng công cụ)', ai: true },

@@ -404,3 +404,10 @@ Desktop render setup header spacing halved, mobile unchanged. Build and tests pa
 ## 2026-12-21 — training-update
 
 Style now displays “Nên nhờ chuyên gia tư vấn”. The training branch retains combo, dossier, Style and sticky-budget changes. Ordinary 3D rendering and try-on use their pre-session behavior.
+
+
+## 2026-12-23 — Temporarily hide `Tính giá sơ bộ từ 3D` (`estimate3d`)
+
+- Disabled `estimate3d` in `public/js/modules.js` (`defaultOn: false`), `config/flexfit.public.json`, `config/site-modules.public.json`, and `server/flexfit.seed.json`.
+- Updated `public/js/flows/home.js` so `welcomeChat` (`Thi công`) falls back to `budget` when `estimate3d` is off, `renderKnown` (`Đã lưu`) filters by `isOn(...)`, and `renderMetrics` skips disabled flows. Bumped cache keys to `v=20261223-hide-e3d1` in `public/js/app.js` and `public/flexfit-template.html`.
+- Verified `npm run build` (160 files, 511 assets) and full `npm test` all pass. Local only; not pushed or deployed.

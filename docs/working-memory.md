@@ -271,3 +271,10 @@ Admin uses auth/admin/me and auth/admin/logout, separate from customer me and au
 ## 2026-12-21 — training-update
 
 Combo floor-plan rendering, dossier sharing, the sticky budget result and Style updates are included. The ordinary render and try-on modules are handled on another branch.
+
+
+## 2026-12-23 — Temporarily hide `estimate3d` (`Tính giá sơ bộ từ 3D`)
+
+- Temporarily disabled `estimate3d` while still in development: set `defaultOn: false` in `public/js/modules.js`, `estimate3d: false` in `config/flexfit.public.json`, `config/site-modules.public.json`, and `server/flexfit.seed.json`.
+- Updated `public/js/flows/home.js` so that when `estimate3d` is off, the Flexfit welcome survey (`Thi công`) falls back to `budget` (`Ước tính chi phí`) wording/choice, `Hồ sơ nhà` (`Đã lưu`) hides disabled modules, and `renderMetrics` skips disabled flows.
+- Bumped cache keys to `v=20261223-hide-e3d1` in `public/js/app.js` and `public/flexfit-template.html`. Kept all `estimate3d` source files and tests intact so it can be re-enabled cleanly later. `npm run build` and full `npm test` passed. Local only, not deployed.

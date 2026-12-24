@@ -92,7 +92,15 @@ A.ffGuide = ({step, flow}) => {
 
 function welcomeChat(showCombo) {
   const available = id => id === 'combo' ? showCombo : FLOWS.some(f => f.id === id) && isOn(id);
-  const branch = needs[S.ui.ffGuide];
+  const rawBranch = needs[S.ui.ffGuide];
+  const branch = S.ui.ffGuide === 'build' && !isOn('estimate3d') ? {
+    ...rawBranch,
+    story: 'Trước khi chốt thi công, bạn có thể ước tính chi phí hoặc thử đặt đồ vào ảnh phòng để xem có hợp không. Bạn đang cân nhắc điều gì nhất?',
+    choices: [
+      ['budget', 'Mình cần chuẩn bị bao nhiêu tiền?', 'Ước tính chi phí'],
+      ...rawBranch.choices.filter(([id]) => id !== 'estimate3d')
+    ]
+  } : rawBranch;
   const choice = (title, hint, args) => `<button class="ff-answer" data-a="ffGuide" data-args="${attr(args)}">
     ${args.step ? `<img alt="" src="/assets/flexfit-style-projects/${needs[args.step].photo}.webp">` : ''}
     <span><b>${esc(title)}</b><small>${esc(hint)}</small></span><span aria-hidden="true">→</span></button>`;
@@ -245,7 +253,7 @@ export function renderKnown() {
       ${reqBox(h)}
       ${(h.recoveredResults || []).length?`<section class="card"><h3>Kết quả từ đầu vào trước</h3>${h.recoveredResults.map(r=>`<p>${r.kind==='space'?'Phân tích mặt bằng':'Bóc tách hồ sơ'} <button class="ghost small" data-ui="viewRecovered" data-id="${esc(r.jobId)}">Xem kết quả</button></p>`).join('')}</section>`:''}
       <section class="card"><h3>Sở thích cá nhân</h3><p class="fine">Các sở thích bạn chọn lưu được dùng cho những ngôi nhà sau.</p>${(S.db.personalPreferences || []).map(p=>`<div class="lib-row"><span>${esc(p.text)}</span><button class="ghost small" data-ui="preferenceEdit" data-id="${esc(p.id)}">Sửa</button><button class="ghost small" data-ui="preferenceRemove" data-id="${esc(p.id)}">Xóa</button></div>`).join('') || `<p class="fine">Bạn có thể nhờ ${partner?.name || 'Flexfit'} lưu sở thích chung trong trò chuyện.</p>`}</section>
-      <div class="card"><h3>Đã lưu</h3>${Object.entries(kinds).map(([k, l]) => {
+      <div class="card"><h3>Đã lưu</h3>${Object.entries(kinds).filter(([k]) => isOn(flowOf[k])).map(([k, l]) => {
         const vs = h.results[k] || []; if (!vs.length) return `<div class="lib-row"><b>${l}</b><small>Chưa có</small>${btn('Bắt đầu', 'openFlow', { flow: flowOf[k] }, 'tiny primary')}</div>`;
         const stale = S.isStale(k);
         return `<div class="lib-row"><b>${l}</b><small>${esc(vs.at(-1).label)}</small>${stale ? '<span class="tag warn">Có thay đổi</span>' : '<span class="tag ok">✓</span>'}${btn('Mở', 'openFlow', { flow: flowOf[k] }, 'tiny primary')}</div>`;
@@ -298,7 +306,7 @@ function reqBox(h) {
 // ---------- Chỉ số luồng (demo) ----------
 export function renderMetrics() {
   const m = S.db.metrics;
-  const flows = ['space', 'style', 'render', 'budget', 'experts', 'estimate3d', 'tryon', 'boq'];
+  const flows = ['space', 'style', 'render', 'budget', 'experts', 'estimate3d', 'tryon', 'boq'].filter((id) => FLOWS.some((f) => f.id === id));
   const stat = flows.map((f) => {
     const ev = m.filter((x) => x.flow === f);
     const opens = ev.filter((x) => x.ev === 'open');
