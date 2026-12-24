@@ -419,3 +419,10 @@ Style step 3 now offers two palettes per selected project. Retained previous pal
 Flexfit AI usage report shows successful units, prices and pre-VAT totals. Collection tracking and estimate image counts begin with this release.
 GA4/SEO preview dpl_8MxFNAtWdfgUioKSmSRE5PwnSxkQ only. Preview has no env, dynamic routes redirect to root. Local seeded HTTP and GA4 simulation passed. Wait for explicit production approval.
 Production 440f3a4 rolled back to dpl_Aev5JGpwYuJNWkQWJo38chYdiWT3 after two initial GA requests. Corrective branch only. Real gtag isolated tests passed in three sessions with collection blocked.
+
+
+## 2026-12-23 — Temporarily hide `Tính giá sơ bộ từ 3D` (`estimate3d`)
+
+- Disabled `estimate3d` in `public/js/modules.js` (`defaultOn: false`), `config/flexfit.public.json`, `config/site-modules.public.json`, and `server/flexfit.seed.json`.
+- Updated `public/js/flows/home.js` so `welcomeChat` (`Thi công`) falls back to `budget` when `estimate3d` is off, `renderKnown` (`Đã lưu`) filters by `isOn(...)`, and `renderMetrics` skips disabled flows. Bumped cache keys to `v=20261223-hide-e3d1` in `public/js/app.js` and `public/flexfit-template.html`.
+- Verified `npm run build` (160 files, 511 assets) and full `npm test` all pass. Local only; not pushed or deployed.

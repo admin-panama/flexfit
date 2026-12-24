@@ -322,3 +322,9 @@ AI report uses integer hundredths of VND. Exclude layout, failures and unknown q
 Supersedes monthly estimate: all periods show AI usage only, excluding maintenance.
 Flexfit analytics only on the production origin after consent. Use fixed screen names and manual page_view. Allow crawling noindex paths. Keep public canonical URLs in server HTML.
 Set send_page_view false globally before js initialization and again in config. Testing only the application dataLayer missed an automatic first hit.
+
+
+## 2026-12-23 — Temporarily hide `estimate3d` (`Tính giá sơ bộ từ 3D`)
+
+- Turned off `estimate3d` via the module/feature toggle (`defaultOn: false` in `public/js/modules.js` and `estimate3d: false` in Flexfit/site configs and seed) instead of removing code, so the card, direct route (`#/estimate3d`), and AI endpoints (`/api/estimate3d/*`) are hidden/blocked while development continues.
+- Made the Flexfit welcome survey (`Thi công`) and `Hồ sơ nhà` (`Đã lưu`) respect `isOn('estimate3d')` so no stale 3D-pricing wording or entry remains visible while the module is off.
