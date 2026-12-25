@@ -278,3 +278,14 @@ Combo floor-plan rendering, dossier sharing, the sticky budget result and Style 
 - Temporarily disabled `estimate3d` while still in development: set `defaultOn: false` in `public/js/modules.js`, `estimate3d: false` in `config/flexfit.public.json`, `config/site-modules.public.json`, and `server/flexfit.seed.json`.
 - Updated `public/js/flows/home.js` so that when `estimate3d` is off, the Flexfit welcome survey (`Thi công`) falls back to `budget` (`Ước tính chi phí`) wording/choice, `Hồ sơ nhà` (`Đã lưu`) hides disabled modules, and `renderMetrics` skips disabled flows.
 - Bumped cache keys to `v=20261223-hide-e3d1` in `public/js/app.js` and `public/flexfit-template.html`. Kept all `estimate3d` source files and tests intact so it can be re-enabled cleanly later. `npm run build` and full `npm test` passed. Local only, not deployed.
+
+
+## 2026-12-25 — Branch `minor-update`: Optional referral / voucher code field
+
+- Created branch `minor-update` from `training-update`.
+- Added an optional `Mã giới thiệu` (`referralCode`, max 64 chars) input to Flexfit customer login (`contactLogin`), the account dialog (`#acc-ref`), shared contact/lead/quote forms (`contactFields()` used by `expertsConfirm`, `consult`, `tryQuoteSend`), and Combo voucher/B2B forms (`comboVoucherSubmit`, `comboB2bSubmit`).
+- Added idempotent `accounts.referral_code` column in `server/v1/auth.mjs`, exposed `referralCode` on `/api/v1/me` and `PATCH /api/v1/me`, stored `contact.referralCode` on `requests` (and synced to `accounts.referral_code`) in `server/v1/customer.mjs` and `server/v1/combo.mjs`, and surfaced `Mã giới thiệu` in `/flexfit/admin` customer table, detail view, search filter, and CSV export (`server/v1/portal.mjs`, `public/js/pro-portal.js`, `public/js/pro-leads.js`).
+- Bumped cache keys to `v=20261225-ref1` in `public/js/app.js` and `public/flexfit-template.html`.
+- Added referral code assertions to `tests/standalone.mjs`. `npm run build` (160 files, 511 assets) and full `npm test` passed. Local only, not pushed or deployed.
+
+- Also synced Combo 3D wording from upstream `JEGA-Living-Production` (`73ee66b`, `905af38`): replaced all customer-facing "Ốp combo" / "ốp lên mặt bằng" phrasing in `public/js/flows/combo.js` and `server/combo-plan.mjs` with "Thử combo này trong căn nhà của bạn" / "Thử trong nhà tôi" / "Combo đang thử". Bumped cache key to `v=20261225-ref2`.

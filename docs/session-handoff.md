@@ -426,3 +426,13 @@ Production 440f3a4 rolled back to dpl_Aev5JGpwYuJNWkQWJo38chYdiWT3 after two ini
 - Disabled `estimate3d` in `public/js/modules.js` (`defaultOn: false`), `config/flexfit.public.json`, `config/site-modules.public.json`, and `server/flexfit.seed.json`.
 - Updated `public/js/flows/home.js` so `welcomeChat` (`Thi công`) falls back to `budget` when `estimate3d` is off, `renderKnown` (`Đã lưu`) filters by `isOn(...)`, and `renderMetrics` skips disabled flows. Bumped cache keys to `v=20261223-hide-e3d1` in `public/js/app.js` and `public/flexfit-template.html`.
 - Verified `npm run build` (160 files, 511 assets) and full `npm test` all pass. Local only; not pushed or deployed.
+
+
+## 2026-12-25 — Branch `minor-update`: Referral / voucher code input
+
+- Created branch `minor-update` from `training-update`.
+- Added optional `Mã giới thiệu` (`referralCode`) input to customer login (`public/js/flows/home.js`), account editing (`public/js/actions.js`, `public/js/store.js`), shared contact/lead/quote forms (`public/js/contact-form.js`, `public/js/flows/tryon.js`, `public/js/sync.js`), and Combo voucher/B2B forms (`public/js/flows/combo.js`).
+- Updated backend (`server/v1/auth.mjs`, `server/v1/customer.mjs`, `server/v1/combo.mjs`, `server/v1/portal.mjs`) and partner portal UI (`public/js/pro-portal.js`, `public/js/pro-leads.js`) to store, search, display, and export `Mã giới thiệu`. Bumped cache keys to `v=20261225-ref1`.
+- Added end-to-end assertions in `tests/standalone.mjs`. `npm run build` and full `npm test` passed. Local only on branch `minor-update`.
+
+- Replaced colloquial "Ốp combo" / "ốp lên mặt bằng" copy in `public/js/flows/combo.js` and `server/combo-plan.mjs` with upstream `JEGA-Living-Production` wording (`73ee66b`, `905af38`), bumped cache key to `v=20261225-ref2`, verified build + `combo-plan.mjs`, and started local server at http://127.0.0.1:4321.

@@ -131,16 +131,17 @@ function list(slug) {
   ${s.ai.length ? `<details class="po-ai"><summary>Lượt dùng AI theo tính năng</summary>${usageTable(s.ai, d.days)}</details>` : ''}
   <div class="row po-filter">
     <div class="chips">${[['', 'Tất cả'], ...labels].map(([k, l]) => `<button class="chip ${f.stage === k ? 'on' : ''}" data-a="poFilter" data-args="${attr({ k: 'stage', value: k })}">${esc(l)}${k ? ` <small>${d.stages[k] || 0}</small>` : ''}</button>`).join('')}</div>
-    <input type="search" id="po-q" class="lsearch" placeholder="Tìm tên, SĐT, khu vực" value="${esc(f.q)}" data-a="poFilter" data-live data-args="${attr({ k: 'q' })}" aria-label="Tìm khách">
+    <input type="search" id="po-q" class="lsearch" placeholder="Tìm tên, SĐT, khu vực, mã giới thiệu" value="${esc(f.q)}" data-a="poFilter" data-live data-args="${attr({ k: 'q' })}" aria-label="Tìm khách">
     <label class="row fine"><input type="checkbox" ${f.contact ? 'checked' : ''} data-a="poFilter" data-args="${attr({ k: 'contact' })}"> Chỉ khách có liên hệ</label>
     ${d.viewOnly ? '' : `<a class="button small" href="/api/v1/portal/${esc(slug)}/export?${qs({ stage: f.stage, q: f.q, contact: f.contact })}" download>Xuất Excel</a>`}</div>
-  <div style="overflow-x:auto"><table class="tbl po-list"><tr><th>Khách</th><th>Xác thực</th><th>Ngôi nhà</th><th>Gu &amp; ngân sách</th><th>Yêu cầu</th><th>Lượt AI</th><th>Giai đoạn</th><th>Gửi gần nhất</th></tr>
+  <div style="overflow-x:auto"><table class="tbl po-list"><tr><th>Khách</th><th>Mã giới thiệu</th><th>Xác thực</th><th>Ngôi nhà</th><th>Gu &amp; ngân sách</th><th>Yêu cầu</th><th>Lượt AI</th><th>Giai đoạn</th><th>Gửi gần nhất</th></tr>
   ${d.customers.map((c) => `<tr><td><b>${esc(c.customerName || 'Khách')}</b><br>${tel(c.phone)}<br><a href="${adminUrl(slug, c.id)}">Xem hồ sơ</a></td>
+    <td>${c.referralCode ? `<span class="tag">${esc(c.referralCode)}</span>` : '—'}</td>
     <td><span class="tag ${c.verified ? 'ok' : 'warn'}">${c.verified ? 'Đã xác thực' : 'Chưa xác thực'}</span></td>
     <td>${esc([c.homeType, c.area && c.area + ' m²', c.city].filter(Boolean).join(' · ') || c.name || '—')}</td>
     <td>${esc([c.style, c.budget].filter(Boolean).join(' · ') || '—')}</td><td>${c.requests || '—'}</td><td>${c.aiCalls || '—'}</td>
     <td>${stageSel(labels, slug, c.id, c.stage, d.viewOnly)}${c.note ? `<small class="who" title="${esc(c.note)}">📝 ${esc(c.note.slice(0, 40))}</small>` : ''}</td><td>${sentAt(c.lastRequestAt)}</td></tr>`).join('')
-  || `<tr><td colspan="8" class="fine">Chưa có khách gửi nhu cầu hoặc lưu hồ sơ nhà. ${s.visitors} lượt truy cập và ${s.accounts} tài khoản mới phía trên là số liệu thống kê riêng.</td></tr>`}</table></div></div>`;
+  || `<tr><td colspan="9" class="fine">Chưa có khách gửi nhu cầu hoặc lưu hồ sơ nhà. ${s.visitors} lượt truy cập và ${s.accounts} tài khoản mới phía trên là số liệu thống kê riêng.</td></tr>`}</table></div></div>`;
 }
 
 const KIND = { lead: 'Tìm đơn vị làm nhà', consult: 'Nhờ tư vấn', quote: 'Xin báo giá' };
@@ -149,6 +150,7 @@ function requestCard(r) {
   const who = r.recipients || [];
   return `<div class="po-req"><div class="row between"><div><b>${esc(r.code || r.id.slice(0, 8))}</b> · ${esc(KIND[r.kind] || r.kind)} <small class="fine">gửi ${sentAt(r.createdAt)}</small></div>
     ${REQ_STATUS[r.status] ? `<span class="tag">${esc(REQ_STATUS[r.status])}</span>` : ''}</div>
+    ${r.contact?.referralCode ? `<p class="fine">Mã giới thiệu: <b>${esc(r.contact.referralCode)}</b></p>` : ''}
     ${r.note ? `<p>${esc(r.note)}</p>` : ''}
     ${who.length ? who.map((x) => `<div class="po-rec"><b>${esc(x.name)}</b>${x.respondedAt ? ` <small class="fine">· phản hồi ${day(x.respondedAt)}</small>` : x.deadlineAt && x.status === 'pending' ? ` <small class="fine">· hạn phản hồi ${new Date(x.deadlineAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}</small>` : ''}
       ${stageTrack({ stage: x.stage, stageLog: x.stageLog, status: x.status }, r.kind, 'customer')}</div>`).join('')
@@ -182,7 +184,7 @@ function detail(slug, id) {
     ${PL.profileBody(n)}
     ${typeof c.brief === 'string' ? `<section class="card"><h3>Tóm tắt</h3><p>${esc(c.brief)}</p></section>` : ''}
   </div><aside>
-    <section class="card"><h3>Thông tin liên hệ</h3>${PL.contactHtml({ contact: { name: c.customerName, phone: c.phone, email: c.email, masked: d.viewOnly } })}</section>
+    <section class="card"><h3>Thông tin liên hệ</h3>${PL.contactHtml({ contact: { name: c.customerName, phone: c.phone, email: c.email, referralCode: c.referralCode, masked: d.viewOnly } })}</section>
     <section class="card"><h3>Tiến trình yêu cầu</h3>${d.requests.map(requestCard).join('') || '<p class="fine">Khách chưa gửi yêu cầu nào — có thể chủ động gọi tư vấn.</p>'}</section>
     <section class="card"><h3>Lượt dùng AI${aiTotal ? ` · ${aiTotal}` : ''}</h3>${d.ai.length ? aiTable(d.ai, true) : '<p class="fine">Chưa ghi nhận lượt AI nào của khách trên trang của bạn.</p>'}</section>
     ${d.viewOnly ? (c.note ? `<section class="card"><h3>Ghi chú của đối tác</h3><p>${esc(c.note)}</p></section>` : '') : `<form data-form="poNote" class="card"><input type="hidden" name="slug" value="${esc(slug)}"><input type="hidden" name="id" value="${esc(id)}">

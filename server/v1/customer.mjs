@@ -7,6 +7,7 @@ import { sendMail, mailSiteUrl } from '../mail.mjs';
 import { notifyPartner } from './portal.mjs';
 import { hidesPro } from '../../public/js/partner-rules.js';
 import { partnerOf } from '../partners.mjs';
+import { ensurePwCols } from './auth.mjs';
 import * as NCC from './supplier.mjs';
 
 const KINDS = ['consult', 'quote', 'lead'];
@@ -50,7 +51,8 @@ export async function putHome(ctx, body) {
 
 function cleanContact(c) {
   if (!c) return null;
-  const out = { name: str(c.name, 80), phone: c.phone ? cleanPhone(c.phone) : null, email: c.email ? cleanEmail(c.email) : null, address: str(c.address, 200) || null };
+  const referralCode = str(c.referralCode, 64) || null;
+  const out = { name: str(c.name, 80), phone: c.phone ? cleanPhone(c.phone) : null, email: c.email ? cleanEmail(c.email) : null, address: str(c.address, 200) || null, ...(referralCode ? { referralCode } : {}) };
   if (c.phone && !out.phone) fail(400, 'invalid_phone', 'Số điện thoại chưa đúng.');
   return out.name || out.phone || out.email ? out : null;
 }
@@ -109,6 +111,10 @@ export async function createRequest(ctx, body) {
       if (recent.length >= 3) fail(429, 'lead_rate_limit', 'Số điện thoại này đã gửi đủ số yêu cầu hôm nay. Bạn thử lại sau nhé.');
     }
     const homeId = await upsertHome(t, acc.id, body.home, ctx.partner?.slug || null);
+    if (contact?.referralCode) {
+      await ensurePwCols();
+      await t.q('update accounts set referral_code = $2 where id = $1', [acc.id, contact.referralCode]);
+    }
     const P = ctx.partner;
     let mode = null, partnerType = null, lead = null, recips = [];
     if (kind === 'lead') {
@@ -185,6 +191,7 @@ export function customerSummary(kind, body = {}, contact = null) {
     add('Dự án / địa chỉ', contact?.address || body.scope?.address);
     if (kind === 'quote') add('Hạng mục cần báo giá', Array.isArray(body.items) && body.items.length ? `${body.items.length} hạng mục` : null);
   }
+  if (contact?.referralCode) add('Mã giới thiệu', contact.referralCode);
   return rows;
 }
 const WHAT = { lead: 'tư vấn thiết kế và thi công', consult: 'nhờ tư vấn', quote: 'nhận báo giá', combo_voucher: 'nhận voucher combo', combo_b2b: 'tư vấn combo số lượng lớn' };

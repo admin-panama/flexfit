@@ -14,7 +14,7 @@ export function knownPhone() {
 export function contactFields({ forcePhone = false, leadDetails = false, followUp = false } = {}) {
   const phone = (followUp && S.home().flows.experts.contact?.phone) || knownPhone();
   if (phone && !forcePhone) return '<input type="hidden" name="consent" value="on">';
-  const a = {...S.db.account,...S.home().contactDraft}, email = a.email || net.me?.email || net.me?.contactEmail || '';
+  const a = {...S.db.account,...S.home().contactDraft}, email = a.email || net.me?.email || net.me?.contactEmail || '', referralCode = a.referralCode || net.me?.referralCode || '';
   const city = S.home().facts.location?.value;
   const cities = city && !LOCATIONS.includes(city) ? [city, ...LOCATIONS] : LOCATIONS;
   const inputs = `<div class="contact-fields">
@@ -23,6 +23,7 @@ export function contactFields({ forcePhone = false, leadDetails = false, followU
     ${leadDetails ? `<label>Nhà bạn ở tỉnh/thành nào?
       <select name="location"><option value="">Không bắt buộc</option>${cities.map(c => `<option ${city === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>` : ''}
     <label>Email <input name="email" type="email" autocomplete="email" value="${esc(email)}" placeholder="Không bắt buộc"></label>
+    <label>Mã giới thiệu <input name="referralCode" maxlength="64" autocomplete="off" value="${esc(referralCode)}" placeholder="Không bắt buộc (nếu có mã voucher)"></label>
   </div>`;
 
   const details = leadDetails ? `<label class="ff-note">Mô tả thêm
@@ -43,15 +44,16 @@ export function contactMissing({ email, phone } = {}) {
   return '';
 }
 // Ghi thông tin vào tài khoản và trả về khối liên hệ gửi kèm yêu cầu. Thiếu SĐT → null.
-export function saveContact({ name, email, phone } = {}) {
+export function saveContact({ name, email, phone, referralCode } = {}) {
   const a = S.db.account, t = (v) => (v == null ? '' : String(v).trim());
   if (t(email)) a.email = t(email);
   if (t(name)) a.name = t(name);
+  if (t(referralCode)) a.referralCode = t(referralCode).slice(0, 64);
   phone ??= knownPhone();
   if (t(phone)) a.phone = t(phone);
-  if(S.home().contactDraft)for(const [key,value] of Object.entries({name,email,phone}))if(t(value))S.home().contactDraft[key]=t(value);
+  if(S.home().contactDraft)for(const [key,value] of Object.entries({name,email,phone,referralCode}))if(t(value))S.home().contactDraft[key]=t(value);
   S.persist();
   // Dự án/địa chỉ nằm trong hồ sơ nhà; gửi cùng phần liên hệ để đối tác chỉ thấy sau khi mở lead.
-  const out = { name: a.name || null, phone: a.phone || net.me?.phone || null, email: a.email || net.me?.email || net.me?.contactEmail || null, address: S.home().facts.address?.value || null };
+  const out = { name: a.name || null, phone: a.phone || net.me?.phone || null, email: a.email || net.me?.email || net.me?.contactEmail || null, referralCode: a.referralCode || net.me?.referralCode || null, address: S.home().facts.address?.value || null };
   return okPhone(out.phone) ? out : null;
 }

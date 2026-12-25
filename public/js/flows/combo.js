@@ -525,10 +525,11 @@ A.comboVoucherOpen = () => {
   const phone = knownPhone();
   const name = acc.name || net.me?.name || '';
   const email = acc.email || net.me?.email || '';
+  const referralCode = acc.referralCode || net.me?.referralCode || '';
   const loc = S.F('location') || CB.roi.province || '';
   const adr = String(S.F('address') || '').trim();
   if (phone && loc && adr) return A.comboVoucherSubmit({
-    comboId: item.id, addonSetId: CB.addonId, phone, province: loc, address: adr, name, email, consent: true
+    comboId: item.id, addonSetId: CB.addonId, phone, province: loc, address: adr, name, email, referralCode, consent: true
   });
   const addon = viewAddon();
   const totalVnd = (Number(item.priceVnd) || 0) + (Number(addon?.priceVnd) || 0);
@@ -555,6 +556,7 @@ A.comboVoucherOpen = () => {
           : `<label>Tên dự án / địa chỉ <b class="req">*</b><input name="address" required maxlength="200" placeholder="VD: Vinhomes Smart City" data-msg="Bạn nhập tên dự án hoặc địa chỉ nhé."></label>`}
         ${name ? `<input type="hidden" name="name" value="${esc(name)}">` : `<label>Tên của bạn <input name="name" maxlength="80" placeholder="Anh/chị …"></label>`}
         ${email ? `<input type="hidden" name="email" value="${esc(email)}">` : `<label>Email (nhận bản sao mã) <input name="email" type="email" placeholder="Không bắt buộc"></label>`}
+        <label>Mã giới thiệu <input name="referralCode" maxlength="64" autocomplete="off" value="${esc(referralCode)}" placeholder="Không bắt buộc (nếu có mã voucher)"></label>
       </div>
       <label class="check"><input type="checkbox" name="consent" required data-msg="Bạn tick ô đồng ý để nhận mã nhé."> ${esc(CONSENT_TEXT)}</label>
       <div class="row end"><button type="button" class="ghost" data-ui="close">Để sau</button><button class="primary">Nhận mã voucher ngay</button></div>
@@ -563,13 +565,14 @@ A.comboVoucherOpen = () => {
   return {};
 };
 
-A.comboVoucherSubmit = async ({ comboId, addonSetId, phone, province, address, name, email, consent }) => {
+A.comboVoucherSubmit = async ({ comboId, addonSetId, phone, province, address, name, email, referralCode, consent }) => {
   if (!consent) return { msg: 'Bạn tick ô đồng ý để nhận mã nhé.' };
   if (!okPhone(phone)) return { msg: 'Số điện thoại chưa đúng định dạng.' };
   // Lưu thông tin vào hồ sơ để lần sau không phải hỏi lại (không ghi đè SĐT/email đã xác thực của tài khoản).
   if (phone && !(net.me && !net.me.guest && net.me.phoneVerified)) S.db.account.phone = String(phone).trim();
   if (name) S.db.account.name = String(name).trim();
   if (email && !(net.me && !net.me.guest && net.me.email)) S.db.account.email = String(email).trim();
+  if (String(referralCode || '').trim()) S.db.account.referralCode = String(referralCode).trim().slice(0, 64);
   S.mutate('Cập nhật địa chỉ', { target: 'Hồ sơ nhà' }, (hh) => {
     if (province && LOCATIONS.includes(province)) S.setFact('location', province, 'user', {}, hh);
     if (address) S.setFact('address', String(address).trim().slice(0, 200), 'user', {}, hh);
@@ -578,7 +581,7 @@ A.comboVoucherSubmit = async ({ comboId, addonSetId, phone, province, address, n
   const r = await api('combos/voucher', {
     method: 'POST',
     body: {
-      comboId, addonSetId: addonSetId || null, phone, province, address, name: name || null, email: email || null,
+      comboId, addonSetId: addonSetId || null, phone, province, address, name: name || null, email: email || null, referralCode: String(referralCode || '').trim().slice(0, 64) || null,
       mode: currentMode(), homeKey: S.home().id, house: isHouse(CB.detail?.item) ? houseOf() : null, homeName: S.F('name') || null, consent: true, consentText: CONSENT_TEXT,
     },
   });
@@ -665,6 +668,7 @@ A.comboSaveVoucherImg = () => {
 A.comboB2bOpen = () => {
   const phone = knownPhone();
   const loc = S.F('location') || '';
+  const referralCode = S.db.account?.referralCode || net.me?.referralCode || '';
   dlg(`<div class="cb-dlg">
     <h2>Tư vấn combo số lượng lớn</h2>
     <p class="fine">Chuyên viên ${CUSTOMER_BRAND} liên hệ trực tiếp trong 4 giờ làm việc.</p>
@@ -673,6 +677,7 @@ A.comboB2bOpen = () => {
         ${phone ? `<input type="hidden" name="phone" value="${esc(phone)}">` : `<label>Số điện thoại <b class="req">*</b><input name="phone" type="tel" inputmode="tel" required value="${esc(phone)}" placeholder="0912 345 678"></label>`}
         <label>Số lượng căn <b class="req">*</b><input name="units" type="number" min="2" max="5000" required placeholder="VD: 10"></label>
         <label>Tỉnh/thành <b class="req">*</b><select name="province" required><option value="">Chọn tỉnh/thành</option>${LOCATIONS.map((o) => `<option ${o === loc ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>
+        <label>Mã giới thiệu <input name="referralCode" maxlength="64" autocomplete="off" value="${esc(referralCode)}" placeholder="Không bắt buộc (nếu có mã voucher)"></label>
       </div>
       <div class="row end"><button type="button" class="ghost" data-ui="close">Đóng</button><button class="primary">Gửi chuyên viên</button></div>
     </form>
@@ -680,9 +685,11 @@ A.comboB2bOpen = () => {
   return {};
 };
 
-A.comboB2bSubmit = async ({ phone, units, province }) => {
+A.comboB2bSubmit = async ({ phone, units, province, referralCode }) => {
+  const ref = String(referralCode || '').trim().slice(0, 64) || null;
+  if (ref) { S.db.account.referralCode = ref; S.persist(); }
   if (net.available && !net.me) await ensureSession().catch(() => null);
-  const r = await api('combos/b2b', { method: 'POST', body: { phone, units: Number(units), province } });
+  const r = await api('combos/b2b', { method: 'POST', body: { phone, units: Number(units), province, referralCode: ref } });
   if (!r.ok) return { msg: msgOf(r) };
   return { msg: `Đã gửi. Chuyên viên ${CUSTOMER_BRAND} sẽ gọi lại cho bạn trong 4 giờ làm việc.` };
 };
@@ -1148,25 +1155,18 @@ function renderDetailPage(id) {
 
     <section class="card cb-plan-banner">
       <div class="cb-plan-banner-text">
-        <span class="tag">AI 3D theo mặt bằng</span>
-        <h2>Ốp combo này lên mặt bằng 2D của bạn</h2>
+        <span class="tag">Phối cảnh 3D bằng AI</span>
+        <h2>Thử combo này trong căn nhà của bạn</h2>
         <p class="fine">${hasPlan(S.home())
-          ? `Đã có sẵn mặt bằng <b>${esc(S.home().flows.space?.source?.name || 'nhà bạn')}</b> trong hồ sơ → bấm dựng ngay <b>3D Top-view</b> và <b>ảnh 3D cho từng phòng</b>.`
-          : 'Tải 1 ảnh mặt bằng 2D → AI dựng ngay ảnh <b>3D Top-view toàn căn</b> và <b>ảnh 3D cho từng phòng</b> bằng đúng bộ nội thất của combo này.'}</p>
+          ? `Mặt bằng: <b>${esc(S.home().flows.space?.source?.name || 'nhà bạn')}</b>. Gồm ảnh 3D toàn căn và từng phòng.`
+          : 'Tải mặt bằng lên để xem ảnh 3D toàn căn và từng phòng.'}</p>
       </div>
       <div class="cb-plan-banner-acts">
-        ${hasPlan(S.home()) ? `
-          <button type="button" class="primary cb-plan-open-btn" data-a="comboPlanOpen" data-args="${attr({ comboId: item.id, useHomePlan: true })}">
-            ${AI_SPARK_SVG}
-            <span>Ốp lên mặt bằng nhà tôi</span>
-          </button>
-          <button type="button" class="ghost small" data-a="comboPlanOpen" data-args="${attr({ comboId: item.id, useHomePlan: false })}">Chọn mặt bằng khác</button>
-        ` : `
-          <button type="button" class="primary cb-plan-open-btn" data-a="comboPlanOpen" data-args="${attr({ comboId: item.id })}">
-            ${AI_SPARK_SVG}
-            <span>Dựng 3D từ mặt bằng 2D</span>
-          </button>
-        `}
+        <button type="button" class="primary cb-plan-open-btn" data-a="comboPlanOpen" data-args="${attr({ comboId: item.id, useHomePlan: hasPlan(S.home()) })}">
+          ${AI_SPARK_SVG}
+          <span>Thử trong nhà tôi</span>
+        </button>
+        ${hasPlan(S.home()) ? `<button type="button" class="ghost small" data-a="comboPlanOpen" data-args="${attr({ comboId: item.id, useHomePlan: false })}">Đổi mặt bằng</button>` : ''}
       </div>
     </section>
     ${isHouse(item) ? renderHouseAsk() : ''}
@@ -1657,17 +1657,17 @@ function renderPlanModal() {
   const hasPlan = !!CB.planPreviewUrl;
 
   if (!hasPlan) {
-    return `<div class="cb-try-modal cb-plan-modal" role="dialog" aria-modal="true" aria-label="Ốp combo lên mặt bằng 2D">
+    return `<div class="cb-try-modal cb-plan-modal" role="dialog" aria-modal="true" aria-label="Thử combo trong căn nhà của bạn">
       <button type="button" class="cb-tm-close" aria-label="Đóng" data-a="comboPlanClose">×</button>
       <div class="cb-tm-home">
         <div class="cb-tm-brand">
           <b>Flexfit</b>
-          <span>Ốp combo lên mặt bằng 2D · 3D Top-view &amp; từng phòng</span>
+          <span>Thử combo trong căn nhà của bạn</span>
         </div>
         <div class="cb-tm-cols">
           <div class="cb-tm-left">
             <h1>Tải mặt bằng 2D của <em>bạn</em></h1>
-            <p class="cb-pm-lead">AI sẽ ốp trọn bộ <b>${esc(combo?.name || 'combo đã chọn')}</b> vào đúng bố cục mặt bằng, trả về <b>1 ảnh 3D Top-view</b> và <b>ảnh 3D cho từng phòng</b>.</p>
+            <p class="cb-pm-lead">Xem <b>${esc(combo?.name || 'combo đã chọn')}</b> trong nhà bạn: ảnh 3D toàn căn và từng phòng.</p>
             ${uniqueSets.length ? `<div class="cb-pm-combo-strip">
               ${uniqueSets.map((s) => `<div class="cb-pm-set-chip">
                 <img src="${esc(comboThumb(s.image))}" alt="${esc(s.name)}" decoding="async">
@@ -1802,7 +1802,7 @@ function renderPlanModal() {
           </div>
 
           ${uniqueSets.length ? `<div class="cb-tm-other-rooms cb-pm-sets-block">
-            <small>Combo đang ốp lên mặt bằng <span class="cb-pm-hint">(bấm để xem ảnh)</span></small>
+            <small>Combo đang thử <span class="cb-pm-hint">(bấm để xem ảnh)</span></small>
             <div class="cb-pm-mini-sets">
               ${uniqueSets.map((s) => `<button type="button" class="cb-pm-mini-set ${activeTab === `set:${s.id}` ? 'on' : ''}" data-a="comboPlanTab" data-args="${attr({ tab: `set:${s.id}` })}">
                 <img src="${esc(comboThumb(s.image))}" alt="${esc(s.name)}" loading="lazy" decoding="async">

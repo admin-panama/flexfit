@@ -138,6 +138,7 @@ A.tryQuoteRemove = ({ id } = {}) => {
     phone: form.elements.phone?.value ?? '',
     name: form.elements.name?.value ?? '',
     email: form.elements.email?.value ?? '',
+    referralCode: form.elements.referralCode?.value ?? '',
     consent: form.elements.consent?.type === 'checkbox' ? form.elements.consent.checked : null,
   } : null;
   Q.products = Q.products.filter((p) => String(p.id) !== String(id));
@@ -154,18 +155,19 @@ A.tryQuoteRemove = ({ id } = {}) => {
     if (next.elements.phone) next.elements.phone.value = draft.phone;
     if (next.elements.name) next.elements.name.value = draft.name;
     if (next.elements.email) next.elements.email.value = draft.email;
+    if (next.elements.referralCode) next.elements.referralCode.value = draft.referralCode;
     if (draft.consent != null && next.elements.consent?.type === 'checkbox') next.elements.consent.checked = draft.consent;
   }
   return {};
 };
-A.tryQuoteSend = async ({ name, email, phone, note } = {}, via) => {
+A.tryQuoteSend = async ({ name, email, phone, referralCode, note } = {}, via) => {
   const selection = Q;
-  const replay = () => selection === Q && run('tryQuoteSend', { name, email, phone, note }, via);
+  const replay = () => selection === Q && run('tryQuoteSend', { name, email, phone, referralCode, note }, via);
   const gate = await needLoginWithPhone('quote', replay, phone || knownPhone());
   if (gate) return gate;
   if (selection !== Q) return {};
   const ps = Q?.products || []; if (!ps.length) return { msg: 'Chưa có mẫu nào để báo giá.' };
-  const contact = saveContact({ name, email, phone });
+  const contact = saveContact({ name, email, phone, referralCode });
   if (!contact) { dlg(quoteDialog()); return { msg: `Bạn nhập số điện thoại để ${partner?.slug === 'flexfit' ? 'Flexfit' : 'nhà cung cấp'} gọi lại nhé.` }; }
   const h = S.home();
   const items = ps.map((p) => ({ id: 'tp-' + p.id, desc: p.name, sku: p.code || '', brand: p.brand || '', supplier: p.supplier || '', supplierKey: p.supplierKey || '',

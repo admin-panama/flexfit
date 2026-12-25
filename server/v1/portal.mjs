@@ -9,6 +9,7 @@ import * as PT from '../partners.mjs';
 import { isLive } from '../../public/js/partner-rules.js';
 import { ensure as ensureUsage } from '../usage.mjs';
 import { ensureStageCols } from './core.mjs';
+import { ensurePwCols } from './auth.mjs';
 
 export const STAGES = [['moi', 'Mới'], ['da_lien_he', 'Đã liên hệ'], ['tu_van', 'Đang tư vấn'], ['bao_gia', 'Đã báo giá'], ['chot', 'Đã chốt'], ['khong', 'Không thành']];
 const STAGE_KEYS = STAGES.map(([k]) => k);
@@ -45,6 +46,7 @@ const CUSTOMER_COLS = `h.id, h.name, h.created_at as "createdAt", h.updated_at a
   coalesce(a.name, lr.contact->>'name') as "customerName",
   coalesce(case when a.phone_verified_at is not null then a.phone end, lr.contact->>'phone', a.phone) as phone,
   coalesce(a.email, lr.contact->>'email', a.contact_email) as email,
+  coalesce(nullif(lr.contact->>'referralCode', ''), a.referral_code) as "referralCode",
   (a.phone_verified_at is not null or a.email_verified_at is not null) as verified,
   h.facts->'homeType'->>'value' as "homeType", h.facts->'location'->>'value' as city, h.facts->'areaApartment'->>'value' as area,
   h.facts->'budgetHint'->>'value' as budget, h.facts->'stylePrimary'->>'value' as style, h.facts->'timeline'->>'value' as timeline,
@@ -65,7 +67,7 @@ async function customers(slug, qy = {}, limit = Math.min(500, Math.max(1, int(qy
   if (s) {
     args.push('%' + s.replace(/[\\%_]/g, (c) => '\\' + c) + '%');
     const n = args.length;
-    where.push(`(h.name ilike $${n} or a.name ilike $${n} or a.phone ilike $${n} or a.email ilike $${n} or h.facts->'location'->>'value' ilike $${n} or lr.contact->>'phone' ilike $${n})`);
+    where.push(`(h.name ilike $${n} or a.name ilike $${n} or a.phone ilike $${n} or a.email ilike $${n} or a.referral_code ilike $${n} or lr.contact->>'referralCode' ilike $${n} or h.facts->'location'->>'value' ilike $${n} or lr.contact->>'phone' ilike $${n})`);
   }
   args.push(limit);
   return q(`select ${CUSTOMER_COLS} ${CUSTOMER_FROM} ${where.map((w) => 'and ' + w).join(' ')}
@@ -97,7 +99,7 @@ export async function statsOf(slug, days) {
 
 export async function overview(ctx, slug, qy = {}) {
   const p = await needMember(ctx, slug);
-  await ensureUsage();
+  await Promise.all([ensureUsage(), ensurePwCols()]);
   const days = Math.min(365, Math.max(1, int(qy.days) || 30));
   const [stats, list, stages] = await Promise.all([
     statsOf(p.slug, days), customers(p.slug, qy),
@@ -113,7 +115,7 @@ export async function overview(ctx, slug, qy = {}) {
 export async function customer(ctx, slug, id) {
   const p = await needMember(ctx, slug);
   if (!isUuid(id)) fail(404, 'not_found');
-  await Promise.all([ensureUsage(), ensureStageCols()]);
+  await Promise.all([ensureUsage(), ensureStageCols(), ensurePwCols()]);
   return tx(async (t) => {
     const c = await t.one(`select ${CUSTOMER_COLS}, h.facts, h.flows->'profile'->'brief' as brief, h.account_id as "accountId",
         h.flows->'style'->'answers' as "styleAnswers", h.flows->'budget' as budget,
@@ -172,18 +174,18 @@ const cell = (v) => { const s = v == null ? '' : String(v); return /[",\n;]/.tes
 export async function exportCsv(ctx, slug, qy = {}) {
   if (isOps(ctx.account)) fail(403, 'admin_only', 'Chỉ admin Flexfit xuất được danh sách khách.');
   const p = await needMember(ctx, slug);
-  await ensureUsage();
+  await Promise.all([ensureUsage(), ensurePwCols()]);
   const rowLimit = 5000;
   const byteLimit = 4 * 1024 * 1024;
   const tooLarge = () => fail(413, 'export_too_large', 'Danh sách quá lớn để tải trong một file. Hãy lọc theo nhóm khách hoặc từ khóa rồi tải lại.');
   const rows = await customers(p.slug, qy, rowLimit + 1);
   if (rows.length > rowLimit) tooLarge();
   const label = Object.fromEntries(STAGES);
-  const head = ['Khách', 'SĐT', 'Email', 'Xác thực', 'Ngôi nhà', 'Loại nhà', 'Khu vực', 'Diện tích', 'Phong cách', 'Ngân sách', 'Thời gian', 'Giai đoạn', 'Ghi chú', 'Số yêu cầu', 'Lượt AI', 'Ngày tạo'];
+  const head = ['Khách', 'SĐT', 'Email', 'Mã giới thiệu', 'Xác thực', 'Ngôi nhà', 'Loại nhà', 'Khu vực', 'Diện tích', 'Phong cách', 'Ngân sách', 'Thời gian', 'Giai đoạn', 'Ghi chú', 'Số yêu cầu', 'Lượt AI', 'Ngày tạo'];
   const lines = ['\uFEFF' + head.join(',')];
   let bytes = Buffer.byteLength(lines[0]);
   for (const r of rows) {
-    const line = [r.customerName, r.phone, r.email, r.verified ? 'Đã xác thực' : 'Chưa xác thực', r.name, r.homeType, r.city, r.area, r.style, r.budget, r.timeline, label[r.stage], r.note, r.requests, r.aiCalls,
+    const line = [r.customerName, r.phone, r.email, r.referralCode, r.verified ? 'Đã xác thực' : 'Chưa xác thực', r.name, r.homeType, r.city, r.area, r.style, r.budget, r.timeline, label[r.stage], r.note, r.requests, r.aiCalls,
       new Date(r.createdAt).toISOString().slice(0, 10)].map(cell).join(',');
     bytes += Buffer.byteLength(line) + 2;
     if (bytes > byteLimit) tooLarge();

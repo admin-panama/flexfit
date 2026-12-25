@@ -105,6 +105,6 @@ export function contactHtml(n) {
   if (!c) return '<p class="fine">Khách chưa để thông tin liên hệ — Flexfit sẽ kết nối.</p>';
   if (c.note) return `<p class="fine">${esc(c.note)}</p>`;
   const row = (k, v, masked) => (v ? `<div class="crow"><small>${k}</small><span>${masked ? `${esc(v)} <span class="lmask">đã che</span>` : esc(v)}</span></div>` : '');
-  if (c.masked) return `${row('Khách', c.name || 'Khách hàng')}${row('Điện thoại', c.phone, true)}${row('Email', c.email, true)}${row('Địa chỉ', c.address, true)}`;
-  return `${row('Khách', c.name)}${c.phone ? `<div class="crow"><small>Điện thoại</small><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a></div>` : ''}${row('Email', c.email)}${row('Địa chỉ', c.address)}`;
+  if (c.masked) return `${row('Khách', c.name || 'Khách hàng')}${row('Điện thoại', c.phone, true)}${row('Email', c.email, true)}${row('Mã giới thiệu', c.referralCode)}${row('Địa chỉ', c.address, true)}`;
+  return `${row('Khách', c.name)}${c.phone ? `<div class="crow"><small>Điện thoại</small><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a></div>` : ''}${row('Email', c.email)}${row('Mã giới thiệu', c.referralCode)}${row('Địa chỉ', c.address)}`;
 }

@@ -21,11 +21,11 @@ const SMS_COOLDOWN_SECONDS = 60;
 // Mật khẩu = mã 6 số khách dùng để đăng nhập gần nhất (lưu dạng băm scrypt). Sai 8 lần liên tiếp → khóa 15 phút.
 const PW_MAX_FAILS = 8, PW_LOCK_MIN = 15;
 let pwCols = null;
-const ensurePwCols = () => (pwCols ||= (async () => {
+export const ensurePwCols = () => (pwCols ||= (async () => {
   await q(`alter table accounts add column if not exists password_hash text,
     add column if not exists pw_fails int not null default 0, add column if not exists pw_locked_until timestamptz,
     add column if not exists phone_verified_at timestamptz, add column if not exists contact_email text,
-    add column if not exists contact_login boolean not null default false, add column if not exists username text`);
+    add column if not exists contact_login boolean not null default false, add column if not exists username text, add column if not exists referral_code text`);
   await q('create unique index if not exists accounts_username_uidx on accounts (lower(username)) where username is not null');
   await q('alter table sessions add column if not exists admin_login boolean not null default false');
   // Đăng nhập Zalo: mã gắn với số điện thoại (cột phone), email để trống.
@@ -55,7 +55,7 @@ export function sessionCookie(tok, maxAgeSec = SESSION_DAYS * 864e2, admin = fal
   const secure = isDeployed() || process.env.COOKIE_SECURE === '1' ? '; Secure' : '';
   return `${admin ? ADMIN_COOKIE : COOKIE}=${tok ? encodeURIComponent(tok) : ''}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${tok ? maxAgeSec : 0}${secure}`;
 }
-const ACCOUNT_COLS = 'a.id, a.contact_login, a.email, a.contact_email, a.name, a.username, a.phone, a.roles, a.email_verified_at, a.phone_verified_at, a.guest_id, a.marketing_consent, a.disabled_at';
+const ACCOUNT_COLS = 'a.id, a.contact_login, a.email, a.contact_email, a.name, a.username, a.phone, a.referral_code, a.roles, a.email_verified_at, a.phone_verified_at, a.guest_id, a.marketing_consent, a.disabled_at';
 // Tài khoản nhân viên cũng có thể không gắn email/SĐT; ngược lại tài khoản khách vẫn chưa xác thực.
 export const isMember = (a) => !!a && (!!a.email || !!a.phone_verified_at || a.roles?.some((r) => ['admin', 'ops', 'partner_admin'].includes(r)));
 
@@ -349,6 +349,7 @@ async function mergeGuest(t, fromId, toId) {
   for(const table of ['workspaces','workspace_files','workspace_links','workspace_jobs']) {
     if((await t.one('select to_regclass($1) as name',[table]))?.name)await t.q(`update ${table} set account_id=$2 where account_id=$1`,[fromId,toId]);
   }
+  await t.q("update accounts set referral_code = coalesce(nullif(referral_code, ''), (select referral_code from accounts where id = $1)) where id = $2", [fromId, toId]);
   await t.q('update sessions set revoked_at = now() where account_id = $1 and revoked_at is null', [fromId]);
   await t.q("update accounts set disabled_at = now(), guest_id = guest_id || ':merged' where id = $1", [fromId]);
 }
@@ -378,16 +379,18 @@ export async function updateMe(ctx, body) {
   const rawEmail = body?.contactEmail !== undefined ? body.contactEmail : body?.email;
   const ce = hasContactEmail ? (String(rawEmail ?? '').trim() ? cleanEmail(rawEmail) : null) : undefined;
   if (hasContactEmail && String(rawEmail ?? '').trim() && !ce) fail(400, 'invalid_email', 'Email chưa đúng.');
+  const hasReferral = body?.referralCode !== undefined;
+  const ref = hasReferral ? (str(body.referralCode, 64) || null) : undefined;
   if (entering && (!name?.trim() || !ph || !ce)) fail(400, 'missing_contact', 'Vui lòng nhập tên, số điện thoại và email.');
   await q(`update accounts set contact_login = contact_login or $8, name = coalesce($2, name), phone = case when $3::boolean then $4 else phone end,
-     contact_email = case when $5::boolean then $6 else contact_email end,
+     contact_email = case when $5::boolean then $6 else contact_email end, referral_code = case when $9::boolean then $10 else referral_code end,
      marketing_consent = coalesce($7, marketing_consent), marketing_at = case when $7 then now() else marketing_at end where id = $1`,
-    [ctx.account.id, name ?? null, ph !== undefined, ph ?? null, hasContactEmail, ce ?? null, typeof body?.marketing === 'boolean' ? body.marketing : null, entering]);
+    [ctx.account.id, name ?? null, ph !== undefined, ph ?? null, hasContactEmail, ce ?? null, typeof body?.marketing === 'boolean' ? body.marketing : null, entering, hasReferral, ref ?? null]);
   return one(`select ${ACCOUNT_COLS} from accounts a where a.id = $1`, [ctx.account.id]);
 }
 
 export const contactSession = a => !!(a?.contact_login && a.guest_id && !isMember(a));
-export const publicAccount = (a) => a && ({ id: a.id, email: a.email, contactEmail: a.contact_email || null, name: a.name, username: a.username || null, phone: a.phone, roles: a.roles, adminLogin: !!a.admin_login, guest: !isMember(a) && !contactSession(a),
+export const publicAccount = (a) => a && ({ id: a.id, email: a.email, contactEmail: a.contact_email || null, name: a.name, username: a.username || null, phone: a.phone, referralCode: a.referral_code || null, roles: a.roles, adminLogin: !!a.admin_login, guest: !isMember(a) && !contactSession(a),
   verified: !!(a.email_verified_at || a.phone_verified_at), phoneVerified: !!a.phone_verified_at });
 
 
