@@ -47,7 +47,7 @@ export async function pushRequest(req, h = S.home(), extra = {}) {
     kind: req.kind === 'consult' ? 'consult' : 'quote', code: req.id, home: await withProfile(h),
     // NCC theo mẫu (key) không gửi tên người nhận: mã NCC đi kèm từng dòng (items[].supplierKeys), server tự tìm hồ sơ NCC.
     recipients: (req.recipients || []).filter((p) => !p.key).map((p) => ({ proId: serverId(p.id), itemIds: p.itemIds || [] })),
-    items: req.items || [], itemsHash: req.itemsHash, scope: { ...(req.scope || {}), jegaItemIds: req.jegaItemIds || [] }, contact: req.contact || (req.jegaItemIds?.length ? { name: S.db.account.name || null, phone: S.db.account.phone || null, email: S.db.account.email || null } : null), note: req.note || null,
+    items: req.items || [], itemsHash: req.itemsHash, scope: { ...(req.scope || {}), jegaItemIds: req.jegaItemIds || [] }, contact: req.contact || (req.jegaItemIds?.length ? { name: S.db.account.name || null, phone: S.db.account.phone || null, email: S.db.account.email || null, referralCode: S.db.account.referralCode || null } : null), note: req.note || null,
     deadline: req.deadline && /^\d{4}-\d{2}-\d{2}/.test(req.deadline) ? req.deadline : null,
     consent: true, consentText: req.consentText || 'Tôi đồng ý gửi thông tin trên.', ...extra,
   };

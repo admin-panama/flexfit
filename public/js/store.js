@@ -50,7 +50,7 @@ function seed() {
   const h = blankHome();
   return {
     schema: SCHEMA, activeHomeId: h.id, homes: { [h.id]: h },
-    account: { mode: 'guest', guestId: uid('guest'), name: '', phone: '', email: '', marketing: false },
+    account: { mode: 'guest', guestId: uid('guest'), name: '', phone: '', email: '', referralCode: '', marketing: false },
     pro: { profile: null, published: null, credits: 20, ledger: [], unlocked: {}, idem: {} },
     metrics: [],
   };

@@ -345,6 +345,7 @@ export async function claimVoucher(ctx, body = {}) {
   const address = str(body.address, 200);
   const name = str(body.name, 80) || null;
   const email = body.email ? cleanEmail(body.email) : null;
+  const referralCode = str(body.referralCode, 64) || null;
   if (!comboId) fail(400, 'invalid_combo', 'Vui lòng chọn combo trước.');
   if (!rawPhone) fail(400, 'invalid_phone', 'Bạn nhập số điện thoại hợp lệ nhé.');
   if (!province) fail(400, 'province_required', 'Bạn chọn tỉnh/thành nhé.');
@@ -422,7 +423,11 @@ export async function claimVoucher(ctx, body = {}) {
       return cachedHomeId;
     };
 
-    const contact = { name, phone: rawPhone, email, address };
+    const contact = { name, phone: rawPhone, email, address, ...(referralCode ? { referralCode } : {}) };
+    if (referralCode) {
+      await Auth.ensurePwCols();
+      await t.q('update accounts set referral_code = $2 where id = $1', [account.id, referralCode]);
+    }
 
     // Cấp mã & tạo lead riêng cho từng nhà cung cấp (nếu khách chọn kèm + Nhà tắm từ NCC khác → mỗi NCC nhận đúng phần của mình).
     const issueForTarget = async ({ itemObj, itemBundleId, itemSetId, bundledAddon = null, isAddonSplit = false }) => {
@@ -618,6 +623,7 @@ export async function submitB2b(ctx, body = {}) {
   const rawPhone = cleanPhone(body.phone);
   const units = int(body.units);
   const province = str(body.province, 80);
+  const referralCode = str(body.referralCode, 64) || null;
   if (!rawPhone) fail(400, 'invalid_phone', 'Bạn nhập số điện thoại hợp lệ nhé.');
   if (!units || units < 1 || units > 10000) fail(400, 'invalid_units', 'Bạn nhập số lượng căn dự kiến nhé.');
   if (!province) fail(400, 'province_required', 'Bạn chọn tỉnh/thành nhé.');
@@ -637,10 +643,14 @@ export async function submitB2b(ctx, body = {}) {
       facts: { location: { value: province, source: 'user', confirmed: true } },
       flows: {},
     }, ctx.partner?.slug || null);
+    if (referralCode) {
+      await Auth.ensurePwCols();
+      await t.q('update accounts set referral_code = $2 where id = $1', [account.id, referralCode]);
+    }
     const code = 'B2B-' + Date.now().toString(36).toUpperCase().slice(-5);
     const req = await t.one(`insert into requests (home_id, account_id, kind, status, scope, contact, consent_at, consent_text, code, lead, note, partner)
       values ($1,$2,'combo_b2b','sent',$3::jsonb,$4::jsonb,now(),'Tôi đồng ý để chuyên viên Flexfit liên hệ tư vấn số lượng lớn.',$5,$6::jsonb,$7,$8) returning id, code`,
-      [homeId, account.id, json({ units, province, source: 'combo_b2b' }), json({ name: str(body.name, 80) || null, phone: rawPhone }),
+      [homeId, account.id, json({ units, province, source: 'combo_b2b' }), json({ name: str(body.name, 80) || null, phone: rawPhone, ...(referralCode ? { referralCode } : {}) }),
         code, json({ city: province, title: `Combo số lượng lớn · ${units} căn · ${province}` }), str(body.note, 500) || null, ctx.partner?.slug || null]);
     await event(t, req.id, 'jega_handles', { actor: account.id, detail: { reason: `B2B ${units} căn` } });
     return req;

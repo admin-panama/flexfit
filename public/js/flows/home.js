@@ -346,6 +346,7 @@ function loginBox(mode = 'phone') {
       <label>Họ và tên<input name="name" required maxlength="80" autocomplete="name" value="${esc(L.name ?? a.name ?? '')}"></label>
       <label>Số điện thoại<input name="phone" type="tel" required autocomplete="tel" placeholder="VD: 0912 345 678" value="${esc(L.phone ?? a.phone ?? '')}"></label>
       <label>Email<input name="email" type="email" required autocomplete="email" placeholder="VD: ten@email.com" value="${esc(L.email ?? a.email ?? '')}"></label>
+      <label>Mã giới thiệu<input name="referralCode" maxlength="64" autocomplete="off" placeholder="Không bắt buộc (nếu có mã voucher)" value="${esc(L.referralCode ?? a.referralCode ?? '')}"></label>
       ${err}<button class="primary">Đăng nhập</button>
       <p class="agree-note">Khi đăng nhập, bạn đồng ý chia sẻ thông tin với Flexfit để được tư vấn theo <a href="/chinh-sach.html" target="_blank" rel="noopener">Chính sách bảo mật và Điều khoản</a>.</p>
     </form>`;
@@ -443,6 +444,7 @@ export function clearAccountContact() {
   acc.name = '';
   acc.phone = '';
   acc.email = '';
+  acc.referralCode = '';
   acc.ownerId = null;
   acc.mode = 'guest';
   for (const h of Object.values(S.db.homes || {})) {
@@ -463,14 +465,16 @@ export function syncAccountFromMe(me) {
   acc.name = me.name || '';
   acc.phone = me.phone || '';
   acc.email = me.email || me.contactEmail || '';
+  acc.referralCode = me.referralCode || '';
   S.persist(true);
 }
-A.contactLogin = async ({ name, phone, email }) => {
+A.contactLogin = async ({ name, phone, email, referralCode }) => {
   if (!Gate.contactLogin) return {};
   const me = await ensureSession();
-  const r = me?.guest && await updateMe({ name: name.trim(), phone: phone.trim(), contactEmail: email.trim(), contactLogin: true });
+  const ref = String(referralCode || '').trim().slice(0, 64);
+  const r = me?.guest && await updateMe({ name: name.trim(), phone: phone.trim(), contactEmail: email.trim(), referralCode: ref, contactLogin: true });
   if (!r?.ok || r.data.account?.guest) {
-    S.ui.login = { name, phone, email, error: r && !r.ok ? msgOf(r) : 'Không thể đăng nhập. Vui lòng thử lại.' };
+    S.ui.login = { name, phone, email, referralCode: ref, error: r && !r.ok ? msgOf(r) : 'Không thể đăng nhập. Vui lòng thử lại.' };
     S.ui.reopen = back();
     return {};
   }
@@ -513,6 +517,7 @@ export function accountDialog() {
   ${Gate.contactLogin && !loggedIn() ? '' : `<label>Tên <input id="acc-name" value="${esc(a.name)}" placeholder="Nhập họ tên của bạn" data-a="account" data-args="${attr({ field: 'name' })}"></label>
   <label>Số điện thoại${phoneLocked ? ' <small>(đã xác thực Zalo)</small>' : ''} <input id="acc-phone" value="${esc(a.phone)}" placeholder="VD: 0912 345 678" ${phoneLocked ? 'readonly' : `data-a="account" data-args="${attr({ field: 'phone' })}"`} inputmode="tel"></label>
   <label>Email${emailLocked ? ' <small>(email đăng nhập)</small>' : ' <small>(liên hệ)</small>'} <input id="acc-email" value="${esc(a.email)}" placeholder="VD: ten@email.com" ${emailLocked ? 'readonly' : `data-a="account" data-args="${attr({ field: 'email' })}"`} type="email"></label>
+  <label>Mã giới thiệu <small>(nếu có mã voucher)</small> <input id="acc-ref" value="${esc(a.referralCode || '')}" maxlength="64" autocomplete="off" placeholder="Không bắt buộc" data-a="account" data-args="${attr({ field: 'referralCode' })}"></label>
   ${loggedIn() ? "" : "<h4>Đăng nhập</h4>"}`}${loginBox()}
   <div class="row"><a class="button small ghost" href="#/home" data-ui="close">Hồ sơ nhà</a></div>
   <details><summary>Xóa toàn bộ dữ liệu</summary>${btn('Xóa và bắt đầu lại', 'resetAll', {}, 'small danger')}</details>

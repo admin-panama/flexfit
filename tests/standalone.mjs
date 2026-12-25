@@ -63,7 +63,7 @@ try {
   await guest('/api/v1/auth/guest', {});
   const request = await guest('/api/v1/requests?p=other', { kind: 'lead', code: 'FF-LOCAL-TEST',
     home: { key: 'standalone-test', name: 'Nhà thử local', facts: { location: { value: 'Hà Nội' } }, flows: {} },
-    contact: { phone: '0912345678' },
+    contact: { phone: '0912345678', referralCode: 'FF-REF-99' },
     lead: { mode: 'jega', partnerType: 'any', city: 'Hà Nội' },
     consent: true, consentText: 'Đồng ý kiểm thử local' });
   assert.equal(request.status, 200, JSON.stringify(request.body));
@@ -76,6 +76,11 @@ try {
   const dashboard = await admin('/api/v1/portal/flexfit');
   assert.equal(dashboard.status, 200, JSON.stringify(dashboard.body));
   assert.ok(JSON.stringify(dashboard.body).includes('Nhà thử local'));
+  assert.equal(dashboard.body.customers.find(c => c.name === 'Nhà thử local')?.referralCode, 'FF-REF-99');
+  const byRef = await admin('/api/v1/portal/flexfit?q=FF-REF-99');
+  assert.equal(byRef.status, 200);
+  assert.equal(byRef.body.customers.length, 1);
+  assert.equal(byRef.body.customers[0].referralCode, 'FF-REF-99');
   await stop();
   await start();
   const persisted = await admin('/api/v1/portal/flexfit');
@@ -83,17 +88,19 @@ try {
   assert.ok(JSON.stringify(persisted.body).includes('Nhà thử local'));
   assert.ok(!/catalog load:|api v1:|db_error/.test(output), output);
   const ids = new Set();
-  for (const client of [browser(), browser()]) {
+  for (const [idx, client] of [browser(), browser()].entries()) {
     const { id } = (await client('/api/v1/auth/guest', {})).body.account;
     const data = { expectedAccountId: id, contactLogin: true, name: 'Test', phone: '0912345678' };
     assert.equal((await client('/api/v1/me', data, 'PATCH')).status, 400);
-    const result = await client('/api/v1/me', { ...data, contactEmail: 'contact@example.com' }, 'PATCH');
+    const ref = idx === 0 ? 'VOUCHER-2026' : '';
+    const result = await client('/api/v1/me', { ...data, contactEmail: 'contact@example.com', referralCode: ref }, 'PATCH');
     assert.equal(result.status, 200, JSON.stringify(result.body));
     const { account } = (await client('/api/v1/me')).body;
     assert.equal(account.id, id);
     assert.equal(account.guest, false);
     assert.equal(account.verified, false);
     assert.equal(account.email, null);
+    assert.equal(account.referralCode, idx === 0 ? 'VOUCHER-2026' : null);
     assert.equal((await client('/api/v1/portal/flexfit')).status, 401);
     ids.add(account.id);
   }

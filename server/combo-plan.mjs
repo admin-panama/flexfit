@@ -336,7 +336,7 @@ export async function generateTop(body = {}, { ip = null } = {}) {
   }
   const sets = await resolveComboSets({ bundleId: body?.bundleId, setIds: body?.setIds, addonSetId: body?.addonSetId });
   if (!sets.length) {
-    return { status: 400, body: { error: 'bad_combo', message: 'Hãy chọn ít nhất 1 bộ combo nội thất để ốp lên mặt bằng.' } };
+    return { status: 400, body: { error: 'bad_combo', message: 'Hãy chọn ít nhất 1 combo để thử trong căn nhà của bạn.' } };
   }
 
   const { refs } = await loadUniqueSetRefs(sets);

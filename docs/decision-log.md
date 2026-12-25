@@ -321,3 +321,11 @@ Keep the combo flow and its shared scale reference. Remove this session’s ordi
 
 - Turned off `estimate3d` via the module/feature toggle (`defaultOn: false` in `public/js/modules.js` and `estimate3d: false` in Flexfit/site configs and seed) instead of removing code, so the card, direct route (`#/estimate3d`), and AI endpoints (`/api/estimate3d/*`) are hidden/blocked while development continues.
 - Made the Flexfit welcome survey (`Thi công`) and `Hồ sơ nhà` (`Đã lưu`) respect `isOn('estimate3d')` so no stale 3D-pricing wording or entry remains visible while the module is off.
+
+
+## 2026-12-25 — Branch `minor-update`: Optional referral / voucher code input
+
+- Added an optional `Mã giới thiệu` (`referralCode`, up to 64 characters) field to both customer login (`contactLogin` and account profile) and all customer submission forms (Flexfit lead form, consultation/quote contact form, Combo voucher & B2B forms) so customers with a voucher/referral code can enter it at either step without blocking customers who do not have one.
+- Stored the value both on the customer account (`accounts.referral_code`, migrated idempotently in `ensurePwCols`) and per request (`requests.contact.referralCode`), preserving it across guest-to-member merges and surfacing it in confirmation emails and the `/flexfit/admin` portal (table, detail, search, and CSV export).
+
+- Aligned Combo 2D-to-3D wording with upstream `JEGA-Living-Production` (`73ee66b`, `905af38`), removing colloquial "Ốp" across the combo detail banner, floor-plan upload modal, result sidebar, and `bad_combo` API error message in favor of "Thử combo này trong căn nhà của bạn" / "Thử trong nhà tôi" / "Combo đang thử".

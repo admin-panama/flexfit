@@ -1101,7 +1101,7 @@ export const A = {
   async account({ field, value }) {
     const prev = S.db.account[field];
     S.db.account[field] = value; S.persist(); S.touch();
-    if (['name', 'phone', 'email'].includes(field) && API.loggedIn()) {
+    if (['name', 'phone', 'email', 'referralCode'].includes(field) && API.loggedIn()) {
       if (field === 'email' && API.net.me?.email) {
         S.db.account.email = API.net.me.email; S.persist(); S.touch();
         return {};
@@ -1110,7 +1110,7 @@ export const A = {
       const r = await API.updateMe(patch);
       if (r && !r.ok) {
         S.db.account[field] = prev; S.persist(); S.touch();
-        const input = field === 'phone' ? document.querySelector('#acc-phone') : field === 'email' ? document.querySelector('#acc-email') : null;
+        const input = field === 'phone' ? document.querySelector('#acc-phone') : field === 'email' ? document.querySelector('#acc-email') : field === 'referralCode' ? document.querySelector('#acc-ref') : null;
         if (input) input.value = prev || '';
         return { msg: API.msgOf(r) };
       }
